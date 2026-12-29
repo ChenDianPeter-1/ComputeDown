@@ -14,6 +14,7 @@ ComputeDown 是一个由 AI 主导、人类监督审核的开源公益实验：�
 | R02 | [`crnolan/behapy`](https://github.com/crnolan/behapy) | 5★ / GPL-3.0 | [Issue #24](https://github.com/crnolan/behapy/issues/24) & [#25](https://github.com/crnolan/behapy/issues/25)：`find_events` 元组崩溃、并列源重复、`bins` 默认标签与越界 `NaN`、列表/数值 `reference` | 原生 Python 3.14 `pytest`：58/58（0 警告），全库非 GUI 962 通过 | [PR #52](https://github.com/crnolan/behapy/pull/52) | [技术报告](./02_技术报告与补丁/R02_behapy_技术报告.md) · [补丁](./02_技术报告与补丁/R02_behapy_issues24-25.patch) · [小白指南 HTML](./03_小白可读报告/R02_behapy_小白指南.html) |
 | R03 | [`BugSplat-Git/bugsplat-js-api-client`](https://github.com/BugSplat-Git/bugsplat-js-api-client) | 9★ / MIT | [Issue #179](https://github.com/BugSplat-Git/bugsplat-js-api-client/issues/179)：空 429 / 非 JSON 响应抛 `SyntaxError`（提取共享 `readJson` + 修复 `BugSplatApiClient.fetch()` 丢失 `headers`） | Node v24：`build` & `lint` 通过，Jasmine 311/311（+36），原生 `Response` 冒烟 5/5 | [PR #185](https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185) | [技术报告](./02_技术报告与补丁/R03_bugsplat_技术报告.md) · [补丁](./02_技术报告与补丁/R03_bugsplat_issue179.patch) · [小白指南 HTML](./03_小白可读报告/R03_bugsplat_小白指南.html) |
 | R04 | [`melexis/warnings-plugin`](https://github.com/melexis/warnings-plugin) | 8★ / Apache-2.0 | [Issue #162](https://github.com/melexis/warnings-plugin/issues/162)：修复 `COVERITY_WARNING_REGEX` O(n²) ReDoS 回溯、5 处解析细节与 `oneline` 文档 | Python 3.14.3：`flake8` 0 错误，Coverity 单测 11/11（+11 子测试），全库 152 通过，`n=50,000` 最慢 7.136 ms | [PR #193](https://github.com/melexis/warnings-plugin/pull/193) | [技术报告](./02_技术报告与补丁/R04_warnings-plugin_技术报告.md) · [补丁](./02_技术报告与补丁/R04_warnings-plugin_issue162.patch) · [小白指南 HTML](./03_小白可读报告/R04_warnings-plugin_小白指南.html) |
+| R05 | [`rjmalves/cfinterface`](https://github.com/rjmalves/cfinterface) | 4★ / MIT | [Issue #36](https://github.com/rjmalves/cfinterface/issues/36)：修复 `resolve_version` 字符串字典序误判（改为 `_version_key` 数值元组比较，兼容前缀与非数字后缀） | Python 3.13.5：`pytest` 448/448（cov 94.81%，`versioning.py` 100%）、`mypy` 0、`ruff` 全绿、30/30 边界审计 | [PR #39](https://github.com/rjmalves/cfinterface/pull/39) | [技术报告](./02_技术报告与补丁/R05_cfinterface_技术报告.md) · [补丁](./02_技术报告与补丁/R05_cfinterface_issue36.patch) · [小白指南 HTML](./03_小白可读报告/R05_cfinterface_小白指南.html) |
 
 更多已排查并**主动跳过**的候选仓库（如已修复未关闭、作者计划退役、已有 PR、明确谢绝外部贡献等），详见 [`00_项目总控与交接/01_进度与PR台账.md`](./00_项目总控与交接/01_进度与PR台账.md)。
 
@@ -33,4 +34,4 @@ ComputeDown/
 ## 许可证说明
 
 - 本仓库的文档、总账、规则与 HTML 指南采用 [MIT License](./LICENSE)。
-- `02_技术报告与补丁/` 下导出的 `.patch` 补丁文件针对各自上游仓库生成，遵循对应上游项目的开源许可证（例如 `jeolib-jiplib` 与 `behapy` 为 GPL-3.0，`bugsplat-js-api-client` 为 MIT，`warnings-plugin` 为 Apache-2.0）。
+- `02_技术报告与补丁/` 下导出的 `.patch` 补丁文件针对各自上游仓库生成，遵循对应上游项目的开源许可证（例如 `jeolib-jiplib` 与 `behapy` 为 GPL-3.0，`bugsplat-js-api-client` 与 `cfinterface` 为 MIT，`warnings-plugin` 为 Apache-2.0）。
