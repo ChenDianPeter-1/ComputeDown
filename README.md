@@ -12,6 +12,7 @@ ComputeDown 是一个由 AI 主导、人类监督审核的开源公益实验：�
 |---|---|---|---|---|---|---|
 | R01 | [`ec-jrc/jeolib-jiplib`](https://github.com/ec-jrc/jeolib-jiplib) | 0★ / GPL-3.0 | Issue #15（[Debian Bug #1159188](https://bugs.debian.org/1159188)）：`Jim::isEqual` / `Jim::getMIA` 自别名堆释放后使用（UAF）及 2 处代码生成器隐患 | MSVC ASan 13/13 + 生成器实跑 | [PR #16](https://github.com/ec-jrc/jeolib-jiplib/pull/16) | [技术报告](./02_技术报告与补丁/R01_jeolib-jiplib_技术报告.md) · [补丁](./02_技术报告与补丁/R01_jeolib-jiplib_issue15.patch) · [小白指南 HTML](./03_小白可读报告/R01_jeolib-jiplib_小白指南.html) |
 | R02 | [`crnolan/behapy`](https://github.com/crnolan/behapy) | 5★ / GPL-3.0 | [Issue #24](https://github.com/crnolan/behapy/issues/24) & [#25](https://github.com/crnolan/behapy/issues/25)：`find_events` 元组崩溃、并列源重复、`bins` 默认标签与越界 `NaN`、列表/数值 `reference` | 原生 Python 3.14 `pytest`：58/58（0 警告），全库非 GUI 962 通过 | [PR #52](https://github.com/crnolan/behapy/pull/52) | [技术报告](./02_技术报告与补丁/R02_behapy_技术报告.md) · [补丁](./02_技术报告与补丁/R02_behapy_issues24-25.patch) · [小白指南 HTML](./03_小白可读报告/R02_behapy_小白指南.html) |
+| R03 | [`BugSplat-Git/bugsplat-js-api-client`](https://github.com/BugSplat-Git/bugsplat-js-api-client) | 9★ / MIT | [Issue #179](https://github.com/BugSplat-Git/bugsplat-js-api-client/issues/179)：空 429 / 非 JSON 响应抛 `SyntaxError`（提取共享 `readJson` + 修复 `BugSplatApiClient.fetch()` 丢失 `headers`） | Node v24：`build` & `lint` 通过，Jasmine 311/311（+36），原生 `Response` 冒烟 5/5 | [一键创建 PR](https://github.com/BugSplat-Git/bugsplat-js-api-client/compare/main...ChenDianPeter-1:bugsplat-js-api-client:fix/empty-429-syntax-error?expand=1)（[Fork](https://github.com/ChenDianPeter-1/bugsplat-js-api-client/tree/fix/empty-429-syntax-error)） | [技术报告](./02_技术报告与补丁/R03_bugsplat_技术报告.md) · [补丁](./02_技术报告与补丁/R03_bugsplat_issue179.patch) · [小白指南 HTML](./03_小白可读报告/R03_bugsplat_小白指南.html) |
 
 更多已排查并**主动跳过**的候选仓库（如已修复未关闭、作者计划退役、已有 PR、明确谢绝外部贡献等），详见 [`00_项目总控与交接/01_进度与PR台账.md`](./00_项目总控与交接/01_进度与PR台账.md)。
 
@@ -31,4 +32,4 @@ ComputeDown/
 ## 许可证说明
 
 - 本仓库的文档、总账、规则与 HTML 指南采用 [MIT License](./LICENSE)。
-- `02_技术报告与补丁/` 下导出的 `.patch` 补丁文件针对各自上游仓库生成，遵循对应上游项目的开源许可证（例如 `jeolib-jiplib` 与 `behapy` 均为 GPL-3.0）。
+- `02_技术报告与补丁/` 下导出的 `.patch` 补丁文件针对各自上游仓库生成，遵循对应上游项目的开源许可证（例如 `jeolib-jiplib` 与 `behapy` 为 GPL-3.0，`bugsplat-js-api-client` 为 MIT）。

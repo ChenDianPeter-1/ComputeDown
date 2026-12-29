@@ -1,0 +1,1191 @@
+diff --git a/spec/fakes/common/response.ts b/spec/fakes/common/response.ts
+index d2db152..149da87 100644
+--- a/spec/fakes/common/response.ts
++++ b/spec/fakes/common/response.ts
+@@ -47,4 +47,27 @@ export class FakeResponseBody<T> {
+             this._headers
+         );
+     }
++}
++
++export function createUnparseableResponseBody(
++    status: number,
++    text: string,
++    headers = new Headers()
++): {
++    status: number;
++    headers: Headers;
++    ok: boolean;
++    json: () => Promise<never>;
++    text: () => Promise<string>;
++    clone: () => unknown;
++} {
++    const body = {
++        status,
++        headers,
++        ok: status >= 200 && status < 300,
++        json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
++        text: () => Promise.resolve(text),
++        clone: () => body
++    };
++    return body;
+ }
+\ No newline at end of file
+diff --git a/src/common/client/bugsplat-api-client/bugsplat-api-client.spec.ts b/src/common/client/bugsplat-api-client/bugsplat-api-client.spec.ts
+index 22b9ad6..98df540 100644
+--- a/src/common/client/bugsplat-api-client/bugsplat-api-client.spec.ts
++++ b/src/common/client/bugsplat-api-client/bugsplat-api-client.spec.ts
+@@ -90,6 +90,17 @@ describe('BugSplatApiClient', () => {
+             const resultJson = await result.json();
+             expect(resultJson).toEqual(jasmine.objectContaining(expectedJson as Record<string, unknown>));
+         });
++
++        it('should preserve response headers including Retry-After', async () => {
++            const responseHeaders = new Headers({ 'Retry-After': '30' });
++            const rateLimitedResponse = createFakeResponseBody(429, {}, false, responseHeaders as any);
++            (client as any)._fetch.and.returnValue(rateLimitedResponse);
++
++            const rateLimitedResult = await client.fetch(route, init);
++
++            expect(rateLimitedResult.headers).toBe(responseHeaders);
++            expect(rateLimitedResult.headers?.get('retry-after')).toBe('30');
++        });
+     });
+ 
+     describe('login', () => {
+diff --git a/src/common/client/bugsplat-api-client/bugsplat-api-client.ts b/src/common/client/bugsplat-api-client/bugsplat-api-client.ts
+index 93d5a5b..74729bb 100644
+--- a/src/common/client/bugsplat-api-client/bugsplat-api-client.ts
++++ b/src/common/client/bugsplat-api-client/bugsplat-api-client.ts
+@@ -57,6 +57,7 @@ export class BugSplatApiClient implements ApiClient {
+         return {
+             status,
+             body,
++            headers: response.headers,
+             json: async () => response.clone().json(),
+             text: async () => response.clone().text()
+         };
+diff --git a/src/common/client/index.ts b/src/common/client/index.ts
+index 2e9a0f7..d4d3b94 100644
+--- a/src/common/client/index.ts
++++ b/src/common/client/index.ts
+@@ -1,4 +1,5 @@
+ export { ApiClient, BugSplatResponse, BugSplatApiError, BugSplatAuthenticationError, BugSplatRateLimitError } from './api-client';
+ export { BugSplatApiClient } from './bugsplat-api-client/bugsplat-api-client';
+ export { OAuthClientCredentialsClient } from './oauth-client-credentials-api-client/oauth-client-credentials-api-client';
+-export { S3ApiClient } from './s3-api-client/s3-api-client';
+\ No newline at end of file
++export { S3ApiClient } from './s3-api-client/s3-api-client';
++export { readJson, ReadJsonOptions, parseRetryAfter } from './read-json';
+\ No newline at end of file
+diff --git a/src/common/client/oauth-client-credentials-api-client/oauth-client-credentials-api-client.ts b/src/common/client/oauth-client-credentials-api-client/oauth-client-credentials-api-client.ts
+index 911cfe2..03a1584 100644
+--- a/src/common/client/oauth-client-credentials-api-client/oauth-client-credentials-api-client.ts
++++ b/src/common/client/oauth-client-credentials-api-client/oauth-client-credentials-api-client.ts
+@@ -1,6 +1,7 @@
+ import { ApiClient, bugsplatAppHostUrl, BugSplatResponse } from '@common';
+ import { OAuthLoginResponse } from './oauth-login-response';
+-import { BugSplatApiError, BugSplatAuthenticationError, BugSplatRateLimitError } from '../api-client';
++import { BugSplatAuthenticationError } from '../api-client';
++import { readJson } from '../read-json';
+ 
+ export class OAuthClientCredentialsClient implements ApiClient {
+ 
+@@ -43,20 +44,10 @@ export class OAuthClientCredentialsClient implements ApiClient {
+         } as RequestInit;
+ 
+         const response = await this.fetch<LoginResponse>(route, request);
+-
+-        // The rate limiter answers with an empty body, so parsing first turns a 429 into
+-        // "Unexpected end of JSON input" and throws the status away with it.
+-        if (response.status === 429) {
+-            const retryAfterSeconds = parseRetryAfter(response.headers);
+-            const retry = retryAfterSeconds ? `, retry after ${retryAfterSeconds} seconds` : '';
+-            throw new BugSplatRateLimitError(
+-                `Could not authenticate, too many requests${retry}`,
+-                response.status,
+-                retryAfterSeconds
+-            );
+-        }
+-
+-        const responseJson = await readLoginResponse(response);
++        const responseJson = await readJson(response, {
++            context: 'Could not authenticate',
++            subject: 'the authorize endpoint',
++        });
+ 
+         if ((responseJson as ErrorResponse).error === 'invalid_client') {
+             throw new BugSplatAuthenticationError('Could not authenticate, check credentials and try again');
+@@ -111,35 +102,11 @@ export class OAuthClientCredentialsClient implements ApiClient {
+     }
+ }
+ 
+-/**
+- * A proxy error page, a gateway timeout, or anything else that isn't JSON would otherwise escape as a
+- * bare SyntaxError, which names neither the endpoint nor the status the caller needs to act on.
+- */
+-async function readLoginResponse(response: BugSplatResponse<LoginResponse>): Promise<LoginResponse> {
+-    try {
+-        return await response.json();
+-    } catch {
+-        const body = await response.text().catch(() => '');
+-        const snippet = body.trim().slice(0, 200);
+-        const detail = snippet || 'the response body was empty';
+-        throw new BugSplatApiError(
+-            `Could not authenticate, the authorize endpoint returned status ${response.status} and a response that isn't JSON: ${detail}`,
+-            response.status
+-        );
+-    }
+-}
+-
+ /** Surfaces whatever the server said about the failure, so callers aren't left guessing at the cause. */
+ function describeLoginFailure(responseJson: LoginResponse, status: number): string {
+     const errorResponse = responseJson as ErrorResponse;
+     return errorResponse.error_description ?? errorResponse.message ?? errorResponse.error ?? `status ${status}`;
+ }
+ 
+-/** Retry-After is either a delay in seconds or an HTTP date; only the former is worth reporting. */
+-function parseRetryAfter(headers: Headers | undefined): number | undefined {
+-    const value = Number(headers?.get('retry-after'));
+-    return Number.isFinite(value) && value > 0 ? value : undefined;
+-}
+-
+ type ErrorResponse = { error?: string, error_description?: string, message?: string };
+ type LoginResponse = ErrorResponse | OAuthLoginResponse;
+\ No newline at end of file
+diff --git a/src/common/client/read-json.spec.ts b/src/common/client/read-json.spec.ts
+new file mode 100644
+index 0000000..aede5aa
+--- /dev/null
++++ b/src/common/client/read-json.spec.ts
+@@ -0,0 +1,176 @@
++import { BugSplatApiError, BugSplatResponse } from '@common';
++import { parseRetryAfter, readJson } from './read-json';
++
++describe('readJson', () => {
++    it('should return parsed JSON when response body is valid JSON', async () => {
++        const expected = { hello: 'world' };
++        const response = createResponse(200, () => Promise.resolve(expected), () => Promise.resolve(JSON.stringify(expected)));
++
++        const result = await readJson(response);
++
++        expect(result).toEqual(expected);
++    });
++
++    it('should reject an empty 429 as BugSplatRateLimitError with retryAfterSeconds', async () => {
++        const response = createUnparseableResponse(429, '', new Headers({ 'Retry-After': '45' }));
++
++        await expectAsync(readJson(response)).toBeRejectedWith(jasmine.objectContaining({
++            name: 'BugSplatRateLimitError',
++            isRateLimitError: true,
++            isApiError: true,
++            status: 429,
++            retryAfterSeconds: 45,
++            message: 'Too many requests, retry after 45 seconds'
++        }));
++    });
++
++    it('should reject a 429 without Retry-After as BugSplatRateLimitError without retry hint', async () => {
++        const response = createUnparseableResponse(429, '');
++
++        await expectAsync(readJson(response)).toBeRejectedWith(jasmine.objectContaining({
++            isRateLimitError: true,
++            status: 429,
++            retryAfterSeconds: undefined,
++            message: 'Too many requests'
++        }));
++    });
++
++    it('should reject a 429 with an HTML body as BugSplatRateLimitError', async () => {
++        const response = createUnparseableResponse(429, '<html>Rate limited</html>');
++
++        await expectAsync(readJson(response)).toBeRejectedWith(jasmine.objectContaining({
++            isRateLimitError: true,
++            status: 429
++        }));
++    });
++
++    it('should reject a 429 with a JSON body as BugSplatRateLimitError before parsing', async () => {
++        const jsonSpy = jasmine.createSpy('json').and.resolveTo({ message: 'Too many requests' });
++        const response = createResponse(429, jsonSpy, () => Promise.resolve('{"message":"Too many requests"}'), new Headers({ 'retry-after': '12' }));
++
++        await expectAsync(readJson(response)).toBeRejectedWith(jasmine.objectContaining({
++            isRateLimitError: true,
++            status: 429,
++            retryAfterSeconds: 12
++        }));
++        expect(jsonSpy).not.toHaveBeenCalled();
++    });
++
++    it('should reject an HTML 502 as BugSplatApiError with status and body snippet', async () => {
++        const response = createUnparseableResponse(502, '  <html>Bad Gateway</html>  ');
++
++        await expectAsync(readJson(response)).toBeRejectedWith(jasmine.objectContaining({
++            name: 'BugSplatApiError',
++            isApiError: true,
++            status: 502,
++            message: 'the endpoint returned status 502 and a response that isn\'t JSON: <html>Bad Gateway</html>'
++        }));
++    });
++
++    it('should truncate long non-JSON response snippets to 200 characters', async () => {
++        const longBody = 'x'.repeat(250);
++        const response = createUnparseableResponse(502, longBody);
++
++        const error = await readJson(response).catch((err) => err) as BugSplatApiError;
++
++        expect(error).toBeInstanceOf(BugSplatApiError);
++        expect(error.status).toBe(502);
++        expect(error.message).toBe(`the endpoint returned status 502 and a response that isn't JSON: ${'x'.repeat(200)}`);
++    });
++
++    it('should reject an empty 200 as BugSplatApiError with status 200', async () => {
++        const response = createUnparseableResponse(200, '');
++
++        await expectAsync(readJson(response)).toBeRejectedWith(jasmine.objectContaining({
++            isApiError: true,
++            status: 200,
++            message: 'the endpoint returned status 200 and a response that isn\'t JSON: the response body was empty'
++        }));
++    });
++
++    it('should reject an empty 204 as BugSplatApiError with status 204', async () => {
++        const response = createUnparseableResponse(204, '   ');
++
++        await expectAsync(readJson(response)).toBeRejectedWith(jasmine.objectContaining({
++            isApiError: true,
++            status: 204,
++            message: 'the endpoint returned status 204 and a response that isn\'t JSON: the response body was empty'
++        }));
++    });
++
++    it('should handle missing or rejecting text() when body is not JSON', async () => {
++        const responseWithoutText = {
++            status: 503,
++            body: null,
++            json: () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
++        } as unknown as BugSplatResponse;
++
++        await expectAsync(readJson(responseWithoutText)).toBeRejectedWith(jasmine.objectContaining({
++            isApiError: true,
++            status: 503,
++            message: 'the endpoint returned status 503 and a response that isn\'t JSON: the response body was empty'
++        }));
++
++        const responseWithFailingText = createResponse(
++            504,
++            () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
++            () => Promise.reject(new Error('stream closed'))
++        );
++
++        await expectAsync(readJson(responseWithFailingText)).toBeRejectedWith(jasmine.objectContaining({
++            isApiError: true,
++            status: 504,
++            message: 'the endpoint returned status 504 and a response that isn\'t JSON: the response body was empty'
++        }));
++    });
++
++    it('should format messages using context and subject options', async () => {
++        const response = createUnparseableResponse(502, '<html>Oops</html>');
++
++        await expectAsync(readJson(response, {
++            context: 'Could not authenticate',
++            subject: 'the authorize endpoint',
++        })).toBeRejectedWith(jasmine.objectContaining({
++            isApiError: true,
++            status: 502,
++            message: 'Could not authenticate, the authorize endpoint returned status 502 and a response that isn\'t JSON: <html>Oops</html>'
++        }));
++    });
++});
++
++describe('parseRetryAfter', () => {
++    it('should parse positive numeric seconds case-insensitively', () => {
++        expect(parseRetryAfter(new Headers({ 'Retry-After': '120' }))).toBe(120);
++        expect(parseRetryAfter(new Headers({ 'retry-after': '5' }))).toBe(5);
++    });
++
++    it('should return undefined for missing, non-positive, or HTTP-date values', () => {
++        expect(parseRetryAfter(undefined)).toBeUndefined();
++        expect(parseRetryAfter(new Headers())).toBeUndefined();
++        expect(parseRetryAfter(new Headers({ 'retry-after': '0' }))).toBeUndefined();
++        expect(parseRetryAfter(new Headers({ 'retry-after': '-10' }))).toBeUndefined();
++        expect(parseRetryAfter(new Headers({ 'retry-after': 'Wed, 21 Oct 2015 07:28:00 GMT' }))).toBeUndefined();
++    });
++});
++
++function createResponse<T>(
++    status: number,
++    json: () => Promise<T>,
++    text: () => Promise<string>,
++    headers = new Headers()
++): BugSplatResponse<T> {
++    return { status, body: null, headers, json, text };
++}
++
++function createUnparseableResponse(
++    status: number,
++    text: string,
++    headers = new Headers()
++): BugSplatResponse {
++    return createResponse(
++        status,
++        () => Promise.reject(new SyntaxError('Unexpected end of JSON input')),
++        () => Promise.resolve(text),
++        headers
++    );
++}
+diff --git a/src/common/client/read-json.ts b/src/common/client/read-json.ts
+new file mode 100644
+index 0000000..2efa0ac
+--- /dev/null
++++ b/src/common/client/read-json.ts
+@@ -0,0 +1,48 @@
++import { BugSplatApiError, BugSplatRateLimitError, BugSplatResponse } from './api-client';
++
++export interface ReadJsonOptions {
++    context?: string;
++    subject?: string;
++}
++
++/**
++ * Parses a response body as JSON while preserving HTTP status information. A 429 is rejected as a
++ * BugSplatRateLimitError before parsing (rate limiters often answer with an empty body), and any
++ * other non-JSON body — such as a proxy HTML error page or an empty 200/204/502 — is rejected as a
++ * BugSplatApiError with the status and a bounded snippet instead of leaking a bare SyntaxError.
++ */
++export async function readJson<T>(
++    response: BugSplatResponse<T>,
++    options: ReadJsonOptions = {}
++): Promise<T> {
++    if (response.status === 429) {
++        const retryAfterSeconds = parseRetryAfter(response.headers);
++        const retry = retryAfterSeconds ? `, retry after ${retryAfterSeconds} seconds` : '';
++        const message = options.context
++            ? `${options.context}, too many requests${retry}`
++            : `Too many requests${retry}`;
++        throw new BugSplatRateLimitError(message, response.status, retryAfterSeconds);
++    }
++
++    try {
++        return await response.json();
++    } catch {
++        const body = typeof response.text === 'function'
++            ? await response.text().catch(() => '')
++            : '';
++        const snippet = body.trim().slice(0, 200);
++        const detail = snippet || 'the response body was empty';
++        const subject = options.subject ?? 'the endpoint';
++        const prefix = options.context ? `${options.context}, ` : '';
++        throw new BugSplatApiError(
++            `${prefix}${subject} returned status ${response.status} and a response that isn't JSON: ${detail}`,
++            response.status
++        );
++    }
++}
++
++/** Retry-After is either a delay in seconds or an HTTP date; only the former is worth reporting. */
++export function parseRetryAfter(headers: Headers | undefined): number | undefined {
++    const value = Number(headers?.get('retry-after'));
++    return Number.isFinite(value) && value > 0 ? value : undefined;
++}
+diff --git a/src/common/data/table-data/table-data-client/table-data-client.spec.ts b/src/common/data/table-data/table-data-client/table-data-client.spec.ts
+index 56d2eee..743e985 100644
+--- a/src/common/data/table-data/table-data-client/table-data-client.spec.ts
++++ b/src/common/data/table-data/table-data-client/table-data-client.spec.ts
+@@ -1,4 +1,5 @@
+ import { TableDataClient } from '@common';
++import { createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import * as TableDataFormDataBuilder from '../table-data-form-data-builder/table-data-form-data-builder';
+ import { isErrorResponse } from './table-data-client';
+ 
+@@ -227,5 +228,14 @@ describe('TableDataClient', () => {
+                 );
+             });
+         });
++
++        it('should throw BugSplatApiError when a 200 response body is empty', async () => {
++            bugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, ''));
++
++            await expectAsync(service.getData({ database })).toBeRejectedWith(jasmine.objectContaining({
++                isApiError: true,
++                status: 200,
++            }));
++        });
+     });
+ });
+diff --git a/src/common/data/table-data/table-data-client/table-data-client.ts b/src/common/data/table-data/table-data-client/table-data-client.ts
+index 97ff196..c0493f3 100644
+--- a/src/common/data/table-data/table-data-client/table-data-client.ts
++++ b/src/common/data/table-data/table-data-client/table-data-client.ts
+@@ -1,4 +1,5 @@
+ import { ApiClient, BugSplatResponse, TableDataResponse } from '@common';
++import { readJson } from '../../../client/read-json';
+ import { TableDataRequest } from './table-data-request';
+ import { TableDataFormDataBuilder } from '../table-data-form-data-builder/table-data-form-data-builder';
+ 
+@@ -70,7 +71,7 @@ export class TableDataClient {
+             return response as unknown as BugSplatResponse<ErrorResponse>;
+         }
+ 
+-        const responseData = await response.json() as TableDataResponse<T, U>;
++        const responseData = await readJson(response) as TableDataResponse<T, U>;
+         const rows = responseData.rows || [];
+         const pageData = responseData.pageData || {};
+         const status = response.status;
+diff --git a/src/crash/crash-api-client/crash-api-client.spec.ts b/src/crash/crash-api-client/crash-api-client.spec.ts
+index b99ba8e..822450b 100644
+--- a/src/crash/crash-api-client/crash-api-client.spec.ts
++++ b/src/crash/crash-api-client/crash-api-client.spec.ts
+@@ -1,7 +1,7 @@
+ import { CrashApiClient } from '@crash';
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody, FakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody, FakeResponseBody } from '@spec/fakes/common/response';
+ import { createFakeCrashApiResponse } from '@spec/fakes/crash/crash-api-response';
+ import { CrashStatus, createCrashDetails } from '../crash-details/crash-details';
+ import { ApiClient } from '@common';
+@@ -89,6 +89,29 @@ describe('CrashApiClient', () => {
+         expect(error.message).toMatch(/to be a positive non-zero number/);
+       }
+     });
++
++    it('should throw BugSplatRateLimitError on an empty 429', async () => {
++      const response = createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '15' }));
++      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
++      const sut = new CrashApiClient(apiClient);
++
++      await expectAsync(sut.getCrashById(database, id)).toBeRejectedWith(jasmine.objectContaining({
++        isRateLimitError: true,
++        status: 429,
++        retryAfterSeconds: 15,
++      }));
++    });
++
++    it('should throw BugSplatApiError on an HTML 502', async () => {
++      const response = createUnparseableResponseBody(502, '<html>Bad Gateway</html>');
++      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
++      const sut = new CrashApiClient(apiClient);
++
++      await expectAsync(sut.getCrashById(database, id)).toBeRejectedWith(jasmine.objectContaining({
++        isApiError: true,
++        status: 502,
++      }));
++    });
+   });
+ 
+   describe('getCrashByGroupId', () => {
+@@ -175,6 +198,17 @@ describe('CrashApiClient', () => {
+         expect(error.message).toMatch(/to be a positive non-zero number/);
+       }
+     });
++
++    it('should throw BugSplatRateLimitError on an empty 429', async () => {
++      const response = createUnparseableResponseBody(429, '');
++      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
++      const sut = new CrashApiClient(apiClient);
++
++      await expectAsync(sut.getCrashByGroupId(database, groupId)).toBeRejectedWith(jasmine.objectContaining({
++        isRateLimitError: true,
++        status: 429,
++      }));
++    });
+   });
+ 
+   describe('reprocessCrash', () => {
+@@ -260,6 +294,17 @@ describe('CrashApiClient', () => {
+         expect(error.message).toMatch(/to be positive non-zero numbers/);
+       }
+     });
++
++    it('should throw BugSplatRateLimitError on an empty 429', async () => {
++      const response = createUnparseableResponseBody(429, '');
++      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
++      const sut = new CrashApiClient(apiClient);
++
++      await expectAsync(sut.reprocessCrash(database, id)).toBeRejectedWith(jasmine.objectContaining({
++        isRateLimitError: true,
++        status: 429,
++      }));
++    });
+   });
+ 
+   describe('postNotes', () => {
+@@ -361,5 +406,16 @@ describe('CrashApiClient', () => {
+         expect(error.message).toMatch(/to be a non white space string/);
+       }
+     });
++
++    it('should throw BugSplatRateLimitError on an empty 429', async () => {
++      const response = createUnparseableResponseBody(429, '');
++      const apiClient = createFakeBugSplatApiClient(fakeFormData, response);
++      const sut = new CrashApiClient(apiClient);
++
++      await expectAsync(sut.postStatus(database, id, CrashStatus.Closed)).toBeRejectedWith(jasmine.objectContaining({
++        isRateLimitError: true,
++        status: 429,
++      }));
++    });
+   });
+ });
+diff --git a/src/crash/crash-api-client/crash-api-client.ts b/src/crash/crash-api-client/crash-api-client.ts
+index eac7c87..04310a9 100644
+--- a/src/crash/crash-api-client/crash-api-client.ts
++++ b/src/crash/crash-api-client/crash-api-client.ts
+@@ -1,4 +1,4 @@
+-import { ApiClient, BugSplatResponse } from '@common';
++import { ApiClient, BugSplatResponse, readJson } from '@common';
+ import { CrashDetails, PostNotesResponse } from '@crash';
+ import ac from 'argument-contracts';
+ import {
+@@ -35,7 +35,7 @@ export class CrashApiClient {
+       '/api/crash/details',
+       init
+     );
+-    const json = await response.json();
++    const json = await readJson(response);
+ 
+     if (response.status !== 200) {
+       throw new Error((json as Error).message);
+@@ -64,7 +64,7 @@ export class CrashApiClient {
+     } as RequestInit;
+ 
+     const response = await this._client.fetch<GetCrashByIdResponse>('/api/crash/details', init);
+-    const json = await response.json();
++    const json = await readJson(response);
+ 
+     if (response.status !== 200) {
+       throw new Error((json as Error).message);
+@@ -116,7 +116,7 @@ export class CrashApiClient {
+     } as RequestInit;
+ 
+     const response = await this._client.fetch<ReprocessCrashResponse>('/api/crash/reprocess', init);
+-    const json = await response.json();
++    const json = await readJson(response);
+ 
+     if (response.status !== 202) {
+       throw new Error((json as ErrorResponse).message);
+@@ -170,7 +170,7 @@ export class CrashApiClient {
+     } as RequestInit;
+ 
+     const response = await this._client.fetch<PostStatusResponse>('/api/crash/status', init);
+-    const json = await response.json();
++    const json = await readJson(response);
+ 
+     if (response.status !== 200) {
+       throw new Error((json as ErrorResponse).message);
+diff --git a/src/crashes/crashes-api-client/crashes-api-client.spec.ts b/src/crashes/crashes-api-client/crashes-api-client.spec.ts
+index cc0dc58..bd9343f 100644
+--- a/src/crashes/crashes-api-client/crashes-api-client.spec.ts
++++ b/src/crashes/crashes-api-client/crashes-api-client.spec.ts
+@@ -1,7 +1,7 @@
+ import { CrashesApiClient } from '@crashes';
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import * as TableDataClientModule from '../../common/data/table-data/table-data-client/table-data-client';
+ 
+ describe('CrashesApiClient', () => {
+@@ -65,5 +65,15 @@ describe('CrashesApiClient', () => {
+       const legacy = await sut.getCrashes(request);
+       expect(legacy.rows[0].environment).toEqual('');
+     });
++
++    it('should throw BugSplatRateLimitError on an empty 429', async () => {
++      tableDataClient.postGetData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '30' })));
++
++      await expectAsync(sut.getCrashes(request)).toBeRejectedWith(jasmine.objectContaining({
++        isRateLimitError: true,
++        status: 429,
++        retryAfterSeconds: 30,
++      }));
++    });
+   });
+ });
+diff --git a/src/crashes/crashes-api-client/crashes-api-client.ts b/src/crashes/crashes-api-client/crashes-api-client.ts
+index 765c877..21c6431 100644
+--- a/src/crashes/crashes-api-client/crashes-api-client.ts
++++ b/src/crashes/crashes-api-client/crashes-api-client.ts
+@@ -5,6 +5,7 @@ import {
+     TableDataRequest,
+     TableDataResponse,
+     isErrorResponse,
++    readJson,
+ } from '@common';
+ import { CrashesApiRow, CrashesPageData } from '@crashes';
+ import { CrashesColumn } from '../crashes-column';
+@@ -38,10 +39,10 @@ export class CrashesApiClient {
+         >(request);
+ 
+         if (isErrorResponse(response)) {
+-            throw new Error((await response.json()).message);
++            throw new Error((await readJson(response)).message);
+         }
+ 
+-        const responseData = await response.json();
++        const responseData = await readJson(response);
+         const pageData = responseData.pageData;
+         const rows = responseData.rows.map((row) => new CrashesApiRow(row));
+ 
+diff --git a/src/crashes/key-crash-api-client/key-crash-api-client.spec.ts b/src/crashes/key-crash-api-client/key-crash-api-client.spec.ts
+index d53727a..f242842 100644
+--- a/src/crashes/key-crash-api-client/key-crash-api-client.spec.ts
++++ b/src/crashes/key-crash-api-client/key-crash-api-client.spec.ts
+@@ -2,7 +2,7 @@ import { KeyCrashApiClient } from '@crashes';
+ import { EventType } from '@events';
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import { createFakeEvents } from '@spec/fakes/events/events';
+ import { createEvents } from 'src/events/events-api-client/event';
+ import * as TableDataClientModule from '../../common/data/table-data/table-data-client/table-data-client';
+@@ -63,6 +63,16 @@ describe('KeyCrashApiClient', () => {
+             expect(result.rows[0].comments).toEqual(Comments);
+             expect(result.rows[0].ipAddress).toEqual(IpAddress);
+         });
++
++        it('should throw BugSplatRateLimitError on an empty 429', async () => {
++            tableDataClient.postGetData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '25' })));
++
++            await expectAsync(sut.getCrashes(request)).toBeRejectedWith(jasmine.objectContaining({
++                isRateLimitError: true,
++                status: 429,
++                retryAfterSeconds: 25,
++            }));
++        });
+     });
+ 
+     describe('postNotes', () => {
+diff --git a/src/crashes/key-crash-api-client/key-crash-api-client.ts b/src/crashes/key-crash-api-client/key-crash-api-client.ts
+index 8e19c53..29926fa 100644
+--- a/src/crashes/key-crash-api-client/key-crash-api-client.ts
++++ b/src/crashes/key-crash-api-client/key-crash-api-client.ts
+@@ -1,4 +1,4 @@
+-import { ApiClient, BugSplatResponse, TableDataClient, TableDataResponse, isErrorResponse } from '@common';
++import { ApiClient, BugSplatResponse, TableDataClient, TableDataResponse, isErrorResponse, readJson } from '@common';
+ import { CrashesApiRow } from '@crashes';
+ import { CrashesApiResponseRow } from '../crashes-api-row/crashes-api-row';
+ import { createKeyCrashPageData, KeyCrashPageData, KeyCrashPageDataRawResponse } from './key-crash-page-data';
+@@ -16,9 +16,9 @@ export class KeyCrashApiClient {
+         const formParts = { stackKeyId: `${request.stackKeyId}` };
+         const response = await this._tableDataClient.postGetData<CrashesApiResponseRow, KeyCrashPageDataRawResponse>(request, formParts);
+         if (isErrorResponse(response)) {
+-            throw new Error((await response.json()).message);
++            throw new Error((await readJson(response)).message);
+         }
+-        const json = await response.json() as Required<TableDataResponse<CrashesApiResponseRow, KeyCrashPageDataRawResponse>>;
++        const json = await readJson(response) as Required<TableDataResponse<CrashesApiResponseRow, KeyCrashPageDataRawResponse>>;
+         const pageData = createKeyCrashPageData(json.pageData);
+         const rows = json.rows.map(row => new CrashesApiRow(row));
+ 
+diff --git a/src/dashboard/dashboard-api-client/dashboard-api-client.spec.ts b/src/dashboard/dashboard-api-client/dashboard-api-client.spec.ts
+index 80fd43a..5191c9a 100644
+--- a/src/dashboard/dashboard-api-client/dashboard-api-client.spec.ts
++++ b/src/dashboard/dashboard-api-client/dashboard-api-client.spec.ts
+@@ -1,7 +1,7 @@
+ import { DashboardApiClient } from '@dashboard';
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import { DashboardApiResponse } from './dashboard-api-response';
+ 
+ describe('DashboardApiClient', () => {
+@@ -139,5 +139,33 @@ describe('DashboardApiClient', () => {
+                 expect(error.message).toEqual('Access denied');
+             }
+         });
++
++        it('should throw BugSplatRateLimitError on an empty 429', async () => {
++            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '60' })));
++
++            await expectAsync(client.getDashboard({ database, startDate, endDate })).toBeRejectedWith(jasmine.objectContaining({
++                isRateLimitError: true,
++                status: 429,
++                retryAfterSeconds: 60,
++            }));
++        });
++
++        it('should throw BugSplatApiError on an HTML 502', async () => {
++            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(502, '<html>Bad Gateway</html>'));
++
++            await expectAsync(client.getDashboard({ database, startDate, endDate })).toBeRejectedWith(jasmine.objectContaining({
++                isApiError: true,
++                status: 502,
++            }));
++        });
++
++        it('should throw BugSplatApiError on an empty 204', async () => {
++            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(204, ''));
++
++            await expectAsync(client.getDashboard({ database, startDate, endDate })).toBeRejectedWith(jasmine.objectContaining({
++                isApiError: true,
++                status: 204,
++            }));
++        });
+     });
+ });
+diff --git a/src/dashboard/dashboard-api-client/dashboard-api-client.ts b/src/dashboard/dashboard-api-client/dashboard-api-client.ts
+index fa39814..c598567 100644
+--- a/src/dashboard/dashboard-api-client/dashboard-api-client.ts
++++ b/src/dashboard/dashboard-api-client/dashboard-api-client.ts
+@@ -1,4 +1,4 @@
+-import { ApiClient } from '@common';
++import { ApiClient, readJson } from '@common';
+ import { DashboardApiRequest } from './dashboard-api-request';
+ import { DashboardApiResponse } from './dashboard-api-response';
+ 
+@@ -39,11 +39,13 @@ export class DashboardApiClient {
+             `/api/dashboard.php?${params}`
+         );
+ 
++        const json = await readJson(response);
++
+         if (response.status !== 200) {
+-            const error = await response.json() as { message?: string };
+-            throw new Error(error.message ?? 'Failed to fetch dashboard data');
++            const error = json as unknown as { message?: string };
++            throw new Error(error?.message ?? 'Failed to fetch dashboard data');
+         }
+ 
+-        return response.json();
++        return json;
+     }
+ }
+diff --git a/src/events/events-api-client/events-api-client.spec.ts b/src/events/events-api-client/events-api-client.spec.ts
+index bb89142..da3897f 100644
+--- a/src/events/events-api-client/events-api-client.spec.ts
++++ b/src/events/events-api-client/events-api-client.spec.ts
+@@ -1,7 +1,7 @@
+ import { EventsApiClient } from '@events';
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import { createFakeEvents } from '@spec/fakes/events/events';
+ import { fakeEventsApiResponse } from '@spec/fakes/events/events-api-response';
+ import { createEvents } from './event';
+@@ -53,6 +53,25 @@ describe('EventsApiClient', () => {
+         it('should return events array', () => {
+             expect(result).toEqual(createEvents(fakeEvents));
+         });
++
++        it('should throw BugSplatRateLimitError on an empty 429', async () => {
++            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '20' })));
++
++            await expectAsync(client.getEventsForCrashId(database, id)).toBeRejectedWith(jasmine.objectContaining({
++                isRateLimitError: true,
++                status: 429,
++                retryAfterSeconds: 20,
++            }));
++        });
++
++        it('should throw BugSplatApiError on an HTML 502', async () => {
++            fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(502, '<html>Bad Gateway</html>'));
++
++            await expectAsync(client.getEventsForCrashId(database, id)).toBeRejectedWith(jasmine.objectContaining({
++                isApiError: true,
++                status: 502,
++            }));
++        });
+     });
+ 
+     describe('getEventsForStackKeyId', () => {
+diff --git a/src/events/events-api-client/events-api-client.ts b/src/events/events-api-client/events-api-client.ts
+index 0ddbcb1..8ad4a78 100644
+--- a/src/events/events-api-client/events-api-client.ts
++++ b/src/events/events-api-client/events-api-client.ts
+@@ -1,4 +1,4 @@
+-import { ApiClient, BugSplatResponse } from '@common';
++import { ApiClient, BugSplatResponse, readJson } from '@common';
+ import { Event } from '@events';
+ import ac from 'argument-contracts';
+ import { createEvents, EventResponseObject } from './event';
+@@ -75,7 +75,7 @@ export class EventsApiClient {
+ 
+     private async getEvents(route: string): Promise<Array<Event>> {
+         const response = await this._client.fetch(route);
+-        const json = await response.json() as EventGetSuccessResponse | ErrorResponse;
++        const json = await readJson(response) as EventGetSuccessResponse | ErrorResponse;
+ 
+         if (response.status !== 200) {
+             throw new Error((json as ErrorResponse).message);
+diff --git a/src/post/crash-post-client.spec.ts b/src/post/crash-post-client.spec.ts
+index 9a1dad5..fa1d9b1 100644
+--- a/src/post/crash-post-client.spec.ts
++++ b/src/post/crash-post-client.spec.ts
+@@ -2,7 +2,7 @@ import { Environment, UploadableFile } from '@common';
+ import { CrashPostClient, CrashType } from '@post';
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import * as BugSplatApiClientModule from '../common/client/bugsplat-api-client/bugsplat-api-client';
+ import * as S3ApiClientModule from '../common/client/s3-api-client/s3-api-client';
+ 
+@@ -107,5 +107,15 @@ describe('CrashPostClient', () => {
+                     status: 429
+                 }));
+         });
++
++        it('should throw a BugSplatApiError when getCrashUploadUrl returns an empty 200', async () => {
++            bugsplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, ''));
++
++            await expectAsync(sut.postCrash(application, version, type, file, attributes))
++                .toBeRejectedWith(jasmine.objectContaining({
++                    isApiError: true,
++                    status: 200,
++                }));
++        });
+     });
+ });
+\ No newline at end of file
+diff --git a/src/post/crash-post-client.ts b/src/post/crash-post-client.ts
+index 3953abb..f9f6193 100644
+--- a/src/post/crash-post-client.ts
++++ b/src/post/crash-post-client.ts
+@@ -1,4 +1,4 @@
+-import { BugSplatApiClient, BugSplatRateLimitError, BugSplatResponse, Environment, S3ApiClient, UploadableFile } from '@common';
++import { BugSplatApiClient, BugSplatRateLimitError, BugSplatResponse, Environment, S3ApiClient, UploadableFile, readJson } from '@common';
+ import { CrashType } from '@post';
+ import { PostCrashResponse } from './post-crash-response';
+ 
+@@ -65,7 +65,7 @@ export class CrashPostClient {
+             throw new Error('Failed to get crash upload URL');
+         }
+ 
+-        const json = await response.json();
++        const json = await readJson(response);
+         return json.url;
+     }
+ 
+diff --git a/src/summary/summary-api-client/summary-api-client.spec.ts b/src/summary/summary-api-client/summary-api-client.spec.ts
+index 9408577..5cdb5d2 100644
+--- a/src/summary/summary-api-client/summary-api-client.spec.ts
++++ b/src/summary/summary-api-client/summary-api-client.spec.ts
+@@ -1,6 +1,6 @@
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import * as TableDataClientModule from '../../common/data/table-data/table-data-client/table-data-client';
+ import { SummaryApiClient } from './summary-api-client';
+ 
+@@ -63,5 +63,15 @@ describe('SummaryApiClient', () => {
+             expect(result.rows[0].subKeyDepth).toEqual(Number(subKeyDepth));
+             expect(result.rows[0].userSum).toEqual(Number(userSum));
+         });
++
++        it('should throw BugSplatRateLimitError on an empty 429', async () => {
++            tableDataClient.postGetData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '15' })));
++
++            await expectAsync(sut.getSummary(request)).toBeRejectedWith(jasmine.objectContaining({
++                isRateLimitError: true,
++                status: 429,
++                retryAfterSeconds: 15,
++            }));
++        });
+     });
+ });
+\ No newline at end of file
+diff --git a/src/summary/summary-api-client/summary-api-client.ts b/src/summary/summary-api-client/summary-api-client.ts
+index 20ef459..6a0eb5d 100644
+--- a/src/summary/summary-api-client/summary-api-client.ts
++++ b/src/summary/summary-api-client/summary-api-client.ts
+@@ -1,4 +1,4 @@
+-import { ApiClient, TableDataClient, TableDataResponse, isErrorResponse } from '@common';
++import { ApiClient, TableDataClient, TableDataResponse, isErrorResponse, readJson } from '@common';
+ import { SummaryApiResponseRow, SummaryApiRow } from '../summary-api-row/summary-api-row';
+ import { SummaryTableDataRequest } from '../summary-table-data/summary-table-data-request';
+ 
+@@ -24,10 +24,10 @@ export class SummaryApiClient {
+         );
+ 
+         if (isErrorResponse(response)) {
+-            throw new Error((await response.json()).message);
++            throw new Error((await readJson(response)).message);
+         }
+ 
+-        const responseData = await response.json();
++        const responseData = await readJson(response);
+         const pageData = responseData.pageData || {};
+         const rows = responseData.rows.map(
+             (row) =>
+diff --git a/src/symbols/symbol-details-api-client/symbol-details-api-client.spec.ts b/src/symbols/symbol-details-api-client/symbol-details-api-client.spec.ts
+index 966a54a..245044c 100644
+--- a/src/symbols/symbol-details-api-client/symbol-details-api-client.spec.ts
++++ b/src/symbols/symbol-details-api-client/symbol-details-api-client.spec.ts
+@@ -1,6 +1,6 @@
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import { SymbolDetailsApiClient } from '@symbols';
+ import * as TableDataClientModule from '../../common/data/table-data/table-data-client/table-data-client';
+ import { SymbolDetailsApiRow } from '../symbol-details-api-row/symbol-details-api-row';
+@@ -72,5 +72,15 @@ describe('SymbolDetailsApiClient', () => {
+ 
+             await expectAsync(symbolDetailsApiClient.getSymbolDetails({ database })).toBeRejectedWithError(message);
+         });
++
++        it('should throw BugSplatRateLimitError on an empty 429', async () => {
++            tableDataClient.postGetData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '5' })));
++
++            await expectAsync(symbolDetailsApiClient.getSymbolDetails({ database })).toBeRejectedWith(jasmine.objectContaining({
++                isRateLimitError: true,
++                status: 429,
++                retryAfterSeconds: 5,
++            }));
++        });
+     });
+ });
+diff --git a/src/symbols/symbol-details-api-client/symbol-details-api-client.ts b/src/symbols/symbol-details-api-client/symbol-details-api-client.ts
+index db7a2c4..ebbc57e 100644
+--- a/src/symbols/symbol-details-api-client/symbol-details-api-client.ts
++++ b/src/symbols/symbol-details-api-client/symbol-details-api-client.ts
+@@ -4,6 +4,7 @@ import {
+     TableDataRequest,
+     TableDataResponse,
+     isErrorResponse,
++    readJson,
+ } from '@common';
+ import { SymbolDetailsColumn } from '../symbol-details-column';
+ import { SymbolDetailsApiResponseRow, SymbolDetailsApiRow } from '../symbol-details-api-row/symbol-details-api-row';
+@@ -23,10 +24,10 @@ export class SymbolDetailsApiClient {
+         const response = await this._tableDataClient.postGetData<SymbolDetailsApiResponseRow>(request);
+ 
+         if (isErrorResponse(response)) {
+-            throw new Error((await response.json()).message);
++            throw new Error((await readJson(response)).message);
+         }
+ 
+-        const json = await response.json();
++        const json = await readJson(response);
+         const pageData = json.pageData;
+         const rows = json.rows.map((row) => new SymbolDetailsApiRow(row));
+ 
+diff --git a/src/symbols/symbols-api-client/symbols-api-client.spec.ts b/src/symbols/symbols-api-client/symbols-api-client.spec.ts
+index 9b9f169..dd0c2ad 100644
+--- a/src/symbols/symbols-api-client/symbols-api-client.spec.ts
++++ b/src/symbols/symbols-api-client/symbols-api-client.spec.ts
+@@ -1,7 +1,7 @@
+ import { ApiClient } from '@common';
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import { SymbolsApiClient } from './symbols-api-client';
+ 
+ describe('SymbolsApiClient', () => {
+@@ -149,6 +149,16 @@ describe('SymbolsApiClient', () => {
+                     }));
+             });
+ 
++            it('should throw a BugSplatApiError when a 200 response body is empty', async () => {
++                apiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, '') as any);
++
++                await expectAsync(symbolsApiClient.postSymbols(database, application, version, files))
++                    .toBeRejectedWith(jasmine.objectContaining({
++                        isApiError: true,
++                        status: 200,
++                    }));
++            });
++
+             it('should release checkStream reader lock, cancel checkStream reader, and cancel checkStream', async () => {
+                 const releaseLock = jasmine.createSpy('releaseLock');
+                 fakeCheckStream = createFakeStream(new Uint8Array([]), false, releaseLock);
+diff --git a/src/symbols/symbols-api-client/symbols-api-client.ts b/src/symbols/symbols-api-client/symbols-api-client.ts
+index 038f9da..1cc5622 100644
+--- a/src/symbols/symbols-api-client/symbols-api-client.ts
++++ b/src/symbols/symbols-api-client/symbols-api-client.ts
+@@ -1,4 +1,4 @@
+-import { ApiClient, BugSplatApiError, BugSplatRateLimitError, BugSplatResponse, GZippedSymbolFile, S3ApiClient } from '@common';
++import { ApiClient, BugSplatApiError, BugSplatRateLimitError, BugSplatResponse, GZippedSymbolFile, S3ApiClient, readJson } from '@common';
+ import { delay } from '../../common/delay';
+ import { safeCancel } from '../../common/cancel';
+ 
+@@ -121,7 +121,7 @@ export class SymbolsApiClient {
+             throw new BugSplatApiError(`Error getting presigned URL for ${file.name}`, response.status);
+         }
+ 
+-        const json = await response.json() as Response & { url?: string };
++        const json = await readJson(response) as Response & { url?: string };
+         if (json.Status === 'Failed') {
+             throw new Error(json.Error);
+         }
+@@ -161,7 +161,7 @@ export class SymbolsApiClient {
+             throw new BugSplatApiError(`Error completing symbol upload for ${file.name}, status ${response.status}`, response.status);
+         }
+ 
+-        const json = await response.json() as Response & { url?: string };
++        const json = await readJson(response) as Response & { url?: string };
+         if (json.Status === 'Failed') {
+             throw new Error(json.Error);
+         }
+diff --git a/src/users/users-api-client/users-api-client.spec.ts b/src/users/users-api-client/users-api-client.spec.ts
+index 694c43f..9a1c32e 100644
+--- a/src/users/users-api-client/users-api-client.spec.ts
++++ b/src/users/users-api-client/users-api-client.spec.ts
+@@ -1,6 +1,6 @@
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import { UsersApiClient } from './users-api-client';
+ import { UsersApiRow } from './users-api-row';
+ 
+@@ -65,6 +65,31 @@ describe('UsersApiClient', () => {
+     it('should return rows from response', () => {
+       expect(result.rows).toEqual(rows);
+     });
++
++    it('should throw BugSplatRateLimitError on an empty 429', async () => {
++      apiClient.fetch.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '10' })));
++
++      await expectAsync(sut.getUsers({ database })).toBeRejectedWith(jasmine.objectContaining({
++        isRateLimitError: true,
++        status: 429,
++        retryAfterSeconds: 10,
++      }));
++    });
++
++    it('should throw BugSplatApiError on an HTML 502', async () => {
++      apiClient.fetch.and.resolveTo(createUnparseableResponseBody(502, '<html>Bad Gateway</html>'));
++
++      await expectAsync(sut.getUsers({ database })).toBeRejectedWith(jasmine.objectContaining({
++        isApiError: true,
++        status: 502,
++      }));
++    });
++
++    it('should throw Error on non-200 JSON error response', async () => {
++      apiClient.fetch.and.resolveTo(createFakeResponseBody(403, { message: 'Forbidden' }, false));
++
++      await expectAsync(sut.getUsers({ database })).toBeRejectedWithError('Forbidden');
++    });
+   });
+ 
+   describe('addUserToDatabase', () => {
+diff --git a/src/users/users-api-client/users-api-client.ts b/src/users/users-api-client/users-api-client.ts
+index 5496208..e9f954c 100644
+--- a/src/users/users-api-client/users-api-client.ts
++++ b/src/users/users-api-client/users-api-client.ts
+@@ -1,4 +1,4 @@
+-import { ApiClient, BugSplatResponse, TableDataResponse } from '@common';
++import { ApiClient, BugSplatResponse, TableDataResponse, readJson } from '@common';
+ import { UsersTableDataRequest } from './users-table-data-request';
+ import { UsersApiRow } from './users-api-row';
+ 
+@@ -28,7 +28,12 @@ export class UsersApiClient {
+     }
+     const url = `${USERS_BASE_URL}?${params.toString()}`;
+     const response = await this._client.fetch<Array<UsersApiRow>>(url);
+-    const rows = await response.json();
++    const rows = await readJson(response);
++
++    if (response.status !== 200) {
++      const message = (rows as unknown as { message?: string })?.message ?? `Error getting users status ${response.status}`;
++      throw new Error(message);
++    }
+ 
+     return {
+       rows,
+diff --git a/src/versions/versions-api-client/versions-api-client.spec.ts b/src/versions/versions-api-client/versions-api-client.spec.ts
+index d3c2b28..eb706db 100644
+--- a/src/versions/versions-api-client/versions-api-client.spec.ts
++++ b/src/versions/versions-api-client/versions-api-client.spec.ts
+@@ -1,6 +1,6 @@
+ import { createFakeBugSplatApiClient } from '@spec/fakes/common/bugsplat-api-client';
+ import { createFakeFormData } from '@spec/fakes/common/form-data';
+-import { createFakeResponseBody } from '@spec/fakes/common/response';
++import { createFakeResponseBody, createUnparseableResponseBody } from '@spec/fakes/common/response';
+ import { VersionsApiClient } from '@versions';
+ import path from 'path';
+ import * as S3ApiClientModule from '../../common/client/s3-api-client/s3-api-client';
+@@ -101,6 +101,16 @@ describe('VersionsApiClient', () => {
+                 );
+             });
+         });
++
++        it('should throw BugSplatRateLimitError on an empty 429', async () => {
++            tableDataClient.getData.and.resolveTo(createUnparseableResponseBody(429, '', new Headers({ 'Retry-After': '90' })));
++
++            await expectAsync(versionsApiClient.getVersions({ database })).toBeRejectedWith(jasmine.objectContaining({
++                isRateLimitError: true,
++                status: 429,
++                retryAfterSeconds: 90,
++            }));
++        });
+     });
+ 
+     describe('deleteVersions', () => {
+@@ -166,6 +176,15 @@ describe('VersionsApiClient', () => {
+ 
+                 await expectAsync(versionsApiClient.deleteVersions(database, [])).toBeRejectedWithError(message);
+             });
++
++            it('should throw BugSplatApiError when a 200 response body is empty', async () => {
++                fakeBugSplatApiClient.fetch.and.resolveTo(createUnparseableResponseBody(200, ''));
++
++                await expectAsync(versionsApiClient.deleteVersions(database, [])).toBeRejectedWith(jasmine.objectContaining({
++                    isApiError: true,
++                    status: 200,
++                }));
++            });
+         });
+     });
+ 
+diff --git a/src/versions/versions-api-client/versions-api-client.ts b/src/versions/versions-api-client/versions-api-client.ts
+index 0ba056f..44e1796 100644
+--- a/src/versions/versions-api-client/versions-api-client.ts
++++ b/src/versions/versions-api-client/versions-api-client.ts
+@@ -9,6 +9,7 @@ import {
+     TableDataRequest,
+     TableDataResponse,
+     isErrorResponse,
++    readJson,
+ } from '@common';
+ import { delay } from '../../common/delay';
+ import { VersionsColumn } from '../versions-column';
+@@ -44,9 +45,9 @@ export class VersionsApiClient {
+             : await this._tableDataClient.getData<VersionsApiResponseRow>(request);
+ 
+         if (isErrorResponse(response)) {
+-            throw new Error((await response.json()).message);
++            throw new Error((await readJson(response)).message);
+         }
+-        const json = await response.json();
++        const json = await readJson(response);
+         const pageData = json.pageData;
+         const rows = json.rows.map((row) => new VersionsApiRow(row));
+ 
+@@ -79,7 +80,7 @@ export class VersionsApiClient {
+             );
+         }
+ 
+-        const json = (await response.json()) as Response;
++        const json = (await readJson(response)) as Response;
+         if (json.Status === 'Failed') {
+             throw new Error(json.Error);
+         }
+@@ -144,7 +145,7 @@ export class VersionsApiClient {
+             );
+         }
+ 
+-        const json = (await response.json()) as Response;
++        const json = (await readJson(response)) as Response;
+         if (json.Status === 'Failed') {
+             throw new Error(json.Error);
+         }
+@@ -220,7 +221,7 @@ export class VersionsApiClient {
+             throw new BugSplatApiError(`Error getting presigned URL for ${file.name}`, response.status);
+         }
+ 
+-        const json = (await response.json()) as Response & { url?: string };
++        const json = (await readJson(response)) as Response & { url?: string };
+         if (json.Status === 'Failed') {
+             throw new Error(json.Error);
+         }
