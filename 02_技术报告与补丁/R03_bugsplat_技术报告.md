@@ -6,7 +6,7 @@
 - **选定目标**：[`BugSplat-Git/bugsplat-js-api-client`](https://github.com/BugSplat-Git/bugsplat-js-api-client)（9★，MIT，TypeScript，npm 包 `@bugsplat/js-api-client` v16.1.0，创建于 2021-05-25）
 - **目标问题**：[Issue #179 — *A 429 with an empty body surfaces as SyntaxError across most client methods*](https://github.com/BugSplat-Git/bugsplat-js-api-client/issues/179)（`bug`，维护者 `@bobbyg603` 报告的客户线上故障，0 评论，无竞争 PR）
 - **本地分支与提交**：`fix/empty-429-syntax-error`（基于 `af4127b chore(release): 16.1.0 [skip ci]`），提交 `85afe20ab522498aed285dc90c5fee8dec5593f7`（`85afe20`）
-- **状态**：已 fork 至 [`ChenDianPeter-1/bugsplat-js-api-client`](https://github.com/ChenDianPeter-1/bugsplat-js-api-client) 并推送分支 [`fix/empty-429-syntax-error`](https://github.com/ChenDianPeter-1/bugsplat-js-api-client/tree/fix/empty-429-syntax-error)。由于 `BugSplat-Git` 组织启用了 GitHub OAuth App 访问限制，命令行 `gh pr create` 被拦截（未绕过），请在浏览器点击下方一键对比链接提交 PR。
+- **状态**：已提交 [PR #185](https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185)（待维护者审核）。分支源自 Fork [`ChenDianPeter-1/bugsplat-js-api-client`](https://github.com/ChenDianPeter-1/bugsplat-js-api-client) 的 [`fix/empty-429-syntax-error`](https://github.com/ChenDianPeter-1/bugsplat-js-api-client/tree/fix/empty-429-syntax-error)。
 - **本地产出**：补丁 [`R03_bugsplat_issue179.patch`](./R03_bugsplat_issue179.patch)（55,495 bytes，1,191 行，LF 换行）· 小白指南 [`R03_bugsplat_小白指南.html`](../03_小白可读报告/R03_bugsplat_小白指南.html)
 
 ---
@@ -97,11 +97,11 @@
 
 ---
 
-## 五、PR 草案与一键提交链接
+## 五、已提交 PR 与提交记录
 
-- **已推送的 Fork 分支**：[`ChenDianPeter-1/bugsplat-js-api-client:fix/empty-429-syntax-error`](https://github.com/ChenDianPeter-1/bugsplat-js-api-client/tree/fix/empty-429-syntax-error)
-- **一键创建 PR 网页链接**：[在 GitHub 打开 Compare / Create PR 页面](https://github.com/BugSplat-Git/bugsplat-js-api-client/compare/main...ChenDianPeter-1:bugsplat-js-api-client:fix/empty-429-syntax-error?expand=1)
-- **拦截说明**：命令行 `gh pr create` 返回 `OAuth App access restrictions`，原因是 `BugSplat-Git` 组织限制了第三方 OAuth App 写入。如需查看或申请授权，可访问 [GitHub OAuth 设置页面](https://github.com/settings/connections/applications/Ov23liFbuFlLyZd0AkZf)；最直接的方式是在已登录 GitHub 的浏览器中打开上方链接并点击 **Create pull request**。
+- **正式 PR**：[PR #185 — `fix: handle empty 429 and non-JSON responses with shared readJson helper`](https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185)（待维护者审核）
+- **Fork 分支**：[`ChenDianPeter-1/bugsplat-js-api-client:fix/empty-429-syntax-error`](https://github.com/ChenDianPeter-1/bugsplat-js-api-client/tree/fix/empty-429-syntax-error)
+- **注**：由于 `BugSplat-Git` 组织启用了第三方 OAuth App 访问限制，命令行 `gh pr create` 被拦截（未绕过），PR 已通过网页端提交。
 
 **标题**（匹配 `pr-title.yml` Conventional Commits）：
 ```text
