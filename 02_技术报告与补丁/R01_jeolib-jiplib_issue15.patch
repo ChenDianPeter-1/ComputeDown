@@ -1,0 +1,131 @@
+﻿From fb90b15ad645103153c2695436502dab44dbce4a Mon Sep 17 00:00:00 2001
+From: ChenDianPeter-1 <1412180745@qq.com>
+Date: Tue, 29 Dec 2026 19:36:37 +0800
+Subject: [PATCH] Fix self-aliasing use-after-free in isEqual/getMIA and
+ generators
+
+Fixes #15 (Debian Bug #1159188).
+
+- Jim::getMIA(): reuse existing m_mia[band] header (zero-initialized via *m_mia[band]={}) instead of deleting and reallocating on every call.
+
+- Jim::isEqual(): return false on null refImg, fetch thisMIA first, and reuse it when refImg.get()==this.
+
+- fun2method_errortype_nd.py: fetch this->getMIA(iband) before other args, guard secondary getMIA/setMIA calls with (this!=&imRaster_*), and move return(CE_None); outside the imRasterArray loop.
+
+- fun2method_imagetype.py: guard secondary getMIA calls with (this!=&imRaster_*) to match the existing setMIA guard.
+
+Note: verified with a standalone MSVC AddressSanitizer harness and generator smoke test on Windows; full Linux/CMake+GDAL+miallib build was not available on this host.
+---
+ src/imageclasses/Jim.cc                     |  9 +++------
+ src/imageclasses/fun2method_errortype_nd.py | 13 +++++++------
+ src/imageclasses/fun2method_imagetype.py    |  2 +-
+ src/imageclasses/jloperators_lib.cc         |  6 +++++-
+ 4 files changed, 16 insertions(+), 14 deletions(-)
+
+diff --git a/src/imageclasses/Jim.cc b/src/imageclasses/Jim.cc
+index d37489f..b6e83d5 100644
+--- a/src/imageclasses/Jim.cc
++++ b/src/imageclasses/Jim.cc
+@@ -137,12 +137,9 @@ IMAGE* Jim::getMIA(int band){
+     }
+     if(m_mia.size()<band+1)
+       m_mia.resize(band+1);
+-    if(m_mia[band]){
+-      //test
+-      // std::cout << "Warning: deleting m_mia[" << band << "]" << std::endl;
+-      delete(m_mia[band]);
+-    }
+-    m_mia[band]=new(IMAGE);
++    if(!m_mia[band])
++      m_mia[band]=new(IMAGE);
++    *m_mia[band]={};
+     m_mia[band]->p_im=m_data[band];/* Pointer to image data */
+     m_mia[band]->DataType=getMIADataType();
+     m_mia[band]->nx=nrOfCol();
+diff --git a/src/imageclasses/fun2method_errortype_nd.py b/src/imageclasses/fun2method_errortype_nd.py
+index 8a5d43f..6ed0c03 100644
+--- a/src/imageclasses/fun2method_errortype_nd.py
++++ b/src/imageclasses/fun2method_errortype_nd.py
+@@ -85,7 +85,7 @@ def fun2method(inputfile, outputfile_basename, json_path):
+             if (arg[0]=='IMAGE *'):
+                 methodDeclaration+=separator+'Jim& imRaster_'+arg[1]
+                 imRasterArray.append('imRaster_'+arg[1])
+-                imDeclare.append(arg[0]+' '+arg[1]+'=imRaster_'+arg[1]+'.getMIA(iband);')
++                imDeclare.append(arg[0]+' '+arg[1]+' = (this!=&imRaster_'+arg[1]+')? imRaster_'+arg[1]+'.getMIA(iband) : '+a.get("arguments")[0][1]+';')
+             elif (arg[0]=='G_TYPE '): # G_TYPE as double in python
+                 GTDeclare.append(arg[0]+' '+arg[1]+';')
+                 GTVars.append(arg[1])
+@@ -111,7 +111,7 @@ def fun2method(inputfile, outputfile_basename, json_path):
+             f.write('\n\t\t\tstd::string errorString=\"Error: band number exceeds number of bands in input image\";')
+             f.write('\n\t\t\tthrow(errorString);')
+             f.write('\n\t\t}')
+-        f.write('\n\t\t'+a.get("arguments")[0][0]+' '+a.get("arguments")[0][1]+' = 0;') # assigned later depending on destructive or not
++        f.write('\n\t\t'+a.get("arguments")[0][0]+' '+a.get("arguments")[0][1]+' = this->getMIA(iband);')
+         llen=len(imDeclare)
+         for i in range(1,llen):  # skip first argument since it depends on whether destructive or not
+             f.write('\n\t\t'+imDeclare[i])
+@@ -134,18 +134,19 @@ def fun2method(inputfile, outputfile_basename, json_path):
+     \t\t\tbreak;
+             \t\t}''')
+ 
+-        f.write('\n\t\t'+a.get("arguments")[0][1]+'=this->getMIA(iband);')
+         f.write('\n\t\tif(::'+a.get("name")+'('+cCall+') == NO_ERROR){')
+         f.write('\n\t\t\tthis->setMIA(iband);')
+         for i in imRasterArray:
+-           f.write('\n\t\t\t'+i+'.setMIA(iband);')
+-           f.write('\n\t\t\treturn(CE_None);')
++           f.write('\n\t\t\tif(this!=&'+i+')')
++           f.write('\n\t\t\t\t'+i+'.setMIA(iband);')
++        f.write('\n\t\t\treturn(CE_None);')
+         f.write('\n\t\t}')
+ 
+         f.write('\n\t\telse{')
+         f.write('\n\t\t\tthis->setMIA(iband);')
+         for i in imRasterArray:
+-           f.write('\n\t\t\t'+i+'.setMIA(iband);')
++           f.write('\n\t\t\tif(this!=&'+i+')')
++           f.write('\n\t\t\t\t'+i+'.setMIA(iband);')
+         f.write('\n\t\t\tstd::string errorString="Error: '+a.get("name")+'() function in MIA failed";')
+         f.write('\n\t\t\tthrow(errorString);')
+         f.write('\n\t\t}')
+diff --git a/src/imageclasses/fun2method_imagetype.py b/src/imageclasses/fun2method_imagetype.py
+index 89dd416..1690759 100644
+--- a/src/imageclasses/fun2method_imagetype.py
++++ b/src/imageclasses/fun2method_imagetype.py
+@@ -83,7 +83,7 @@ def fun2method(inputfile, outputfile_basename, json_path):
+             if (arg[0]=='IMAGE *'):
+                 methodDeclaration+=separator+'Jim& imRaster_'+arg[1]
+                 imRasterArray.append('imRaster_'+arg[1])
+-                imDeclare.append(arg[0]+' '+arg[1]+'=imRaster_'+arg[1]+'.getMIA(iband);')
++                imDeclare.append(arg[0]+' '+arg[1]+' = (this!=&imRaster_'+arg[1]+')? imRaster_'+arg[1]+'.getMIA(iband) : '+a.get("arguments")[0][1]+';')
+             elif (arg[0]=='G_TYPE '): # G_TYPE as double in python
+                 GTDeclare.append(arg[0]+' '+arg[1]+';')
+                 GTVars.append(arg[1])
+diff --git a/src/imageclasses/jloperators_lib.cc b/src/imageclasses/jloperators_lib.cc
+index 884d208..28931bd 100644
+--- a/src/imageclasses/jloperators_lib.cc
++++ b/src/imageclasses/jloperators_lib.cc
+@@ -43,6 +43,8 @@ using namespace std;
+  **/
+ #if MIALLIB == 1
+ bool Jim::isEqual(std::shared_ptr<Jim> refImg){
++  if(!refImg)
++    return(false);
+   bool isEqual=true;
+   if(nrOfBand()!=refImg->nrOfBand())
+     return(false);
+@@ -56,8 +58,10 @@ bool Jim::isEqual(std::shared_ptr<Jim> refImg){
+       isEqual=false;
+       break;
+     }
+-    IMAGE* refMIA=refImg->getMIA(iband);
++    // Reuse thisMIA when comparing an image against itself (e.g. a.isEqual(a))
++    // so we avoid calling getMIA() twice on the same band (see issue #15).
+     IMAGE* thisMIA=this->getMIA(iband);
++    IMAGE* refMIA=(refImg.get()==this) ? thisMIA : refImg->getMIA(iband);
+     if(::imequalp(thisMIA,refMIA)){
+       isEqual=false;
+       break;
+-- 
+2.53.0.windows.2
+

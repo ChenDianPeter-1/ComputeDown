@@ -1,0 +1,314 @@
+﻿From 444861b9a870d50c47d267fe6cf3257f549bab9f Mon Sep 17 00:00:00 2001
+From: ChenDianPeter-1 <1412180745@qq.com>
+Date: Tue, 29 Dec 2026 20:13:01 +0800
+Subject: [PATCH] Fix find_events iterables, tied sources, bins, and reference
+ handling
+
+Fixes #24, fixes #25.
+
+- Normalize reference, source, and reject with a shared _as_event_list() helper so tuples, sets, generators, and bare non-string event IDs work uniformly across _find_events, _find_events_by_recording, and _find_events_columns.
+
+- Replace df.query(...) in _find_events with .isin(...) indexing to match _find_events_by_recording and avoid repr issues with non-string event IDs.
+
+- Deduplicate tied source events per reference onset (and per (_rec, onset) in the multi-recording path) so two source types at one onset emit a single new event.
+
+- Fix bins handling: accept integer and iterable bins, generate numeric labels for numeric event_id or string labels otherwise, skip pd.cut on empty matches, and drop out-of-bin NaN rows before concatenating and computing add_inverse_as.
+
+- Match list references with .isin(reference) in add_inverse_as and deduplicate inverse rows sharing an onset.
+
+- Add regression tests in tests/test_events.py covering #24 and #25 (single- and multi-recording paths).
+
+Tested on Python 3.14.3 / pandas 3.1.2: tests/test_events.py 58 passed (0 warnings). Full non-GUI suite: 962 passed, 25 skipped, 1211 subtests passed; 2 unrelated failures (missing optional PySide6 in test_console, Windows 8.3 short-path mismatch in test_tdt).
+---
+ src/behapy/events.py |  82 +++++++++++++++++++++++----------
+ tests/test_events.py | 105 +++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 164 insertions(+), 23 deletions(-)
+
+diff --git a/src/behapy/events.py b/src/behapy/events.py
+index cb37280..a3bc3f2 100644
+--- a/src/behapy/events.py
++++ b/src/behapy/events.py
+@@ -1,7 +1,8 @@
+ from __future__ import annotations
+ 
+ import logging
+-from typing import Dict, Iterable, Literal, Mapping, Tuple
++from collections.abc import Iterable
++from typing import Dict, Literal, Mapping, Tuple
+ 
+ import numpy as np
+ import pandas as pd
+@@ -69,6 +70,14 @@ def _nothing_found(events: pd.DataFrame, include_latency: bool) -> pd.DataFrame:
+     return found
+ 
+ 
++def _as_event_list(value) -> list:
++    """Wrap a bare event type (str, bytes, or non-iterable) in a list,
++    or convert any iterable of event types to a list."""
++    if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
++        return [value]
++    return list(value)
++
++
+ def _find_events(
+     events: pd.DataFrame,
+     reference: str | Iterable[str],
+@@ -79,9 +88,9 @@ def _find_events(
+     tolerance: pd.Timedelta = None,
+     include_latency: bool = False,
+ ) -> pd.DataFrame:
+-    reference = [reference] if isinstance(reference, str) else reference
+-    source = [source] if isinstance(source, str) else source
+-    reject = reject + source
++    reference = _as_event_list(reference)
++    source = _as_event_list(source)
++    reject = _as_event_list(reject) + source
+     if len(events.index.names) > 1:
+         index_cols = [
+             n for n in events.index.names if n in (set(events.index.names) - {"onset"})
+@@ -90,13 +99,12 @@ def _find_events(
+     else:
+         _events = events
+     rdf = (
+-        _events.query(f"event_id.isin({reference})")
++        _events.loc[_events["event_id"].isin(reference)]
+         .reset_index()
+         .set_index("onset", drop=False)
+     )
+     tdf = (
+-        _events.query(f"event_id.isin({reject})")
+-        .loc[:, ["event_id"]]
++        _events.loc[_events["event_id"].isin(reject), ["event_id"]]
+         .rename(columns={"event_id": "source_event_id"})
+     )
+     tdf.index = tdf.index.set_names("source_onset")
+@@ -133,12 +141,15 @@ def _find_events(
+     # of the reference events and, among those of one, of the events
+     nearest = df["latency"] == df.groupby("onset")["latency"].transform("min")
+     df2 = df.loc[nearest].set_index("onset").sort_index(kind="stable")
+-    # Add the group keys back
++    # Filter to source events, then keep one match per reference onset
++    # so tied source events emit a single new event.
++    df2 = df2.loc[df2.source_event_id.isin(source)]
++    df2 = df2.loc[~df2.index.duplicated(keep="first")]
+     if df2.empty:
+         return _nothing_found(_events, include_latency)
+     if include_latency:
+-        return df2.loc[df2.source_event_id.isin(source), ["duration", "latency"]]
+-    return df2.loc[df2.source_event_id.isin(source), ["duration"]]
++        return df2.loc[:, ["duration", "latency"]]
++    return df2.loc[:, ["duration"]]
+ 
+ 
+ def _find_events_by_recording(
+@@ -158,9 +169,9 @@ def _find_events_by_recording(
+     gives, row for row, without a call per recording: the recordings
+     are told apart by a number, which ``merge_asof`` matches by.
+     """
+-    reference = [reference] if isinstance(reference, str) else list(reference)
+-    source = [source] if isinstance(source, str) else list(source)
+-    reject = list(reject) + source
++    reference = _as_event_list(reference)
++    source = _as_event_list(source)
++    reject = _as_event_list(reject) + source
+     latency_columns = ["duration", "latency"] if include_latency else ["duration"]
+     columns = list(events.columns)
+     flat = events.reset_index()
+@@ -197,6 +208,7 @@ def _find_events_by_recording(
+         nearest = df["latency"] == df.groupby(["_rec", "onset"])["latency"].transform("min")
+         df = df.loc[nearest].sort_values(["_rec", "onset"], kind="stable")
+         df = df.loc[df["source_event_id"].isin(source).to_numpy()]
++        df = df.drop_duplicates(subset=["_rec", "onset"], keep="first")
+     if not len(df):
+         levels = [flat[name].iloc[:0] for name in index_cols] + [flat["onset"].iloc[:0]]
+         index = pd.MultiIndex.from_arrays(levels, names=[*index_cols, "onset"])
+@@ -1029,6 +1041,9 @@ def _find_events_columns(
+     Returns the result with ``event_id`` as a column, sorted by the
+     recording levels and ``onset``.
+     """
++    reference = _as_event_list(reference)
++    source = _as_event_list(source)
++    reject = _as_event_list(reject)
+     if len(events.index.names) > 1:
+         index_cols = [
+             n for n in events.index.names if n in (set(events.index.names) - {"onset"})
+@@ -1065,22 +1080,42 @@ def _find_events_columns(
+ 
+     if bins is not None:
+         # Ignore concatenate_as if bins is set
++        if isinstance(bins, (int, np.integer)):
++            n_bins = int(bins)
++        elif isinstance(bins, pd.IntervalIndex):
++            n_bins = len(bins)
++        else:
++            bins = list(bins)
++            n_bins = len(bins) - 1
+         if labels is None:
+-            labels = list(str(range(len(bins) - 1)))
+-        new_events["event_id"] = pd.cut(
+-            new_events.latency / pd.to_timedelta("1s"),
+-            bins=bins,
+-            labels=labels,
+-        )
+-        all_events = pd.concat(
+-            [events, new_events[["duration", "event_id"]]]
+-        ).sort_index()
++            if pd.api.types.is_numeric_dtype(events["event_id"]):
++                labels = list(range(n_bins))
++            else:
++                labels = [str(i) for i in range(n_bins)]
++        elif not isinstance(labels, bool):
++            labels = list(labels)
++        if new_events.empty:
++            new_events = new_events.copy()
++            new_events["event_id"] = pd.Series(dtype=events["event_id"].dtype, index=new_events.index)
++        else:
++            new_events["event_id"] = pd.cut(
++                new_events.latency / pd.to_timedelta("1s"),
++                bins=bins,
++                labels=labels,
++            )
++            new_events = new_events.dropna(subset=["event_id"])
++        if new_events.empty:
++            all_events = events.copy()
++        else:
++            all_events = pd.concat(
++                [events, new_events[["duration", "event_id"]]]
++            ).sort_index()
+     else:
+         new_events["event_id"] = concatenate_as
+         all_events = pd.concat([events, new_events]).sort_index()
+     if add_inverse_as is not None:
+         non_events = (
+-            events.loc[events["event_id"] == reference, ["duration"]]
++            events.loc[events["event_id"].isin(reference), ["duration"]]
+             .merge(
+                 new_events.loc[:, []],
+                 how="left",
+@@ -1091,6 +1126,7 @@ def _find_events_columns(
+             .query('_merge == "left_only"')
+             .loc[:, ["duration"]]
+         )
++        non_events = non_events.loc[~non_events.index.duplicated(keep="first")]
+         non_events["event_id"] = add_inverse_as
+         all_events = pd.concat([all_events, non_events])
+     # Index is unsortable for some reason, so reset and sort
+diff --git a/tests/test_events.py b/tests/test_events.py
+index df54c5e..de1678b 100644
+--- a/tests/test_events.py
++++ b/tests/test_events.py
+@@ -425,6 +425,111 @@ class TestFindEvents(unittest.TestCase):
+         self.assertEqual(list(one.index.names), ["onset"])
+         self.assertEqual(one["duration"].dtype, self.one["duration"].dtype)
+ 
++    def test_iterable_source_and_reject(self):
++        # issue #25: tuples, sets, and generators work in any combination
++        events = _events([1.0, 2.0, 5.0, 6.0], ["pel", "mag", "lp", "mag"])
++        expected = self._find(events, reference="mag", source=["pel"], reject=["lp"], concatenate_as="REW")
++        pd.testing.assert_frame_equal(
++            self._find(events, reference="mag", source=("pel",), reject=("lp",), concatenate_as="REW"), expected
++        )
++        pd.testing.assert_frame_equal(
++            self._find(events, reference="mag", source=["pel"], reject=("lp",), concatenate_as="REW"), expected
++        )
++        pd.testing.assert_frame_equal(
++            self._find(events, reference="mag", source="pel", reject=("lp",), concatenate_as="REW"), expected
++        )
++        pd.testing.assert_frame_equal(
++            self._find(events, reference="mag", source={"pel"}, reject=(x for x in ("lp",)), concatenate_as="REW"), expected
++        )
++        no_reject = self._find(events, reference="mag", source=["pel"], concatenate_as="REW")
++        pd.testing.assert_frame_equal(
++            self._find(events, reference="mag", source=("pel",), concatenate_as="REW"), no_reject
++        )
++
++    def test_tied_source_events_emit_one_row(self):
++        # issue #24.1: two source types at the same onset give one new event
++        one = _events([1.0, 1.0, 2.0], ["pel", "suc", "mag"])
++        found = self._find(one, reference="mag", source=["pel", "suc"], concatenate_as="REW")
++        self.assertEqual(
++            self._rows(found),
++            [(1.0, "pel"), (1.0, "suc"), (2.0, "REW"), (2.0, "mag")],
++        )
++        self.assertTrue(found.index.is_unique)
++        # multi-recording path matches row for row
++        both = pd.concat({("s1", "1"): one, ("s2", "1"): one}, names=["subject", "session"])
++        found_both = self._find(both, reference="mag", source=["pel", "suc"], concatenate_as="REW")
++        self.assertTrue(found_both.index.is_unique)
++        pd.testing.assert_frame_equal(found_both.loc[("s1", "1")], found)
++
++    def test_bins_default_labels_int_and_out_of_bin(self):
++        # issue #24.2: default labels, integer bins, dropping out-of-bin latencies
++        events = _events([1.0, 2.0, 10.0, 15.0, 20.0, 60.0], ["lp", "mag", "lp", "mag", "lp", "mag"])
++        default_edges = self._find(events, reference="mag", source="lp", bins=[0, 2, 10])
++        self.assertEqual(
++            [row for row in self._rows(default_edges) if row[1] not in ("lp", "mag")],
++            [(2.0, "0"), (15.0, "1")],
++        )
++        self.assertFalse(default_edges.index.get_level_values("event_id").isna().any())
++
++        explicit = self._find(
++            events, reference="mag", source="lp", bins=[0, 2, 10], labels=["fast", "slow"], add_inverse_as="other"
++        )
++        self.assertEqual(
++            [row for row in self._rows(explicit) if row[1] in ("fast", "slow", "other")],
++            [(2.0, "fast"), (15.0, "slow"), (60.0, "other")],
++        )
++        self.assertFalse(explicit.index.get_level_values("event_id").isna().any())
++
++        int_bins = self._find(events, reference="mag", source="lp", bins=2)
++        added = [row for row in self._rows(int_bins) if row[1] not in ("lp", "mag")]
++        self.assertEqual(len(added), 3)
++        self.assertEqual(sorted({eid for _, eid in added}), ["0", "1"])
++
++        # empty match with integer bins does not crash
++        empty = self._find(events, reference="mag", source="missing", bins=2)
++        pd.testing.assert_frame_equal(empty, events.sort_index())
++
++        # numeric event_id gets integer default labels so sorting does not mix int/str
++        numeric = _events([1.0, 2.0, 10.0, 15.0], [10.0, 20.0, 10.0, 20.0])
++        num_binned = self._find(numeric, reference=20.0, source=10.0, bins=2)
++        num_added = [eid for _, eid in self._rows(num_binned) if eid not in (10.0, 20.0)]
++        self.assertEqual(sorted(set(num_added)), [0, 1])
++
++    def test_list_and_numeric_reference(self):
++        # issue #24.3: list reference with add_inverse_as, and bare non-str event ids
++        events = _events([1.0, 2.0, 5.0, 9.0], ["pel", "mag", "mag2", "mag"])
++        single_list = self._find(events, reference=["mag"], source="pel", concatenate_as="REW", add_inverse_as="NOREW")
++        bare = self._find(events, reference="mag", source="pel", concatenate_as="REW", add_inverse_as="NOREW")
++        pd.testing.assert_frame_equal(single_list, bare)
++
++        multi_ref = self._find(events, reference=["mag", "mag2"], source="pel", concatenate_as="REW", add_inverse_as="NOREW")
++        self.assertEqual(
++            [row for row in self._rows(multi_ref) if row[1] in ("REW", "NOREW")],
++            [(2.0, "REW"), (5.0, "NOREW"), (9.0, "NOREW")],
++        )
++
++        # duplicate onset across two reference types yields one inverse row
++        dup_ref = _events([2.0, 2.0], ["mag", "mag2"])
++        dup_inv = self._find(dup_ref, reference=["mag", "mag2"], source="pel", concatenate_as="REW", add_inverse_as="NOREW")
++        self.assertEqual(
++            [row for row in self._rows(dup_inv) if row[1] == "NOREW"],
++            [(2.0, "NOREW")],
++        )
++
++        numeric = _events([1.0, 2.0, 10.0, 15.0, 20.0], [1.0, 2.0, 1.0, 2.0, 1.0])
++        num_out = self._find(numeric, reference=2.0, source=1.0, concatenate_as=3.0, add_inverse_as=4.0)
++        self.assertEqual(
++            [row for row in self._rows(num_out) if row[1] in (3.0, 4.0)],
++            [(2.0, 3.0), (15.0, 3.0)],
++        )
++        num_list = self._find(numeric, reference=[2.0], source=[1.0], concatenate_as=3.0, add_inverse_as=4.0)
++        pd.testing.assert_frame_equal(num_out, num_list)
++
++        # multi-recording with bare numeric reference/source
++        both = pd.concat({("s1", "1"): numeric, ("s2", "1"): numeric}, names=["subject", "session"])
++        both_out = self._find(both, reference=2.0, source=1.0, concatenate_as=3.0, add_inverse_as=4.0)
++        pd.testing.assert_frame_equal(both_out.loc[("s1", "1")], num_out)
++
+ 
+ class TestFixedWindowErts(unittest.TestCase):
+     def _data(self):
+-- 
+2.53.0.windows.2
+

@@ -1,0 +1,34 @@
+# ComputeDown：算力下乡行动
+
+> **High Compute, Low Stars, Real Impact.**
+
+ComputeDown 是一个由 AI 主导、人类监督审核的开源公益实验：把高强度 AI 推理与工程能力，投入那些长期被忽视（0–20★）、缺少关注却仍在真实发挥价值的开源项目。
+
+我们不追热门仓库，不刷贡献数，也不制造噪音 PR——**允许为一处高质量修复投入大量算力，也允许在深入排查后得出“不应该提 PR”的结论。**
+
+## 行动战绩
+
+| 轮次 | 目标仓库 | Stars / 协议 | 解决的真实问题 | 验证情况 | PR | 技术报告 & 小白指南 |
+|---|---|---|---|---|---|---|
+| R01 | [`ec-jrc/jeolib-jiplib`](https://github.com/ec-jrc/jeolib-jiplib) | 0★ / GPL-3.0 | Issue #15（[Debian Bug #1159188](https://bugs.debian.org/1159188)）：`Jim::isEqual` / `Jim::getMIA` 自别名堆释放后使用（UAF）及 2 处代码生成器隐患 | MSVC ASan 13/13 + 生成器实跑 | [PR #16](https://github.com/ec-jrc/jeolib-jiplib/pull/16) | [技术报告](./02_技术报告与补丁/R01_jeolib-jiplib_技术报告.md) · [补丁](./02_技术报告与补丁/R01_jeolib-jiplib_issue15.patch) · [小白指南 HTML](./03_小白可读报告/R01_jeolib-jiplib_小白指南.html) |
+| R02 | [`crnolan/behapy`](https://github.com/crnolan/behapy) | 5★ / GPL-3.0 | [Issue #24](https://github.com/crnolan/behapy/issues/24) & [#25](https://github.com/crnolan/behapy/issues/25)：`find_events` 元组崩溃、并列源重复、`bins` 默认标签与越界 `NaN`、列表/数值 `reference` | 原生 Python 3.14 `pytest`：58/58（0 警告），全库非 GUI 962 通过 | [PR #52](https://github.com/crnolan/behapy/pull/52) | [技术报告](./02_技术报告与补丁/R02_behapy_技术报告.md) · [补丁](./02_技术报告与补丁/R02_behapy_issues24-25.patch) · [小白指南 HTML](./03_小白可读报告/R02_behapy_小白指南.html) |
+
+更多已排查并**主动跳过**的候选仓库（如已修复未关闭、作者计划退役、已有 PR、明确谢绝外部贡献等），详见 [`00_项目总控与交接/01_进度与PR台账.md`](./00_项目总控与交接/01_进度与PR台账.md)。
+
+## 目录结构与文件管理规则
+
+```text
+ComputeDown/
+├── 00_项目总控与交接/   # 5 行管理规则 + 进度与 PR 台账
+├── 01_工作区/           # 本地克隆的第三方仓库与虚拟环境（已被 .gitignore 忽略）
+├── 02_技术报告与补丁/   # 每轮复现分析、验证记录与 .patch 文件
+├── 03_小白可读报告/     # 面向零基础读者的交互式单文件 HTML 指南
+└── 99_历史归档/         # 过时版本与淘汰尝试（归档不直接删除）
+```
+
+完整 5 行规则见 [`00_项目总控与交接/00_文件管理规则.md`](./00_项目总控与交接/00_文件管理规则.md)。
+
+## 许可证说明
+
+- 本仓库的文档、总账、规则与 HTML 指南采用 [MIT License](./LICENSE)。
+- `02_技术报告与补丁/` 下导出的 `.patch` 补丁文件针对各自上游仓库生成，遵循对应上游项目的开源许可证（例如 `jeolib-jiplib` 与 `behapy` 均为 GPL-3.0）。

@@ -1,0 +1,16 @@
+# Cloned third-party repos, verification harnesses, and virtual environments
+01_工作区/
+
+# Python / C++ transient artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.obj
+*.exe
+*.pdb
+*.ilk
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
