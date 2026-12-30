@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第十一号展品：modelpath-dev/Facematch 是一个跨照片、PDF 与 Excel 表格自动比对人脸身份的命令行工具。本次修复让它在核验规则清单里混进空白或无效占位条时，不再整份停工。" />
+<title>modelpath-dev/Facematch 跳过规则清单里的空白便签 | ComputeDown R11 小白指南</title>
+<style>
+/* 遵循永久规范 chendian-report：标准展馆·略增留白（B 白底 + 单色钴蓝 + F2 杂志衬线配黑体） */
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --surface-tint: #F0F0EC;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --danger: #0047FF;
+  --danger-soft: #EBF0FF;
+  --ok: #1D6145;
+  --ok-soft: #E6F2EC;
+  --border: #D9D9D4;
+  --rule-strong: #0D0D0D;
+  --on-accent: #FFFFFF;
+
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+
+  --display-weight: 600;
+  --display-tracking: 0.015em;
+  --body-size: 17.5px;
+  --body-lh: 1.92;
+  --measure: 40em;
+  --stage-max: 1120px;
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(66px, 8.8vw, 112px);
+  --ease: 180ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--body-size); line-height: var(--body-lh);
+  caret-color: var(--accent); overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 0.95em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking); line-height: 1.24; margin: 0;
+  text-wrap: balance; scroll-margin-top: 76px;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: var(--stage-max); margin: 0 auto; padding: 0 var(--pad-x); }
+
+/* ---------- 纯净阅读顶栏 ---------- */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--ink); }
+.topbar-inner {
+  max-width: var(--stage-max); margin: 0 auto; padding: 12px var(--pad-x);
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+}
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+  letter-spacing: 0.02em; display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--ink); text-decoration: none; font-size: 0.875rem; white-space: nowrap;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease); touch-action: manipulation;
+}
+.nav-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* ---------- 首屏（直说仓库真实用途） ---------- */
+.hero { padding: clamp(46px, 6.8vw, 82px) 0 clamp(34px, 5vw, 56px); border-bottom: 1px solid var(--border); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.78fr); gap: clamp(28px, 4.8vw, 60px); align-items: start; }
+.kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 600; flex-wrap: wrap; }
+.kicker .num { border-bottom: 1.5px solid var(--accent); padding-bottom: 1px; font-size: 0.82rem; }
+h1 { font-size: clamp(2rem, 3.9vw, 3.05rem); margin-bottom: 18px; }
+.lede { font-size: clamp(1.02rem, 1.3vw, 1.13rem); line-height: var(--body-lh); margin-bottom: 22px; }
+.hero-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 18px; border-top: 1px solid var(--rule-strong); }
+.hero-pair-k { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
+.pair-before .hero-pair-k { color: var(--danger); }
+.pair-after .hero-pair-k { color: var(--ok); }
+.hero-pair p { font-size: 0.94rem; line-height: 1.68; margin: 0; }
+
+.hero-aside { border-top: 2px solid var(--rule-strong); padding-top: 14px; }
+.meta-list { margin: 0; }
+.meta-list div { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.meta-list dt { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.meta-list dd { margin: 0; font-size: 0.93rem; line-height: 1.52; }
+
+/* ---------- 通用章节 ---------- */
+.section { padding: var(--section-y) 0; border-bottom: 1px solid var(--border); }
+.sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+.sec-no { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); flex: 0 0 auto; }
+.sec-head h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+.sec-intro { color: var(--muted); font-size: 0.96rem; margin: -10px 0 22px; max-width: 46em; }
+
+/* ---------- 01 真实用途与问答 + 纯 CSS Tufte 旁注 ---------- */
+.qa-layout { position: relative; max-width: 690px; counter-reset: sn; }
+.qa-item { display: grid; grid-template-columns: minmax(150px, 195px) minmax(0, 1fr); gap: 20px; padding: 20px 0; border-top: 1px solid var(--border); }
+.qa-item:first-child { border-top: 1px solid var(--rule-strong); }
+.qa-item h3 { font-size: 1.08rem; line-height: 1.45; }
+.qa-answer p:last-child { margin-bottom: 0; }
+
+.margin-toggle { display: none; }
+.sidenote-number { counter-increment: sn; cursor: pointer; color: var(--accent); font-family: var(--font-mono); }
+.sidenote-number::after { content: counter(sn); font-size: 0.72em; position: relative; top: -0.45em; padding: 0 2px; font-weight: 600; }
+.sidenote {
+  float: right; clear: right; margin-right: -330px; width: 270px;
+  font-size: 0.85rem; line-height: 1.58; color: var(--muted);
+  border-left: 2px solid var(--border); padding-left: 14px; margin-top: 4px;
+}
+.sidenote::before { content: counter(sn) "  "; color: var(--accent); font-family: var(--font-mono); font-size: 0.8em; font-weight: 600; }
+@media (max-width: 1120px) {
+  .sidenote { float: none; display: none; width: auto; margin: 10px 0 4px; padding: 8px 12px; background: var(--surface); border-left: 2px solid var(--accent); }
+  .margin-toggle:checked + .sidenote { display: block; }
+  .sidenote-number { text-decoration: underline dotted; }
+}
+
+/* ---------- 控件 ---------- */
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+.toggle-btn {
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 8px 15px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.toggle-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.toggle-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.live-status { font-size: 0.84rem; color: var(--muted); margin-left: auto; }
+
+/* ---------- 02 四格分镜（比喻：核验规则清单里的空白便签） ---------- */
+.panels-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 24px); }
+.panel-fig { margin: 0; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 18px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.panel-step { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+.panel-tag { font-size: 0.78rem; color: var(--muted); }
+.panel-svg { display: block; width: 100%; height: auto; margin-bottom: 10px; }
+.panel-svg .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-d { stroke: var(--danger); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-ok { stroke: var(--ok); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .fill-bg { fill: var(--bg); }
+.panel-svg .fill-d { fill: var(--danger-soft); }
+.panel-svg .fill-ok { fill: var(--ok-soft); }
+.panel-svg .tx { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink); }
+.panel-svg .tx-m { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.panel-svg .tx-d { font-family: var(--font-mono); font-size: 10.5px; fill: var(--danger); font-weight: 600; }
+.panel-svg .tx-ok { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ok); font-weight: 600; }
+.panel-fig figcaption { font-size: 0.92rem; line-height: 1.65; }
+#story-lab[data-state="before"] .v-after,
+#story-lab[data-state="after"] .v-before { display: none; }
+
+/* ---------- 03 互动规则清单分拣台（默认同屏对照） ---------- */
+.lab-stage {
+  background: var(--surface); border: 1px solid var(--ink);
+  padding: clamp(18px, 2.8vw, 30px);
+  display: grid; grid-template-columns: minmax(215px, 265px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 34px);
+}
+.case-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule-strong); min-width: 0; }
+.case-btn {
+  text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border);
+  padding: 12px 10px 12px 26px; cursor: pointer;
+  color: var(--ink); font-family: var(--font-body); font-size: 0.92rem; position: relative;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.case-btn::before { content: ""; position: absolute; left: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border: 1.5px solid var(--muted); background: transparent; }
+.case-btn:hover { background: var(--surface-tint); }
+.case-btn[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.case-btn[aria-selected="true"]::before { background: var(--accent); border-color: var(--accent); }
+.case-sub { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+.lab-panel { min-width: 0; }
+.lab-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 14px; }
+.lab-title { font-family: var(--font-display); font-size: 1.24rem; font-weight: 600; }
+.seg-group { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+.seg-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: transparent; border: 0; border-right: 1px solid var(--border);
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+.input-strip {
+  background: var(--surface-tint); border-left: 3px solid var(--accent);
+  padding: 9px 14px; margin-bottom: 12px; font-size: 0.86rem;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.input-strip-k { color: var(--muted); white-space: nowrap; }
+.input-strip-val { font-family: var(--font-mono); color: var(--ink); font-size: 0.84rem; word-break: break-word; }
+
+.flow-svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+.verdicts { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+.verdicts.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vbox {
+  background: var(--bg); border: 1px solid var(--border); padding: 13px 15px;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+.vbox.is-before { border-color: var(--danger); background: var(--danger-soft); }
+.vbox.is-after-ok { border-color: var(--ok); background: var(--ok-soft); }
+.vbox.is-pulse { border-color: var(--ink); }
+.vk { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.vtitle { font-weight: 600; font-size: 0.96rem; display: block; margin-bottom: 4px; }
+.vdesc { font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
+.lab-why { margin: 0; font-size: 0.93rem; line-height: 1.66; }
+
+/* ---------- 04 人话体检单 ---------- */
+.proof-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong); }
+.proof-table td, .proof-table th { text-align: left; vertical-align: baseline; padding: 18px 14px 18px 0; border-bottom: 1px solid var(--border); }
+.proof-table td.big-num { width: 22%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(1.3rem, 2.1vw, 1.7rem); font-weight: 600; color: var(--accent); }
+.proof-table th[scope="row"] { width: 28%; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.proof-table td.why { font-size: 0.93rem; color: var(--muted); line-height: 1.68; padding-right: 0; }
+.honest-note { margin-top: 18px; font-size: 0.9rem; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 14px; max-width: 52em; }
+
+/* ---------- 05 下一步 ---------- */
+.next-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) 220px; gap: clamp(24px, 4vw, 52px); align-items: center; }
+.stamp-box svg { display: block; width: 100%; max-width: 210px; height: auto; }
+.stamp-box .st-ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.stamp-box .st-acc { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.stamp-box .st-tx { font-family: var(--font-display); fill: var(--ink); }
+.stamp-box .st-tx-a { font-family: var(--font-display); fill: var(--accent); }
+
+/* ---------- 唯一折叠附录 ---------- */
+.appendix { border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--border); }
+.appendix > summary {
+  cursor: pointer; list-style: none; padding: 18px 0;
+  font-family: var(--font-display); font-size: 1.18rem; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after { content: "展开"; font-family: var(--font-body); font-size: 0.84rem; font-weight: 400; color: var(--accent); }
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 4px 0 26px; font-size: 0.9rem; line-height: 1.7; }
+.appendix-body h3 { font-size: 1rem; margin: 20px 0 8px; }
+.appendix-body ul { margin: 0 0 12px; padding-left: 20px; max-width: 64em; }
+.appendix-body code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface); padding: 1px 5px; }
+.atable { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.86rem; }
+.atable th, .atable td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+.foot { padding: 26px 0 42px; font-size: 0.84rem; color: var(--muted); }
+
+@media (max-width: 820px) {
+  .hero-grid, .panels-grid, .lab-stage, .next-grid, .verdicts.is-split { grid-template-columns: 1fr; }
+  .qa-item { grid-template-columns: 1fr; gap: 6px; }
+  .hero-pair { grid-template-columns: 1fr; }
+  .live-status { margin-left: 0; width: 100%; }
+  .proof-table, .proof-table tbody, .proof-table tr { display: block; }
+  .proof-table tr { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .proof-table td, .proof-table th { display: block; width: auto !important; padding: 0 0 5px; border: 0; }
+}
+@media (max-width: 520px) {
+  .topbar-inner { gap: 10px; padding: 10px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vbox.is-pulse { border-color: var(--ink); }
+}
+@media print {
+  .topbar, .toggle-row, .seg-group { display: none !important; }
+  .section { padding: 24px 0; break-inside: avoid; }
+  .panel-fig, .lab-stage { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-no">R11</span>ComputeDown</a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="#about">真实用途</a>
+      <a href="#story-lab">四格分镜</a>
+      <a href="#matrix-lab">规则分拣台</a>
+      <a href="#proof">体检单</a>
+      <a href="#appendix">工程附录</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker"><span class="num">11</span><span>新三道硬门槛首战</span><span translate="no">modelpath-dev/Facematch</span></p>
+        <h1>一张空白便签，不再拦停整摞人脸案卷</h1>
+        <p class="lede"><strong>Facematch</strong> 是一个跨照片、PDF 与 Excel 表格自动比对人脸身份的命令行工具：它会读取本地文件夹或云端清单，按“主申请人”“共同申请人”等角色配对证件照与自拍，最后生成核验报告。本次修复治好了它遇到规则清单里夹着空白条或无效字条就当场罢工的毛病。</p>
+        <div class="hero-pair">
+          <div class="pair-before">
+            <span class="hero-pair-k">修复前</span>
+            <p>哪怕两份有效规则中间只混进一张空白条或一句废话，审核员都会直接摔下整摞案卷，连一个人的资料都读不出来。</p>
+          </div>
+          <div class="pair-after">
+            <span class="hero-pair-k">修复后</span>
+            <p>自动跳过清单里夹着的无效占位条，其余有效规则和两位申请人的证件照与自拍全部正常配对取回。</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="hero-aside" aria-label="本次修复概览">
+        <dl class="meta-list">
+          <div><dt>真实项目用途</dt><dd>批量比对照片、PDF 与表格中的人脸身份，并自动输出核验结果报告</dd></div>
+          <div><dt>本次问题编号</dt><dd>公开缺陷第 94 号（已提交修复方案第 95 号）</dd></div>
+          <div><dt>选库门槛表现</dt><dd>当日活跃提交、24 小时内刚合 4 个外部贡献，真实故障零竞争</dd></div>
+          <div><dt>报告规范</dt><dd>首篇直接按永久规范生成的正式纯净阅读版</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 01 真实用途与问答 -->
+  <section id="about" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2>先说清楚：这个项目到底干什么用</h2>
+      </div>
+      <div class="qa-layout">
+        <article class="qa-item">
+          <h3>它真实解决什么问题？</h3>
+          <div class="qa-answer">
+            <p>在做身份核验或开户审核时，一个案卷里常常同时塞着身份证照片、PDF 扫面件、表格嵌入图片和现场自拍。靠人眼一张张翻查，既费劲又容易漏掉共同申请人。</p>
+            <p><strong>Facematch</strong> 会根据一份清单，把每个角色对应的证件照和自拍自动归类、提取人脸并逐一比对，最后整理成清晰的核验报告。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>这次修的故障是怎么回事？</h3>
+          <div class="qa-answer">
+            <p>打个比方，审核员拿到一叠<strong>核验规则清单</strong>，里面写着“主申请人拿身份证和自拍比”“共同申请人拿证件和自拍比”。以前程序在读“申请人名单”和“文件名单”时，已经学会跳过夹在中间的空白条了。
+              <label for="sn-1" class="sidenote-number" aria-label="展开旁注 1"></label>
+              <input type="checkbox" id="sn-1" class="margin-toggle" />
+              <span class="sidenote">这里“空白便签”专门解释故障机制；现实中指的是数据清单数组里混进了空值或纯文字占位符。</span>
+            </p>
+            <p>唯独在读最前面那叠“核验规则清单”时忘了加这道保护。只要两张正常规则卡片之间夹了一张空白便签，审核员就会直接卡死停工，后面所有正常案卷全部报废。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>会不会把真正写坏的清单也放过？</h3>
+          <div class="qa-answer">
+            <p>不会。如果整份“核验规则清单”压根不是一叠列表格式（例如被错写成了空值），程序依然会像以前一样立刻拉响警报拒绝继续；本次只是跳过列表内部混进来的个别无效便签。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜 -->
+  <section id="story-lab" class="section" data-state="before">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <h2>四格分镜：一张空白便签怎么卡住整批审核</h2>
+      </div>
+      <p class="sec-intro">点一下按钮，对照看看修复前后的审核员分别是怎么处理这叠核验规则清单的。</p>
+      <div class="toggle-row" role="group" aria-label="分镜前后切换">
+        <button type="button" class="toggle-btn" id="btn-story-before" aria-pressed="true">翻看修复前（整批停工）</button>
+        <button type="button" class="toggle-btn" id="btn-story-after" aria-pressed="false">翻看修复后（跳过废纸）</button>
+        <span class="live-status" id="story-status" aria-live="polite">当前画面：修复前，一张空白条让整摞案卷全部停摆</span>
+      </div>
+
+      <div class="panels-grid">
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">01</span><span class="panel-tag">收到规则清单</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="两条有效规则卡片中间夹着一张空白便签">
+            <rect class="fill-bg ln" x="18" y="16" width="82" height="84" />
+            <text class="tx" x="30" y="52">规则 1</text>
+            <text class="tx-m" x="30" y="70">主申请人</text>
+            <rect class="fill-d ln-d" x="119" y="24" width="82" height="68" stroke-dasharray="4 3" />
+            <text class="tx-d" x="132" y="54">空白便签</text>
+            <text class="tx-m" x="132" y="72">无效占位</text>
+            <rect class="fill-bg ln" x="220" y="16" width="82" height="84" />
+            <text class="tx" x="232" y="52">规则 2</text>
+            <text class="tx-m" x="232" y="70">共同申请人</text>
+          </svg>
+          <figcaption>两份完全正常的比对规则中间，不小心混进了一张空白条或一句无意义文字。</figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">02</span><span class="panel-tag">读到中间那张</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="审核员遇到无效条时的不同处理">
+            <rect class="fill-bg ln" x="18" y="24" width="84" height="72" />
+            <text class="tx" x="34" y="56">审核员</text>
+            <text class="tx-m" x="34" y="74">查角色名</text>
+            <g class="v-before">
+              <line class="ln-d" x1="102" y1="60" x2="168" y2="60" />
+              <rect class="fill-d ln-d" x="168" y="28" width="134" height="64" />
+              <text class="tx-d" x="186" y="55">当场卡死报错</text>
+              <text class="tx-m" x="186" y="74">空白条没有角色栏</text>
+            </g>
+            <g class="v-after">
+              <line class="ln-ok" x1="102" y1="60" x2="168" y2="60" />
+              <rect class="fill-ok ln-ok" x="168" y="28" width="134" height="64" />
+              <text class="tx-ok" x="186" y="55">轻轻拨开跳过</text>
+              <text class="tx-m" x="186" y="74">继续读下一张卡片</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">旧版审核员没检查卡片是不是正品，硬往空白便签上找“角色名”，瞬间崩溃。</span>
+            <span class="v-after">新版先看一眼卡片形状对不对，不是正规规则卡片就直接跳过，毫不犹豫。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">03</span><span class="panel-tag">整表底线仍在</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="如果整份规则清单格式不对仍会严格拦截">
+            <rect class="fill-bg ln" x="18" y="18" width="124" height="84" />
+            <text class="tx" x="30" y="50">整份规则清单</text>
+            <text class="tx-m" x="30" y="70">不是列表格式时</text>
+            <line class="ln" x1="142" y1="60" x2="188" y2="60" />
+            <rect class="fill-ok ln-ok" x="188" y="28" width="114" height="64" />
+            <text class="tx-ok" x="206" y="55">照旧拦截报错</text>
+            <text class="tx-m" x="206" y="74">不放松入口校验</text>
+          </svg>
+          <figcaption>只有列表里的个别杂物会被跳过；如果整份规则清单本身格式错误，入口依然严守底线直接拦下。</figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">04</span><span class="panel-tag">案卷处理结果</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="修复前后两名申请人的证件和自拍取回结果">
+            <rect class="fill-bg ln" x="18" y="14" width="284" height="92" />
+            <text class="tx-m" x="32" y="36">最终取回的案卷资料</text>
+            <line class="ln" x1="32" y1="43" x2="288" y2="43" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="68">0 人 · 0 份文件</text>
+              <text class="tx-m" x="32" y="88">还没开始取照片就全军覆没</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="68">2 人 · 4 份文件全部就位</text>
+              <text class="tx-m" x="32" y="88">两位申请人的证件与自拍一分不差</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">主申请人和共同申请人都被连累，4 张应取回的照片一张都没取到。</span>
+            <span class="v-after">规则 1 和规则 2 全部顺利生效，4 份证件与自拍按原顺序精准配对取回。</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 互动规则分拣台 -->
+  <section id="matrix-lab" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2>规则分拣台：亲手塞 4 种杂物试试</h2>
+      </div>
+      <p class="sec-intro">默认开启“同屏对照”。点击左侧任意情况，右侧输入条、示意图和前后结果都会立刻联动刷新。</p>
+
+      <div class="lab-stage">
+        <div class="case-list" role="tablist" aria-label="输入情形切换" aria-orientation="vertical">
+          <button type="button" class="case-btn" role="tab" aria-selected="true" data-case="null">
+            夹进一张空白条
+            <span class="case-sub">两条有效规则之间为空值</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="text">
+            夹进一句无效文字
+            <span class="case-sub">清单里混入纯文本占位</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="other">
+            夹进数字或空列表
+            <span class="case-sub">规则前与规则间双重测试</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="badroot">
+            整份清单不是列表
+            <span class="case-sub">验证入口校验没有松动</span>
+          </button>
+        </div>
+
+        <div class="lab-panel" role="tabpanel" aria-live="polite">
+          <div class="lab-top">
+            <div class="lab-title" id="lab-title">夹进一张空白条</div>
+            <div class="seg-group" role="group" aria-label="视图切换">
+              <button type="button" class="seg-btn" data-view="before" aria-pressed="false">修复前</button>
+              <button type="button" class="seg-btn" data-view="after" aria-pressed="false">修复后</button>
+              <button type="button" class="seg-btn" data-view="split" aria-pressed="true">同屏对照</button>
+            </div>
+          </div>
+
+          <div class="input-strip">
+            <span class="input-strip-k">当前模拟清单：</span>
+            <span class="input-strip-val" id="lab-input" translate="no"></span>
+          </div>
+
+          <svg class="flow-svg" id="flow-svg" viewBox="0 0 600 132" role="img" aria-label="核验规则清单逐条分拣状态图"></svg>
+
+          <div class="verdicts is-split" id="verdicts">
+            <div class="vbox is-before" id="vbox-before">
+              <span class="vk">修复前结果</span>
+              <span class="vtitle" id="vb-title"></span>
+              <span class="vdesc" id="vb-desc"></span>
+            </div>
+            <div class="vbox is-after-ok" id="vbox-after">
+              <span class="vk">修复后结果</span>
+              <span class="vtitle" id="va-title"></span>
+              <span class="vdesc" id="va-desc"></span>
+            </div>
+          </div>
+
+          <p class="lab-why" id="lab-why"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 人话体检单 -->
+  <section id="proof" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2>大白话体检单</h2>
+      </div>
+      <table class="proof-table">
+        <tbody>
+          <tr>
+            <td class="big-num">9 / 9</td>
+            <th scope="row">清单读取专项考题全过</th>
+            <td class="why">修复前 2 种典型杂物全部当场崩溃；修复后连同数字、空列表占位以及“整表非列表必须拦截”等新增考题，9 项全部绿灯通过。</td>
+          </tr>
+          <tr>
+            <td class="big-num">58 / 58</td>
+            <th scope="row">全套离线自动考题全绿</th>
+            <td class="why">同盘符临时目录环境下跑完项目全部 58 项测试，涵盖命令行校验、文件夹演示、示例清单格式与人脸配对逻辑，零报错零回归。</td>
+          </tr>
+          <tr>
+            <td class="big-num">6 / 6</td>
+            <th scope="row">上游自动质检清单全过</th>
+            <td class="why">与项目官方自动流水线完全一致的 6 项检查（编译、专项单测、全量单测、示例演示、帮助命令、清单格式）在本机全部通过。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="honest-note">诚实补充：在 Windows 跨盘符默认临时目录下，有一个与本次改动无关的旧测试因盘符差异无法计算相对路径；把临时目录切到同盘符后 58 项全部通过。另外本次补丁按上游规定提交至预发布测试分支，待维护者审阅后再统一升入主分支。</p>
+    </div>
+  </section>
+
+  <!-- 05 下一步 -->
+  <section class="section">
+    <div class="wrap next-grid">
+      <div>
+        <div class="sec-head">
+          <span class="sec-no">05</span>
+          <h2>现在轮到谁</h2>
+        </div>
+        <p>这份仅增加 2 行防护逻辑与配套测试的小巧补丁，已经严格按照仓库贡献规则提交到了上游预发布分支，静候活跃的维护者审核合并。</p>
+        <p>这也是新立“三道选库硬门槛”后的第一战：仓库当天有人推进、近期连续合并外部贡献、修的是会整批停工的真故障。</p>
+      </div>
+      <div class="stamp-box" aria-hidden="true">
+        <svg viewBox="0 0 210 112" fill="none">
+          <rect class="st-ln" x="6" y="6" width="198" height="100" />
+          <rect class="st-acc" x="14" y="14" width="182" height="84" />
+          <text class="st-tx-a" x="28" y="45" font-size="14" font-weight="600">PR #95 已提交</text>
+          <text class="st-tx" x="28" y="68" font-size="13">目标分支：stage</text>
+          <text class="st-tx" x="28" y="88" font-size="11" fill="#525252">ComputeDown R11 · 硬门槛</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 唯一折叠附录 -->
+  <section id="appendix" class="wrap" style="padding: 28px 0 0;">
+    <details class="appendix">
+      <summary>给工程师看的附录（仓库标识、根因定位、验证原话与限制）</summary>
+      <div class="appendix-body">
+        <h3>一、仓库与 PR 标识</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>项目</th><th>值</th></tr></thead>
+            <tbody>
+              <tr><td>上游仓库</td><td><a href="https://github.com/modelpath-dev/Facematch" translate="no">modelpath-dev/Facematch</a>（2 星，MIT，个人 <code>User</code>）</td></tr>
+              <tr><td>目标 Issue</td><td><a href="https://github.com/modelpath-dev/Facematch/issues/94">#94</a></td></tr>
+              <tr><td>上游 PR</td><td><a href="https://github.com/modelpath-dev/Facematch/pull/95">PR #95</a>（<code>OPEN</code>，<code>--base stage</code>）</td></tr>
+              <tr><td>上游基线 SHA</td><td><code>stage</code> @ <code>828a5e8f2d43371d3b06aefdc705ca05eb522283</code></td></tr>
+              <tr><td>Fork 原子提交</td><td><code>b44a1b9c734c0c80243e3e2ff8e9e90059dc671c</code>（分支 <code>fix/skip-non-object-comparison-matrix</code>）</td></tr>
+              <tr><td>补丁校验</td><td><code>R11_Facematch_issue94.patch</code>（<code>5,182</code> B，UTF-8 无 BOM，LF，<code>git apply --reverse --check</code> 退出码 <code>0</code>）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>二、根因与改动文件</h3>
+        <ul>
+          <li><code>src/input_handlers/json_handler.py</code>（+2）：在 <code>JsonInputHandler.get_applicants()</code> 遍历 <code>comparison_matrix</code> 时补充 <code>if not isinstance(matrix, dict): continue</code>，与既有 <code>applicants</code> / <code>documents</code> 跳过策略保持一致；保留 <code>__init__</code> 对 <code>comparison_matrix</code> 必须为 <code>list</code> 的 <code>JsonInputError</code> 校验。</li>
+          <li><code>tests/test_json_handler.py</code>（+72）：在 <code>test_get_applicants_pairs_primary_and_comparison_docs</code> 插入 <code>None</code> 与 <code>"invalid"</code>；新增 <code>test_get_applicants_skips_non_object_comparison_matrix_entries</code>（覆盖 <code>None</code>、<code>123</code>、<code>"invalid"</code>、<code>[]</code>）与 <code>test_non_list_comparison_matrix_still_raises_json_input_error</code>。</li>
+          <li>改动规模：<code>2 files changed, 74 insertions(+)</code>；未改动 <code>examples/manifest.json</code>。</li>
+        </ul>
+
+        <h3>三、本机验证原话与客观限制</h3>
+        <ul>
+          <li>环境：Windows 11，Python <code>3.14.3</code>（纯标准库，无需安装 <code>boto3</code>、<code>dotenv</code> 或 DeepFace）。</li>
+          <li>修复前复现：<code>None</code> 抛 <code>AttributeError: 'NoneType' object has no attribute 'get'</code>；<code>'invalid'</code> 抛 <code>AttributeError: 'str' object has no attribute 'get'</code>。</li>
+          <li><code>python -m compileall -q main.py src tests</code>：退出码 <code>0</code>。</li>
+          <li><code>python -S -m unittest discover -s tests -p test_json_handler.py -v</code>：<code>Ran 9 tests in 0.524s — OK</code>。</li>
+          <li><code>python -m unittest discover -s tests -q</code>（同盘符临时目录）：<code>Ran 58 tests in 4.637s — OK</code>。</li>
+          <li><code>python -S -m examples.folder_demo</code>、<code>python -S main.py --help</code>、<code>python -m json.tool examples/manifest.json</code>：全部退出码 <code>0</code>。</li>
+          <li>跨盘符限制：默认临时目录与仓库跨盘符时，未改动的 <code>tests/test_cli_input_validation.py:60</code> 会因 <code>os.path.relpath</code> 报错（其余 57 项通过）；同盘符临时目录下全量 <code>58/58</code> 通过。</li>
+        </ul>
+
+        <h3>四、本地关联文件</h3>
+        <ul>
+          <li>技术报告：<code>../02_技术报告与补丁/R11_Facematch_技术报告.md</code></li>
+          <li>补丁文件：<code>../02_技术报告与补丁/R11_Facematch_issue94.patch</code></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  ComputeDown · 算力下乡行动第十一站（R11 · 遵循 chendian-report 永久规范） · 零外部依赖离线单文件报告
+</footer>
+
+<script>
+(function () {
+  var storyLab = document.getElementById("story-lab");
+  var btnStoryBefore = document.getElementById("btn-story-before");
+  var btnStoryAfter = document.getElementById("btn-story-after");
+  var storyStatus = document.getElementById("story-status");
+  function setStory(state) {
+    storyLab.setAttribute("data-state", state);
+    var isBefore = state === "before";
+    btnStoryBefore.setAttribute("aria-pressed", String(isBefore));
+    btnStoryAfter.setAttribute("aria-pressed", String(!isBefore));
+    storyStatus.textContent = isBefore
+      ? "当前画面：修复前，一张空白条让整摞案卷全部停摆"
+      : "当前画面：修复后，跳过无效占位条，两人四份资料全部取回";
+  }
+  btnStoryBefore.addEventListener("click", function () { setStory("before"); });
+  btnStoryAfter.addEventListener("click", function () { setStory("after"); });
+
+  var CASES = {
+    null: {
+      title: "夹进一张空白条",
+      input: "[ 主申请人规则,  null,  共同申请人规则 ]",
+      rows: [
+        { label: "主申请人规则卡片", before: "未输出", after: "生效" },
+        { label: "中间混入的空白条", before: "报错停机", after: "跳过" },
+        { label: "共同申请人规则卡片", before: "未输出", after: "生效" }
+      ],
+      vbTitle: "整份清单当场报错停机",
+      vbDesc: "刚读到第二项空白条就崩了，两名申请人与 4 份证件照一张都没取回。",
+      vaTitle: "跳过空白条，两人资料全齐",
+      vaDesc: "主申请人与共同申请人各自拿齐证件照与自拍，共发起 4 次准确取件。",
+      why: "数据清单在现实中偶尔会出现空占位；既然申请人列表和文件列表早已学会跳过它，规则列表也必须保持一致。"
+    },
+    text: {
+      title: "夹进一句无效文字",
+      input: "[ 主申请人规则,  \"invalid\",  共同申请人规则 ]",
+      rows: [
+        { label: "主申请人规则卡片", before: "未输出", after: "生效" },
+        { label: "中间混入的文字废话", before: "报错停机", after: "跳过" },
+        { label: "共同申请人规则卡片", before: "未输出", after: "生效" }
+      ],
+      vbTitle: "遇到纯文字直接崩溃",
+      vbDesc: "审核员把这句废话当成正规卡片去查角色栏，立即抛出异常中断。",
+      vaTitle: "识别不是正规卡片并跳过",
+      vaDesc: "两条正规规则顺利解析，4 份证件照与自拍一分不差全部配对。",
+      why: "无论是空值还是纯文字，只要不是标准的键值规则卡片，都应礼貌忽略而不是拖垮整批任务。"
+    },
+    other: {
+      title: "夹进数字或空列表",
+      input: "[ 123,  主申请人规则,  [],  共同申请人规则 ]",
+      rows: [
+        { label: "开头混入的数字 123", before: "报错停机", after: "跳过" },
+        { label: "中间混入的空列表 []", before: "报错停机", after: "跳过" },
+        { label: "两条有效规则与 4 份文件", before: "未输出", after: "生效" }
+      ],
+      vbTitle: "开头就栽跟头，全军覆没",
+      vbDesc: "无论废条插在开头还是夹在中间，都会第一时间卡死流程。",
+      vaTitle: "全部安全绕过，正常完成",
+      vaDesc: "自动考题已将空值、数字、文字、空列表四类占位条在前后位置全部覆盖验证。",
+      why: "从源头判断“是不是正规字典卡片”，比挨个列举哪些东西算废话更简洁也更防漏。"
+    },
+    badroot: {
+      title: "整份清单不是列表",
+      input: "{ comparison_matrix: null,  applicants: [] }",
+      rows: [
+        { label: "入口结构检查（须为列表）", before: "拦截报错", after: "拦截报错" },
+        { label: "主流程是否继续运行", before: "拒绝运行", after: "拒绝运行" },
+        { label: "已有安全边界是否保持", before: "完整保留", after: "完整保留" }
+      ],
+      vbTitle: "入口如期拒绝无效清单",
+      vbDesc: "整份规则字段根本不是列表格式，初始化阶段直接提示结构错误。",
+      vaTitle: "同样严格拦截，底线不变",
+      vaDesc: "只跳过列表内部的个别杂物，绝不放松整份文件入口的结构校验。",
+      why: "宽容列表里的小瑕疵，同时严守整份清单的大格式，这才是既稳妥又好排错的边界设计。"
+    }
+  };
+
+  var currentCase = "null";
+  var currentView = "split";
+  var caseBtns = document.querySelectorAll(".case-btn");
+  var segBtns = document.querySelectorAll(".seg-btn");
+  var labTitle = document.getElementById("lab-title");
+  var labInput = document.getElementById("lab-input");
+  var flowSvg = document.getElementById("flow-svg");
+  var verdicts = document.getElementById("verdicts");
+  var vboxBefore = document.getElementById("vbox-before");
+  var vboxAfter = document.getElementById("vbox-after");
+  var vbTitle = document.getElementById("vb-title");
+  var vbDesc = document.getElementById("vb-desc");
+  var vaTitle = document.getElementById("va-title");
+  var vaDesc = document.getElementById("va-desc");
+  var labWhy = document.getElementById("lab-why");
+
+  function esc(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderSvg(data, view) {
+    var s = "";
+    s += '<rect x="1" y="1" width="598" height="130" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    s += '<text x="16" y="22" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="#525252">逐条分拣结果（' + (view === "before" ? "修复前" : view === "after" ? "修复后" : "同屏对照") + '）</text>';
+    data.rows.forEach(function (row, idx) {
+      var y = 40 + idx * 30;
+      s += '<line x1="16" y1="' + (y - 6) + '" x2="584" y2="' + (y - 6) + '" stroke="#EFEFEA" stroke-width="1"/>';
+      s += '<text x="16" y="' + (y + 12) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="12" fill="#0D0D0D">' + esc(row.label) + '</text>';
+      if (view === "before" || view === "split") {
+        var bx = view === "split" ? 314 : 458;
+        var bBad = row.before === "报错停机" || row.before === "未输出";
+        s += '<rect x="' + bx + '" y="' + (y - 2) + '" width="126" height="20" fill="' + (bBad ? "var(--danger-soft)" : "#F7F7F5") + '" stroke="' + (bBad ? "var(--danger)" : "#D9D9D4") + '" stroke-width="1"/>';
+        s += '<text x="' + (bx + 63) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="10.8" fill="' + (bBad ? "var(--danger)" : "#525252") + '">前：' + esc(row.before) + '</text>';
+      }
+      if (view === "after" || view === "split") {
+        var ax = 458;
+        var aGood = row.after === "生效" || row.after === "跳过" || row.after === "完整保留";
+        s += '<rect x="' + ax + '" y="' + (y - 2) + '" width="126" height="20" fill="' + (aGood ? "var(--ok-soft)" : "#F7F7F5") + '" stroke="' + (aGood ? "var(--ok)" : "#0D0D0D") + '" stroke-width="1"/>';
+        s += '<text x="' + (ax + 63) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="10.8" fill="' + (aGood ? "var(--ok)" : "#0D0D0D") + '">后：' + esc(row.after) + '</text>';
+      }
+    });
+    flowSvg.innerHTML = s;
+  }
+
+  function renderLab(pulse) {
+    var data = CASES[currentCase];
+    labTitle.textContent = data.title;
+    labInput.textContent = data.input;
+    vbTitle.textContent = data.vbTitle;
+    vbDesc.textContent = data.vbDesc;
+    vaTitle.textContent = data.vaTitle;
+    vaDesc.textContent = data.vaDesc;
+    labWhy.textContent = data.why;
+    verdicts.classList.toggle("is-split", currentView === "split");
+    vboxBefore.style.display = currentView === "after" ? "none" : "block";
+    vboxAfter.style.display = currentView === "before" ? "none" : "block";
+    renderSvg(data, currentView);
+    if (pulse) {
+      [vboxBefore, vboxAfter].forEach(function (el) {
+        el.classList.remove("is-pulse");
+        void el.offsetWidth;
+        el.classList.add("is-pulse");
+        setTimeout(function () { el.classList.remove("is-pulse"); }, 220);
+      });
+    }
+  }
+
+  caseBtns.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      currentCase = btn.getAttribute("data-case");
+      caseBtns.forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+      renderLab(true);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var next = (idx + (e.key === "ArrowDown" ? 1 : -1) + caseBtns.length) % caseBtns.length;
+        caseBtns[next].focus();
+        caseBtns[next].click();
+      }
+    });
+  });
+
+  segBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentView = btn.getAttribute("data-view");
+      segBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+      renderLab(true);
+    });
+  });
+
+  renderLab(false);
+})();
+</script>
+</body>
+</html>
