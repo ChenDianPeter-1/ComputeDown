@@ -8,9 +8,10 @@
   - 原文：*Even in the absence of tests, enabling typing means that `lint` and `typing` testenvs should be added to `tox.ini`.*
 - **外部贡献友好度**：维护者活跃（近期已合入 PR #98–#102，含同区域 PR #99）；仓库当前 0 个 open PR；个人 `User` 仓库，零组织级 OAuth 限制。
 - **本地分支与提交**：`fix/add-typing-tox-without-tests`（基于 `master` 提交 `cc7e0da`），提交 `e5a4ec0373f9d12dcdd9937530faff1eb7e5cc36`（`e5a4ec0`，提交信息 `add-typing: Create/update tox.ini even without tests` / `Fixes #48.`）
-- **状态**：**已验证并推至 Fork（上游开启 `pull_request_creation_policy: collaborators_only`，仅限协作者直接提 PR，尊重边界未强提）**。
+- **状态**：**已验证并推至 Fork，且已于 Issue #48 礼貌留言分享**（上游开启 `pull_request_creation_policy: collaborators_only`，仅限协作者直接提 PR，尊重边界未强提）。
   - Fork 分支：[`ChenDianPeter-1/pyrepo:fix/add-typing-tox-without-tests`](https://github.com/ChenDianPeter-1/pyrepo/tree/fix/add-typing-tox-without-tests)
   - 变更对比：[`jwodder/pyrepo` Compare](https://github.com/jwodder/pyrepo/compare/master...ChenDianPeter-1:pyrepo:fix/add-typing-tox-without-tests)
+  - Issue #48 留言：[#issuecomment-8206538068](https://github.com/jwodder/pyrepo/issues/48#issuecomment-8206538068)
 - **本地产出**：补丁 [`R06_pyrepo_issue48.patch`](./R06_pyrepo_issue48.patch)（18,070 bytes，UTF-8 无 BOM，LF 换行）· 小白指南 [`R06_pyrepo_小白指南.html`](../03_小白可读报告/R06_pyrepo_小白指南.html)
 
 ---
@@ -126,10 +127,10 @@
 
 ## 四、上游提交通道与 PR 草稿
 
-- **上游策略核查**：`gh api repos/jwodder/pyrepo` 返回 **`pull_request_creation_policy: "collaborators_only"`**（维护者主动限制仅协作者可创建 Pull Request）。本轮遵循“不绕过访问控制、不强行打扰维护者”原则，未创建 PR，也未擅自在 Issue #48 留言。
+- **上游策略核查**：`gh api repos/jwodder/pyrepo` 返回 **`pull_request_creation_policy: "collaborators_only"`**（维护者主动限制仅协作者可创建 Pull Request）。本轮遵循“不绕过访问控制”原则未强行创建 PR。
 - **已公开 Fork 分支**：[`ChenDianPeter-1/pyrepo/tree/fix/add-typing-tox-without-tests`](https://github.com/ChenDianPeter-1/pyrepo/tree/fix/add-typing-tox-without-tests)
 - **Diff 对比链接**：[`master...ChenDianPeter-1:pyrepo:fix/add-typing-tox-without-tests`](https://github.com/jwodder/pyrepo/compare/master...ChenDianPeter-1:pyrepo:fix/add-typing-tox-without-tests)
-- **后续可选动作**：如用户决定分享，可在开放未锁定的 [Issue #48](https://github.com/jwodder/pyrepo/issues/48) 下礼貌留言附上上述 Fork 对比链接；或者直接保留在本仓库存档，推进下一轮。
+- **已发送的礼貌留言**：[Issue #48 comment #8206538068](https://github.com/jwodder/pyrepo/issues/48#issuecomment-8206538068)（简短说明验证结果并附上 Fork 对比链接，供维护者自愿参考或忽略）。
 - **目标仓库**：`jwodder/pyrepo`
 - **基准分支**：`master`（`cc7e0da`）
 - **建议分支名**：`fix/add-typing-tox-without-tests`（提交 `e5a4ec0`）

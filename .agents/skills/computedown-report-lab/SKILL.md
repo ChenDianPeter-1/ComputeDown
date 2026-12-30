@@ -54,6 +54,8 @@ description: >-
   - CSS Tokens、字体搭配、圆角/阴影语法、核心互动组件与定制内联 `<svg>` 图解，遵循 `style-archetypes.md` 对应方向；
   - 段落节奏、首屏钩子、比喻保持与数字翻译，遵循 `narrative-logic-rules.md`；
   - 移动端 `390px` 保留可用导航，所有交互控件提供 `:focus-visible`、键盘支持与 `prefers-reduced-motion` 适配。
+- **已确认默认值（来自 R06 反馈）**：默认字体锁定 **杂志衬线配黑体（F2）** — 标题 `"Sitka Display", "Georgia", "Noto Serif SC", serif`（`font-weight: 600`、`letter-spacing: 0.015em`），正文 `"Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif`，等宽 `"Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace`。
+- **内置可点击切换按钮（硬性要求）**：R07–R10 每份 HTML 报告顶部必须内置**可直接点击体验的实时优化方向切换按钮**（覆盖视觉/版式/叙事侧重），让陈掂在真实报告上点完对比，再做 5 选 1。
 - 数据事实必须 100% 忠于对应技术报告与真实测试结果，不夸大、不隐瞒客观限制（如平台差异）。
 
 ### 4. 发布前 QA 校验清单（`0–4` 五维评分 + `P0–P3` 缺陷分级）
@@ -68,7 +70,7 @@ description: >-
 - **五维自评**：按 `Accessibility` / `Performance` / `Theming` / `Responsive` / `Implementation Integrity` 各打 `0–4` 分，清零全部 `P0` 与 `P1`。
 
 ### 5. 展示报告并固定提供 5 个选择题选项
-- 向陈掂交付 HTML 报告的同时，**固定附带 5 个**差异清晰的选择题选项（R06–R10 均如此），明确覆盖「视觉方向」与「叙事逻辑」两个维度（例如保留上一轮喜欢的部分、同时提供 2–3 个新鲜对比方案，并提醒可混搭）。
+- 向陈掂交付 HTML 报告时，页面本身已内置**可直接点击对比的切换按钮**，同时在回复中**固定附带 5 个**差异清晰的选择题选项（R06–R10 均如此），明确覆盖「视觉方向」与「叙事逻辑」两个维度（例如保留上一轮喜欢的部分、同时提供 2–3 个新鲜对比方案，并提醒可混搭）。
 - **执行方式自律**：是否启用 `/swarm` 由 Agent 按任务复杂度自行决定（单仓库修复优先单 Agent 节省额度）。
 - 收到陈掂反馈后，立即更新 `00_项目总控与交接/02_报告审美偏好实验记录.md` 中对应轮次的：
   - 所选视觉方向 / 所选逻辑方向
