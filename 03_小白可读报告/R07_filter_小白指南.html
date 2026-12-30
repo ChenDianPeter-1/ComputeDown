@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-mode="editorial">
+<html lang="zh-CN" data-mode="gallery">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="theme-color" content="#FAF7F2" />
+<meta name="theme-color" content="#FFFFFF" />
 <meta name="color-scheme" content="light" />
-<meta name="description" content="ComputeDown 第七号展品：一个零依赖的数据筛选小帮手，内部快递单只写了楼号没写门牌号，导致严格邮局整箱退件。我们在出厂打包时把 208 处门牌号自动补齐。" />
-<title>没写门牌号的快递单 | ComputeDown R07 小白指南</title>
+<meta name="description" content="ComputeDown 第七号展品：mcabreradev/filter 是一个零依赖的 JavaScript/TypeScript 数组筛选工具库，因为打包产物漏写了相对路径后缀与入口文件名，导致在 Node.js 中直接报错无法加载。我们在打包末尾自动补齐了 208 处路径。" />
+<title>mcabreradev/filter 无法在 Node.js 加载 | ComputeDown R07 小白指南</title>
 <style>
 /* 默认：F2 杂志衬线配黑体 + 科学刊物长文风（视觉 A） */
 :root {
@@ -584,12 +584,12 @@ html[data-mode="brief"] .story-note { display: none; }
     </div>
     <div class="mode-bar" role="group" aria-label="风格与阅读方式切换">
       <span class="mode-label">点击试穿：</span>
-      <button type="button" class="mode-btn" data-mode-choice="editorial" aria-pressed="true">刊物长文</button>
-      <button type="button" class="mode-btn" data-mode-choice="gallery" aria-pressed="false">美术馆白底</button>
+      <button type="button" class="mode-btn" data-mode-choice="gallery" aria-pressed="true">美术馆白底</button>
+      <button type="button" class="mode-btn" data-mode-choice="editorial" aria-pressed="false">刊物长文</button>
       <button type="button" class="mode-btn" data-mode-choice="journal" aria-pressed="false">田野手账</button>
       <button type="button" class="mode-btn" data-mode-choice="storybook" aria-pressed="false">温暖绘本</button>
       <button type="button" class="mode-btn" data-mode-choice="brief" aria-pressed="false">三步速览</button>
-      <span id="mode-status" class="vh" aria-live="polite">当前视图：刊物长文</span>
+      <span id="mode-status" class="vh" aria-live="polite">当前视图：美术馆白底</span>
     </div>
   </div>
 </header>
@@ -605,25 +605,25 @@ html[data-mode="brief"] .story-note { display: none; }
       </div>
       <div class="hero-grid">
         <div>
-          <p class="kicker"><span class="num">07</span>第七号展品：一次门牌号漏写事故</p>
-          <h1>包裹打包挺整齐，<br />却因为没写门牌号被退件了</h1>
-          <p class="lede">一个小巧的数据筛选帮手，自己家里有个熟门熟路的前台，只喊“送去财务部”也能送到。可一交给规矩更严的大邮局，缺少具体门牌号的快递单当场全部退回。我们在打包发货前加了一道自动核对，替每一张单子补齐了门牌号。</p>
+          <p class="kicker"><span class="num">07</span><span translate="no">mcabreradev/filter</span> · 零依赖数据筛选工具库</p>
+          <h1>数据筛选库打包漏写路径，<br />Node.js 里刚装好就打不开</h1>
+          <p class="lede">这是一个给网页表格、电商筛选和后台服务用的开源数据筛选工具库（不依赖任何第三方大包）。开发者丢给它一批用户或订单名单，写清条件（如“满 18 岁、住在柏林、最近 7 天下单”），它就像数据库一样快速筛出结果。这次修的毛病是：它出厂打包时漏写了内部文件的完整地址，导致在 Node.js 里直接报错退回。</p>
           <div class="hero-pair">
             <div class="pair-before">
               <span class="hero-pair-k">修复前</span>
-              <p>一上岗就报“找不到门牌”，连最基本的筛选功能都打不开。</p>
+              <p>一导入就报“找不到文件/目录”，连最基本的筛选功能都跑不起来。</p>
             </div>
             <div class="pair-after">
               <span class="hero-pair-k">修复后</span>
-              <p>208 处漏写的门牌号出厂前自动补齐，13 条常用入口全部顺利送达。</p>
+              <p>208 处漏写的内部路径出厂前自动补齐，13 条常用入口全部正常加载。</p>
             </div>
           </div>
         </div>
-        <aside class="hero-aside" aria-label="展品信息">
+        <aside class="hero-aside" aria-label="仓库与修复信息">
           <dl class="meta-list">
-            <div><dt>帮手主人</dt><dd>一位个人开发者，小工具拿到 12 颗星</dd></div>
-            <div><dt>毛病</dt><dd>内部快递单只写楼栋名，缺具体门牌</dd></div>
-            <div><dt>药方</dt><dd>出厂打包时自动核对并补齐门牌号</dd></div>
+            <div><dt>真实仓库</dt><dd><a href="https://github.com/mcabreradev/filter" target="_blank" rel="noopener noreferrer" translate="no">mcabreradev/filter</a>（12 颗星，开源）</dd></div>
+            <div><dt>真实用途</dt><dd>像数据库查询一样按条件筛选数组名单，支持日期、地理位置、懒加载及主流前端框架</dd></div>
+            <div><dt>修复毛病</dt><dd>打包产物漏写相对路径后缀，Node.js 拒绝加载</dd></div>
             <div><dt>进展</dt><dd><a href="https://github.com/mcabreradev/filter/pull/102" target="_blank" rel="noopener noreferrer">已递交修补建议，等待作者审核</a></dd></div>
           </dl>
         </aside>
@@ -664,19 +664,19 @@ html[data-mode="brief"] .story-note { display: none; }
 
       <div class="qa-layout sidenote-wrap">
         <div class="qa-item">
-          <h3>这是个啥工具？</h3>
+          <h3>这是个啥仓库？真实用来干什么的？</h3>
           <div class="qa-answer">
-            <p>它像一位<strong>零负担的资料筛选帮手</strong>：你丢给它一摞名单，只要说一句“帮我挑出满 18 岁的人”，它立刻就能把符合条件的挑出来，不依赖别的重型软件。</p>
+            <p><strong translate="no">mcabreradev/filter</strong> 是一个零依赖的网页与后端<strong>数组筛选工具库</strong>：在电商筛选商品、后台表格查订单、地图按距离找门店等场景里，直接用简单条件就能把成千上万条数据挑出来，还支持按日期年龄筛选、省内存逐条处理，以及直接接进主流前端框架。</p>
           </div>
         </div>
 
         <div class="qa-item">
-          <h3>到底闹了啥笑话？</h3>
+          <h3>到底闹了啥毛病？（打个比方）</h3>
           <div class="qa-answer">
             <p>
-              它的零件互相寄包裹时，快递单经常只写“去规则楼”或“找比较处”，省掉了具体门牌号和房间后缀。<label for="sn-1" class="margin-toggle sidenote-number" title="点击展开小注"></label><input type="checkbox" id="sn-1" class="margin-toggle" /><span class="sidenote">术语小注：大邮局就是现代运行环境里的严格模块规矩，它要求相对路径必须写清楚结尾是“哪个房间文件”或“这一层的接待台”。</span>
+              下面用<strong>“没写门牌号的快递单”</strong>来打个比方解释故障原因：它的内部文件互相引用时，经常只写了文件夹名或简称，省掉了具体后缀和入口文件名。<label for="sn-1" class="margin-toggle sidenote-number" title="点击展开小注"></label><input type="checkbox" id="sn-1" class="margin-toggle" /><span class="sidenote">术语小注：严格大邮局就是现代 Node.js 运行环境的模块加载规则，它要求相对路径必须写清楚结尾是“哪个具体文件”或“这一层的入口文件”。</span>
             </p>
-            <p>作者自己干活用的熟人前台会热心帮他猜门牌，所以一直没出事；可一旦普通用户拿到大邮局里拆封，包裹当场就被整箱退回。</p>
+            <p>作者自己开发时用的打包工具会热心帮忙补全地址，所以平时测试一直没暴露；可一旦普通用户在 Node.js 里直接安装使用，当场就会因为地址不完整而被整箱退回。</p>
           </div>
         </div>
 
@@ -1018,7 +1018,7 @@ html[data-mode="brief"] .story-note { display: none; }
   var modeStatus = document.getElementById('mode-status');
 
   function setMode(mode, announce) {
-    if (!Object.prototype.hasOwnProperty.call(MODE_META, mode)) { mode = 'editorial'; }
+    if (!Object.prototype.hasOwnProperty.call(MODE_META, mode)) { mode = 'gallery'; }
     root.setAttribute('data-mode', mode);
     if (themeMeta) { themeMeta.setAttribute('content', MODE_META[mode].bg); }
     modeBtns.forEach(function (btn) {
@@ -1032,7 +1032,7 @@ html[data-mode="brief"] .story-note { display: none; }
 
   var savedMode = null;
   try { savedMode = window.localStorage.getItem('cd-r07-mode'); } catch (e) { savedMode = null; }
-  setMode(savedMode || 'editorial', false);
+  setMode(savedMode || 'gallery', false);
   modeBtns.forEach(function (btn) {
     btn.addEventListener('click', function () {
       setMode(btn.getAttribute('data-mode-choice'), true);

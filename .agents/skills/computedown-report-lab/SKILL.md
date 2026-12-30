@@ -54,7 +54,10 @@ description: >-
   - CSS Tokens、字体搭配、圆角/阴影语法、核心互动组件与定制内联 `<svg>` 图解，遵循 `style-archetypes.md` 对应方向；
   - 段落节奏、首屏钩子、比喻保持与数字翻译，遵循 `narrative-logic-rules.md`；
   - 移动端 `390px` 保留可用导航，所有交互控件提供 `:focus-visible`、键盘支持与 `prefers-reduced-motion` 适配。
-- **已确认默认值（来自 R06 反馈）**：默认字体锁定 **杂志衬线配黑体（F2）** — 标题 `"Sitka Display", "Georgia", "Noto Serif SC", serif`（`font-weight: 600`、`letter-spacing: 0.015em`），正文 `"Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif`，等宽 `"Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace`。
+- **已确认默认值（来自 R06–R07 反馈）**：
+  - **视觉主基线**：**B 极简美术馆策展风（美术馆白底：`#FFFFFF` / `#F7F7F5` + `#0047FF` 钴蓝 + `0px` 直角）**。
+  - **默认字体**：**杂志衬线配黑体（F2）** — 标题 `"Sitka Display", "Georgia", "Noto Serif SC", serif`（`font-weight: 600`、`letter-spacing: 0.015em`），正文 `"Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif`，等宽 `"Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace`。
+- **仓库真实用途直述（硬性要求，来自 R07 反馈）**：首屏与第一节必须用平实中文**直接交代目标仓库的真实名称、核心用途、解决什么现实需求以及典型使用场景**，确保读者无需点开 GitHub 仓库即可完全看懂这项目是干什么的。生活比喻**只能用来拆解 Bug 机制与互动演练**，严禁用比喻替代或遮蔽项目真实身份。
 - **内置可点击切换按钮（硬性要求）**：R07–R10 每份 HTML 报告顶部必须内置**可直接点击体验的实时优化方向切换按钮**（覆盖视觉/版式/叙事侧重），让陈掂在真实报告上点完对比，再做 5 选 1。
 - 数据事实必须 100% 忠于对应技术报告与真实测试结果，不夸大、不隐瞒客观限制（如平台差异）。
 
