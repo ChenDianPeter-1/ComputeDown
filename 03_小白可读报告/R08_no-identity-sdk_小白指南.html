@@ -346,15 +346,41 @@ html[data-mode="compact"] .fault-btn { padding: 9px 10px 9px 24px; }
 .dash-badge.is-before { background: var(--accent-soft); color: var(--accent); }
 .dash-badge.is-after { background: var(--secondary-soft); color: var(--secondary); }
 
-.lamp-svg { display: block; width: 100%; height: auto; margin-bottom: 16px; }
+.lamp-svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+.input-strip {
+  background: var(--surface-tint); border-left: 3px solid var(--accent);
+  padding: 9px 14px; margin-bottom: 12px; font-size: 0.86rem;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.input-strip-k { color: var(--muted); white-space: nowrap; }
+.input-strip code { font-family: var(--font-mono); color: var(--ink); word-break: break-word; }
+.seg-group { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+.seg-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: transparent; border: 0; border-right: 1px solid var(--border);
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease);
+  touch-action: manipulation;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.compare-msgs { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+.compare-msgs.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .msg-box {
   background: var(--bg); border: 1px solid var(--border);
-  padding: 14px 16px; margin-bottom: 12px;
+  padding: 13px 15px; transition: border-color var(--ease), background-color var(--ease);
+}
+.msg-box.is-after-box { border-color: var(--secondary); background: var(--secondary-soft); }
+.msg-box.is-before-box { border-color: var(--accent); background: var(--accent-soft); }
+.msg-box.is-pulse { border-color: var(--ink); }
+@media (max-width: 680px) {
+  .compare-msgs.is-split { grid-template-columns: 1fr; }
 }
 .msg-k { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
-.msg-text { font-family: var(--font-body); font-size: 0.98rem; font-weight: 600; color: var(--ink); }
-.msg-raw { font-family: var(--font-mono); font-size: 0.82rem; color: var(--muted); display: block; margin-top: 6px; word-break: break-word; }
-.dash-why { margin: 0; font-size: 0.94rem; line-height: 1.68; }
+.msg-text { font-family: var(--font-body); font-size: 0.96rem; font-weight: 600; color: var(--ink); display: block; }
+.msg-raw { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); display: block; margin-top: 6px; word-break: break-word; }
+.dash-why { margin: 0; font-size: 0.93rem; line-height: 1.66; }
 
 /* ---------- 04 人话体检单 ---------- */
 .proof-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong); }
@@ -685,22 +711,38 @@ html[data-mode="compact"] .proof-table th { padding: 12px 12px 12px 0; }
           <div class="dash-top">
             <span id="dash-name" class="dash-name">核验方式重复或全空</span>
             <div class="dash-controls">
-              <button id="dash-toggle" type="button" class="mode-btn" aria-pressed="false">切到修复后</button>
-              <span id="dash-badge" class="dash-badge is-before">修复前：笼统报错</span>
+              <div class="seg-group" role="group" aria-label="切换修复前后或同屏对照">
+                <button type="button" class="seg-btn" data-dash-view="before" aria-pressed="false">修复前</button>
+                <button type="button" class="seg-btn" data-dash-view="after" aria-pressed="false">修复后</button>
+                <button type="button" class="seg-btn" data-dash-view="split" aria-pressed="true">同屏对照</button>
+              </div>
+              <span id="dash-badge" class="dash-badge is-after">同屏对照</span>
             </div>
           </div>
 
-          <svg class="lamp-svg" viewBox="0 0 600 76" role="img" aria-label="10 盏指示灯与总红灯对照示意">
-            <rect x="1" y="1" width="598" height="74" fill="var(--bg)" stroke="var(--border)" stroke-width="1" />
+          <div class="input-strip">
+            <span class="input-strip-k">当前模拟填错：</span>
+            <code id="dash-input">presentation 与 readerAuthSigner 同时留空</code>
+          </div>
+
+          <svg class="lamp-svg" viewBox="0 0 600 84" role="img" aria-label="10 盏指示灯与当前触发槽位对照示意">
+            <rect x="1" y="1" width="598" height="82" fill="var(--bg)" stroke="var(--border)" stroke-width="1" />
             <g id="lamp-cells"></g>
           </svg>
 
-          <div class="msg-box">
-            <span id="msg-k" class="msg-k">修复前看到的提示</span>
-            <span id="msg-cn" class="msg-text">配置无效（没说到底哪里错了）</span>
-            <span id="msg-raw" class="msg-raw">invalid service configuration</span>
+          <div id="compare-msgs" class="compare-msgs is-split">
+            <div id="box-before" class="msg-box is-before-box">
+              <span class="msg-k">修复前（旧总红灯）</span>
+              <span id="msg-before-cn" class="msg-text">配置无效（没说到底哪里错了）</span>
+              <span class="msg-raw">invalid service configuration</span>
+            </div>
+            <div id="box-after" class="msg-box is-after-box">
+              <span class="msg-k">修复后（分项点名灯）</span>
+              <span id="msg-after-cn" class="msg-text">配置无效：请在核验适配器与阅读器签名器中二选一</span>
+              <span id="msg-after-raw" class="msg-raw">invalid service configuration: set exactly one of presentation or readerAuthSigner</span>
+            </div>
           </div>
-          <p id="dash-why" class="dash-why">工程师只知道配置没过关，但看不出是漏填了签名器、同时填了两套，还是适配器协议重名。</p>
+          <p id="dash-why" class="dash-why">左侧每点一个错误，上方槽位与触发输入都会立即联动变化；切换“修复前 / 修复后 / 同屏对照”可同步控制分镜与报警框。</p>
         </div>
       </div>
     </div>
@@ -862,142 +904,221 @@ html[data-mode="compact"] .proof-table th { padding: 12px 12px 12px 0; }
     btn.addEventListener('click', function () { setMode(btn.getAttribute('data-mode-choice'), true); });
   });
 
-  /* ---------- 四格分镜 & 仪表盘联动 ---------- */
+  /* ---------- 四格分镜 & 仪表盘联动（含同屏对照与实时槽位定位） ---------- */
   var storyLab = document.getElementById('story-lab');
   var btnBefore = document.getElementById('btn-before');
   var btnAfter = document.getElementById('btn-after');
   var storyStatus = document.getElementById('story-status');
-  var dashToggle = document.getElementById('dash-toggle');
   var dashName = document.getElementById('dash-name');
   var dashBadge = document.getElementById('dash-badge');
-  var msgK = document.getElementById('msg-k');
-  var msgCn = document.getElementById('msg-cn');
-  var msgRaw = document.getElementById('msg-raw');
+  var dashInput = document.getElementById('dash-input');
+  var compareMsgs = document.getElementById('compare-msgs');
+  var boxBefore = document.getElementById('box-before');
+  var boxAfter = document.getElementById('box-after');
+  var msgAfterCn = document.getElementById('msg-after-cn');
+  var msgAfterRaw = document.getElementById('msg-after-raw');
   var dashWhy = document.getElementById('dash-why');
   var lampCells = document.getElementById('lamp-cells');
   var faultBtns = Array.prototype.slice.call(document.querySelectorAll('[data-fault]'));
+  var segBtns = Array.prototype.slice.call(document.querySelectorAll('[data-dash-view]'));
 
   var LABELS = ['适配器二选一', '非空数组', '协议唯一', '测试件环境', 'HTTPS 协议', '无多余路径', 'ID 一致', '名称长度', '分享时长', '续期时长'];
   var FAULTS = {
     adapter: {
       name: '核验方式重复或全空',
+      sample: 'presentation: undefined, readerAuthSigner: undefined',
       lampIndex: 0,
       afterCn: '配置无效：请在核验适配器与阅读器签名器中二选一',
       afterRaw: 'invalid service configuration: set exactly one of presentation or readerAuthSigner',
-      beforeWhy: '工程师只知道配置没过关，但看不出是漏填了签名器、同时填了两套，还是适配器协议重名。',
-      afterWhy: '一眼就能看懂必须且只能二选一；若是空数组或协议重复，也有各自独立的提示灯。'
+      beforeWhy: '你触发的是第 1 项「适配器二选一」，但旧面板把全部 10 盏灯都亮成同一个总红灯，工程师只能猜。',
+      afterWhy: '新面板立刻点亮第 1 项「适配器二选一」，直接说明必须且只能二选一。'
     },
     testOnly: {
       name: '正式环境混入测试件',
+      sample: 'environment: "production", presentation: [testOnlyAdapter]',
       lampIndex: 3,
       afterCn: '配置无效：测试专用适配器必须在测试环境下使用',
       afterRaw: 'invalid service configuration: a testOnly presentation adapter needs environment "test"',
-      beforeWhy: '在正式环境里不小心挂上了测试用假钱包，报错却只说“配置无效”，容易误以为证书错了。',
-      afterWhy: '直接点名是测试专用适配器不能出现在正式环境，安全边界一目了然。'
+      beforeWhy: '你触发的是第 4 项「测试件环境」，旧面板却没有任何环境线索，容易误以为证书错了。',
+      afterWhy: '新面板直接点亮第 4 项「测试件环境」，清楚阻断测试适配器上线。'
     },
     scheme: {
       name: '用了不安全网址',
+      sample: 'origin: "http://example.com"（未加密地址）',
       lampIndex: 4,
       afterCn: '配置无效：服务地址必须是 https 加密地址（测试环境可例外用本机地址）',
       afterRaw: 'invalid service configuration: origin must be an https:// origin (or http://localhost in environment "test")',
-      beforeWhy: '本地误填了 IP 地址或普通 http 网址，却得不到任何关于加密协议的线索。',
-      afterWhy: '清楚指出必须使用 https 加密连接，或只在测试环境中允许本地回环地址。'
+      beforeWhy: '你触发的是第 5 项「HTTPS 协议」，但旧面板依然只报“配置无效”，不提加密协议。',
+      afterWhy: '新面板点亮第 5 项「HTTPS 协议」，一眼看清必须改用 https 加密连接。'
     },
     path: {
       name: '网址多写了路径或斜杠',
+      sample: 'origin: "https://adapters.synthetic.example/"（多了末尾斜杠）',
       lampIndex: 5,
       afterCn: '配置无效：服务地址只能写域名，不能带路径或末尾斜杠',
       afterRaw: 'invalid service configuration: origin must be an https:// origin with no path',
-      beforeWhy: '复制网址时顺手多贴了一个末尾斜杠，肉眼极难发现，总红灯也不给任何提示。',
-      afterWhy: '立刻告诉你多余的路径或斜杠是元凶，删掉结尾斜杠即可正常启动。'
+      beforeWhy: '你触发的是第 6 项「无多余路径」，末尾多贴的一个斜杠极难靠肉眼查出。',
+      afterWhy: '新面板直接点亮第 6 项「无多余路径」，删掉末尾斜杠即可正常启动。'
     },
     name: {
       name: '服务名称为空或超长',
+      sample: 'serviceName: "" 或超过 120 个字符的标题',
       lampIndex: 7,
       afterCn: '配置无效：服务名称长度必须在 1 到 120 个字符之间',
       afterRaw: 'invalid service configuration: serviceName must be between 1 and 120 characters',
-      beforeWhy: '填了空字符串或过长的商家副标题，却没有任何字数范围提示。',
-      afterWhy: '直接把 1–120 个字符的合法长度范围写出来，一次改对。'
+      beforeWhy: '你触发的是第 8 项「名称长度」，旧面板完全不告知合法字数区间。',
+      afterWhy: '新面板点亮第 8 项「名称长度」，直接给出 1–120 字符的明确要求。'
     },
     ttl: {
       name: '链接有效期填成非正数',
+      sample: 'shareTtlSeconds: -1（误填负数或小数秒）',
       lampIndex: 8,
       afterCn: '配置无效：分享链接有效期必须是大于 0 的整数秒',
       afterRaw: 'invalid service configuration: shareTtlSeconds must be a positive safe integer',
-      beforeWhy: '把毫秒和秒弄混或误填了 0 / 负数，只能对着笼统报错逐项试错。',
-      afterWhy: '明确告诉你是分享时长还是续期时长出了问题，以及必须填写正整数秒。'
+      beforeWhy: '你触发的是第 9 项「分享时长」，旧面板不会区分是分享时长还是续期时长。',
+      afterWhy: '新面板点亮第 9 项「分享时长」，明确提示必须是大于 0 的整数秒。'
     }
   };
 
-  var currentState = 'before';
+  var dashView = 'split';
   var currentFault = 'adapter';
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
-  function renderLamps(activeIdx, isAfter) {
+  function renderLamps(activeIdx, view) {
     while (lampCells.firstChild) { lampCells.removeChild(lampCells.firstChild); }
     var xStart = 16;
     var gap = 57;
     for (var i = 0; i < LABELS.length; i++) {
       var x = xStart + i * gap;
-      var lit = !isAfter || i === activeIdx;
+      var isHit = i === activeIdx;
+      var fill = 'var(--surface)';
+      var stroke = 'var(--border)';
+      var strokeW = '1';
+      var dash = '';
+      var dotFill = 'var(--border)';
+      var labelTx = LABELS[i].slice(0, 4);
+
+      if (view === 'before') {
+        fill = 'var(--accent-soft)';
+        stroke = isHit ? 'var(--ink)' : 'var(--accent)';
+        strokeW = isHit ? '2.2' : '1';
+        dash = isHit ? '4 2' : '';
+        dotFill = 'var(--accent)';
+        labelTx = isHit ? '你点中这' : '总红灯';
+      } else {
+        fill = isHit ? 'var(--secondary-soft)' : 'var(--surface)';
+        stroke = isHit ? 'var(--secondary)' : 'var(--border)';
+        strokeW = isHit ? '2' : '1';
+        dotFill = isHit ? 'var(--secondary)' : 'var(--border)';
+      }
+
       var rect = document.createElementNS(SVG_NS, 'rect');
       rect.setAttribute('x', String(x));
-      rect.setAttribute('y', '14');
+      rect.setAttribute('y', '16');
       rect.setAttribute('width', '50');
       rect.setAttribute('height', '48');
-      rect.setAttribute('fill', !isAfter ? 'var(--accent-soft)' : (lit ? 'var(--secondary-soft)' : 'var(--surface)'));
-      rect.setAttribute('stroke', !isAfter ? 'var(--accent)' : (lit ? 'var(--secondary)' : 'var(--border)'));
-      rect.setAttribute('stroke-width', lit ? '1.6' : '1');
+      rect.setAttribute('fill', fill);
+      rect.setAttribute('stroke', stroke);
+      rect.setAttribute('stroke-width', strokeW);
+      if (dash) { rect.setAttribute('stroke-dasharray', dash); }
       lampCells.appendChild(rect);
 
       var dot = document.createElementNS(SVG_NS, 'circle');
       dot.setAttribute('cx', String(x + 25));
-      dot.setAttribute('cy', '30');
-      dot.setAttribute('r', '5');
-      dot.setAttribute('fill', !isAfter ? 'var(--accent)' : (lit ? 'var(--secondary)' : 'var(--border)'));
+      dot.setAttribute('cy', '32');
+      dot.setAttribute('r', isHit ? '6' : '4.5');
+      dot.setAttribute('fill', dotFill);
       lampCells.appendChild(dot);
 
       var tx = document.createElementNS(SVG_NS, 'text');
       tx.setAttribute('x', String(x + 25));
-      tx.setAttribute('y', '52');
+      tx.setAttribute('y', '54');
       tx.setAttribute('text-anchor', 'middle');
       tx.setAttribute('font-size', '9.2');
       tx.setAttribute('font-family', 'var(--font-body)');
-      tx.setAttribute('fill', lit ? 'var(--ink)' : 'var(--muted)');
-      tx.textContent = isAfter ? LABELS[i].slice(0, 4) : '总红灯';
+      tx.setAttribute('font-weight', isHit ? '600' : '400');
+      tx.setAttribute('fill', isHit ? 'var(--ink)' : 'var(--muted)');
+      tx.textContent = labelTx;
       lampCells.appendChild(tx);
+
+      if (isHit) {
+        var mark = document.createElementNS(SVG_NS, 'text');
+        mark.setAttribute('x', String(x + 25));
+        mark.setAttribute('y', '12');
+        mark.setAttribute('text-anchor', 'middle');
+        mark.setAttribute('font-size', '8.5');
+        mark.setAttribute('font-family', 'var(--font-mono)');
+        mark.setAttribute('font-weight', '600');
+        mark.setAttribute('fill', view === 'before' ? 'var(--accent)' : 'var(--secondary)');
+        mark.textContent = '#' + String(i + 1);
+        lampCells.appendChild(mark);
+      }
     }
   }
 
-  function renderDash() {
-    var f = FAULTS[currentFault];
-    var isAfter = currentState === 'after';
-    dashName.textContent = f.name;
-    dashBadge.textContent = isAfter ? '修复后：精确点名' : '修复前：笼统报错';
-    dashBadge.className = 'dash-badge ' + (isAfter ? 'is-after' : 'is-before');
-    dashToggle.setAttribute('aria-pressed', isAfter ? 'true' : 'false');
-    dashToggle.textContent = isAfter ? '切回修复前' : '切到修复后';
-    msgK.textContent = isAfter ? '修复后看到的提示' : '修复前看到的提示';
-    msgCn.textContent = isAfter ? f.afterCn : '配置无效（没说到底哪里错了）';
-    msgRaw.textContent = isAfter ? f.afterRaw : 'invalid service configuration';
-    dashWhy.textContent = isAfter ? f.afterWhy : f.beforeWhy;
-    renderLamps(f.lampIndex, isAfter);
+  function pulseBox(el) {
+    el.classList.add('is-pulse');
+    window.setTimeout(function () { el.classList.remove('is-pulse'); }, 220);
   }
 
-  function setState(state) {
-    currentState = state === 'after' ? 'after' : 'before';
-    storyLab.setAttribute('data-state', currentState);
-    btnBefore.setAttribute('aria-pressed', currentState === 'before' ? 'true' : 'false');
-    btnAfter.setAttribute('aria-pressed', currentState === 'after' ? 'true' : 'false');
-    storyStatus.textContent = currentState === 'after'
+  function renderDash(animate) {
+    var f = FAULTS[currentFault];
+    dashName.textContent = f.name;
+    dashInput.textContent = f.sample;
+    msgAfterCn.textContent = f.afterCn;
+    msgAfterRaw.textContent = f.afterRaw;
+
+    segBtns.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-dash-view') === dashView ? 'true' : 'false');
+    });
+
+    if (dashView === 'split') {
+      compareMsgs.className = 'compare-msgs is-split';
+      boxBefore.style.display = 'block';
+      boxAfter.style.display = 'block';
+      dashBadge.textContent = '同屏对照 · 第 ' + String(f.lampIndex + 1) + ' 项';
+      dashBadge.className = 'dash-badge is-after';
+      dashWhy.textContent = f.afterWhy + '（左边红框永远停在笼统的“配置无效”，对比一目了然。）';
+    } else if (dashView === 'before') {
+      compareMsgs.className = 'compare-msgs';
+      boxBefore.style.display = 'block';
+      boxAfter.style.display = 'none';
+      dashBadge.textContent = '修复前 · 触发第 ' + String(f.lampIndex + 1) + ' 项';
+      dashBadge.className = 'dash-badge is-before';
+      dashWhy.textContent = f.beforeWhy;
+    } else {
+      compareMsgs.className = 'compare-msgs';
+      boxBefore.style.display = 'none';
+      boxAfter.style.display = 'block';
+      dashBadge.textContent = '修复后 · 点亮第 ' + String(f.lampIndex + 1) + ' 项';
+      dashBadge.className = 'dash-badge is-after';
+      dashWhy.textContent = f.afterWhy;
+    }
+
+    renderLamps(f.lampIndex, dashView);
+    if (animate) {
+      pulseBox(boxAfter);
+      pulseBox(boxBefore);
+    }
+  }
+
+  function setView(view, animate) {
+    dashView = (view === 'before' || view === 'after' || view === 'split') ? view : 'split';
+    var storyState = dashView === 'before' ? 'before' : 'after';
+    storyLab.setAttribute('data-state', storyState);
+    btnBefore.setAttribute('aria-pressed', storyState === 'before' ? 'true' : 'false');
+    btnAfter.setAttribute('aria-pressed', storyState === 'after' ? 'true' : 'false');
+    storyStatus.textContent = storyState === 'after'
       ? '正在翻看：修复后（分项点名灯）'
       : '正在翻看：修复前（一盏总红灯）';
-    renderDash();
+    renderDash(animate);
   }
 
-  btnBefore.addEventListener('click', function () { setState('before'); });
-  btnAfter.addEventListener('click', function () { setState('after'); });
-  dashToggle.addEventListener('click', function () { setState(currentState === 'after' ? 'before' : 'after'); });
+  btnBefore.addEventListener('click', function () { setView('before', true); });
+  btnAfter.addEventListener('click', function () { setView('after', true); });
+  segBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () { setView(btn.getAttribute('data-dash-view'), true); });
+  });
 
   faultBtns.forEach(function (btn, idx) {
     btn.addEventListener('click', function () {
@@ -1005,7 +1126,7 @@ html[data-mode="compact"] .proof-table th { padding: 12px 12px 12px 0; }
       if (!Object.prototype.hasOwnProperty.call(FAULTS, key)) { return; }
       currentFault = key;
       faultBtns.forEach(function (b) { b.setAttribute('aria-selected', b === btn ? 'true' : 'false'); });
-      renderDash();
+      renderDash(true);
     });
     btn.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
@@ -1020,7 +1141,7 @@ html[data-mode="compact"] .proof-table th { padding: 12px 12px 12px 0; }
     });
   });
 
-  renderDash();
+  setView('split', false);
 
   var appendix = document.getElementById('appendix-details');
   window.addEventListener('beforeprint', function () { if (appendix) { appendix.open = true; } });
