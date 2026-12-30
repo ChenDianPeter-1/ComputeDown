@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="editorial">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FAF7F2" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第七号展品：一个零依赖的数据筛选小帮手，内部快递单只写了楼号没写门牌号，导致严格邮局整箱退件。我们在出厂打包时把 208 处门牌号自动补齐。" />
+<title>没写门牌号的快递单 | ComputeDown R07 小白指南</title>
+<style>
+/* 默认：F2 杂志衬线配黑体 + 科学刊物长文风（视觉 A） */
+:root {
+  color-scheme: light;
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --surface-tint: #F2EDE4;
+  --ink: #171513;
+  --muted: #5C554C;
+  --accent: #9E2A2B;
+  --accent-soft: #F6E8E8;
+  --secondary: #2B5962;
+  --secondary-soft: #E8F0F2;
+  --border: #DCD4C8;
+  --rule-strong: #171513;
+  --on-accent: #FFFFFF;
+
+  --radius: 2px;
+  --radius-btn: 2px;
+  --frame-width: 1px;
+  --frame-color: #DCD4C8;
+  --shadow: none;
+  --shadow-hover: none;
+  --paper-texture: none;
+  --header-rule-bottom: 1px solid var(--border);
+
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+
+  --display-weight: 600;
+  --display-tracking: 0.015em;
+  --measure: 39em;
+  --stage-max: 1080px;
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(56px, 8vw, 96px);
+  --ease: 180ms ease;
+}
+
+/* 切换档 2：美术馆白底（视觉 B） */
+html[data-mode="gallery"] {
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --surface-tint: #F7F7F5;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --secondary: #111111;
+  --secondary-soft: #EFEFEC;
+  --border: #D9D9D4;
+  --rule-strong: #0D0D0D;
+  --on-accent: #FFFFFF;
+  --radius: 0px;
+  --radius-btn: 0px;
+  --frame-color: #0D0D0D;
+  --header-rule-bottom: 1px solid var(--ink);
+  --section-y: clamp(68px, 9vw, 112px);
+}
+
+/* 切换档 3：田野手账（视觉 F） */
+html[data-mode="journal"] {
+  --bg: #EFEADF;
+  --surface: #F8F5EE;
+  --surface-tint: #E6DFD1;
+  --ink: #1C1B18;
+  --muted: #524E45;
+  --accent: #1B4965;
+  --accent-soft: #E3EBF0;
+  --secondary: #8C3B2B;
+  --secondary-soft: #F3E5E1;
+  --border: #C4BBA8;
+  --rule-strong: #1C1B18;
+  --on-accent: #FFFFFF;
+  --radius: 0px;
+  --radius-btn: 0px;
+  --frame-color: #1C1B18;
+  --header-rule-bottom: 3px double var(--ink);
+  --display-tracking: 0.025em;
+}
+
+/* 切换档 4：温暖绘本（视觉 D） */
+html[data-mode="storybook"] {
+  --bg: #FFF9F0;
+  --surface: #FFFFFF;
+  --surface-tint: #F7EDE0;
+  --ink: #2B241D;
+  --muted: #68594B;
+  --accent: #B53D24;
+  --accent-soft: #FDEEE8;
+  --secondary: #2F6F65;
+  --secondary-soft: #E7F2F0;
+  --border: #E5D7C4;
+  --rule-strong: #2B241D;
+  --on-accent: #FFFFFF;
+  --radius: 10px;
+  --radius-btn: 8px;
+  --frame-width: 1.5px;
+  --frame-color: #2B241D;
+  --shadow: 3px 3px 0 #E5D7C4;
+  --paper-texture: radial-gradient(rgba(104, 89, 75, 0.07) 1px, transparent 1px);
+  --header-rule-bottom: 1.5px solid var(--ink);
+}
+
+/* 切换档 5：三步速览（视觉 A 皮相 + 逻辑 B 三步极简结论骨架） */
+html[data-mode="brief"] {
+  --section-y: clamp(44px, 5vw, 68px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: var(--paper-texture);
+  background-size: 20px 20px;
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.8;
+  caret-color: var(--accent);
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 1em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.24;
+  margin: 0;
+  text-wrap: balance;
+  scroll-margin-top: 76px;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.wrap { max-width: var(--stage-max); margin: 0 auto; padding: 0 var(--pad-x); }
+.narrow { max-width: 680px; }
+
+/* ---------- 顶部粘性工具条（含 5 档可点击对比切换） ---------- */
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  background: var(--bg);
+  border-bottom: var(--header-rule-bottom);
+}
+.topbar-inner {
+  max-width: var(--stage-max); margin: 0 auto; padding: 10px var(--pad-x);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap;
+}
+.topbar-left { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+  letter-spacing: 0.02em; display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--ink); text-decoration: none; font-size: 0.875rem; white-space: nowrap;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.nav-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+.mode-bar {
+  display: flex; align-items: center; gap: 6px; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; padding-bottom: 2px;
+}
+.mode-bar::-webkit-scrollbar { display: none; }
+.mode-label { font-size: 0.78rem; color: var(--muted); white-space: nowrap; margin-right: 2px; }
+.mode-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-btn);
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.mode-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.mode-btn[aria-pressed="true"] {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+  font-weight: 600;
+}
+
+/* ---------- 刊头与首屏 ---------- */
+.hero {
+  padding: clamp(44px, 7vw, 84px) 0 clamp(36px, 5vw, 56px);
+  border-bottom: 1px solid var(--border);
+}
+.journal-masthead {
+  display: none;
+  border-top: 2px solid var(--ink); border-bottom: 3px double var(--ink);
+  padding: 8px 0; margin-bottom: 28px;
+  font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted);
+  justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+html[data-mode="journal"] .journal-masthead { display: flex; }
+
+.hero-grid {
+  display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(240px, 0.75fr);
+  gap: clamp(28px, 5vw, 64px); align-items: start;
+}
+.kicker {
+  font-size: 0.875rem; color: var(--accent); margin: 0 0 14px;
+  display: flex; align-items: center; gap: 10px; font-weight: 600;
+}
+.kicker .num {
+  border-bottom: 1.5px solid var(--accent); padding-bottom: 1px;
+  font-size: 0.82rem;
+}
+h1 {
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+  margin-bottom: 20px;
+}
+.lede {
+  font-size: clamp(1.04rem, 1.35vw, 1.16rem);
+  line-height: 1.8; color: var(--ink); margin-bottom: 26px;
+}
+.hero-pair {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px; padding-top: 20px; border-top: 1px solid var(--rule-strong);
+}
+.hero-pair-k {
+  display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px;
+}
+.pair-before .hero-pair-k { color: var(--muted); }
+.pair-after .hero-pair-k { color: var(--accent); }
+.hero-pair p { font-size: 0.96rem; line-height: 1.7; margin: 0; }
+
+.hero-aside {
+  border-top: 2px solid var(--rule-strong); padding-top: 16px;
+}
+.meta-list { margin: 0; }
+.meta-list div {
+  padding: 11px 0; border-bottom: 1px solid var(--border);
+}
+.meta-list dt { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.meta-list dd { margin: 0; font-size: 0.94rem; line-height: 1.55; }
+
+/* ---------- 三步速览专属摘要轨（仅 brief 档突出显示） ---------- */
+.brief-rail {
+  display: none;
+  padding: 36px 0 12px;
+}
+html[data-mode="brief"] .brief-rail { display: block; }
+html[data-mode="brief"] #qa { display: none; }
+html[data-mode="brief"] .story-note { display: none; }
+.brief-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0; border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--border);
+}
+.brief-step {
+  padding: 24px 22px 24px 0;
+}
+.brief-step + .brief-step {
+  border-left: 1px solid var(--border); padding-left: 22px;
+}
+.brief-step-no {
+  font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent);
+  display: block; margin-bottom: 8px;
+}
+.brief-step h2 { font-size: 1.35rem; margin-bottom: 10px; }
+.brief-step p { font-size: 0.96rem; line-height: 1.72; margin: 0; color: var(--ink); }
+
+/* ---------- 通用章节节奏 ---------- */
+.section {
+  padding: var(--section-y) 0;
+  border-bottom: 1px solid var(--border);
+}
+.sec-head {
+  display: flex; align-items: baseline; gap: 16px; margin-bottom: 28px;
+}
+.sec-no {
+  font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent);
+  flex: 0 0 auto;
+}
+.sec-head h2 { font-size: clamp(1.5rem, 2.7vw, 2.1rem); }
+.sec-intro { color: var(--muted); font-size: 0.98rem; margin: -12px 0 28px; max-width: 44em; }
+
+/* ---------- 01 三问三答 + 纯 CSS Tufte 旁注 ---------- */
+.qa-layout { position: relative; max-width: 680px; }
+.qa-item {
+  display: grid; grid-template-columns: minmax(150px, 190px) minmax(0, 1fr);
+  gap: 20px; padding: 22px 0; border-top: 1px solid var(--border);
+}
+.qa-item:first-child { border-top: 1px solid var(--rule-strong); }
+.qa-item h3 { font-size: 1.12rem; line-height: 1.45; }
+.qa-answer p:last-child { margin-bottom: 0; }
+
+/* 纯 CSS Tufte 旁注 */
+.sidenote-wrap { counter-reset: sn; }
+.margin-toggle { display: none; }
+.sidenote-number {
+  counter-increment: sn; cursor: pointer;
+  color: var(--accent); font-family: var(--font-mono);
+}
+.sidenote-number::after {
+  content: counter(sn); font-size: 0.72em;
+  position: relative; top: -0.45em; padding: 0 2px; font-weight: 600;
+}
+.sidenote {
+  float: right; clear: right;
+  margin-right: -320px; width: 260px;
+  font-size: 0.86rem; line-height: 1.6; color: var(--muted);
+  border-left: 2px solid var(--border); padding-left: 14px;
+  margin-top: 4px;
+}
+.sidenote::before {
+  content: counter(sn) "  "; color: var(--accent);
+  font-family: var(--font-mono); font-size: 0.8em; font-weight: 600;
+}
+@media (max-width: 1080px) {
+  .sidenote {
+    float: none; display: none; width: auto;
+    margin: 10px 0 4px; padding: 8px 12px;
+    background: var(--surface-tint); border-left: 2px solid var(--accent);
+  }
+  .margin-toggle:checked + .sidenote { display: block; }
+  .sidenote-number { text-decoration: underline dotted; }
+}
+
+/* ---------- 控件按钮 ---------- */
+.toggle-row {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-bottom: 22px;
+}
+.toggle-btn {
+  font-family: var(--font-body); font-size: 0.92rem; line-height: 1.4;
+  color: var(--ink); background: var(--surface);
+  border: var(--frame-width) solid var(--frame-color);
+  border-radius: var(--radius-btn);
+  padding: 9px 16px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.toggle-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.toggle-btn[aria-pressed="true"] {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+  font-weight: 600;
+}
+.live-status {
+  font-size: 0.84rem; color: var(--muted); margin-left: auto;
+}
+
+/* ---------- 02 四格分镜剧场 ---------- */
+.panels-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(16px, 2.4vw, 28px);
+}
+.panel-fig {
+  margin: 0; background: var(--surface);
+  border: var(--frame-width) solid var(--frame-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px 20px;
+}
+.panel-head {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+}
+.panel-step { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+.panel-tag { font-size: 0.78rem; color: var(--muted); }
+.panel-svg { display: block; width: 100%; height: auto; margin-bottom: 12px; }
+.panel-svg .ln { stroke: var(--ink); stroke-width: 1.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-soft { stroke: var(--muted); stroke-width: 1.2; fill: none; stroke-dasharray: 4 3; }
+.panel-svg .ln-acc { stroke: var(--accent); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-ok { stroke: var(--secondary); stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .fill-bg { fill: var(--bg); }
+.panel-svg .fill-tint { fill: var(--surface-tint); }
+.panel-svg .fill-acc { fill: var(--accent-soft); }
+.panel-svg .fill-ok { fill: var(--secondary-soft); }
+.panel-svg .tx { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink); }
+.panel-svg .tx-m { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.panel-svg .tx-a { font-family: var(--font-mono); font-size: 10.5px; fill: var(--accent); font-weight: 600; }
+.panel-svg .tx-ok { font-family: var(--font-mono); font-size: 10.5px; fill: var(--secondary); font-weight: 600; }
+
+.panel-fig figcaption { font-size: 0.94rem; line-height: 1.68; }
+#story-lab[data-state="before"] .v-after,
+#story-lab[data-state="after"] .v-before { display: none; }
+.story-note {
+  margin: 22px 0 0; font-size: 0.96rem; color: var(--muted);
+  border-left: 2px solid var(--accent); padding-left: 14px; max-width: 48em;
+}
+
+/* ---------- 03 快递分拣台（4 条常用入口实时演练） ---------- */
+.desk-stage {
+  background: var(--surface);
+  border: var(--frame-width) solid var(--frame-color);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: clamp(20px, 3vw, 32px);
+  display: grid; grid-template-columns: minmax(210px, 270px) minmax(0, 1fr);
+  gap: clamp(20px, 3.5vw, 40px);
+}
+.route-list {
+  display: flex; flex-direction: column;
+  border-top: 1px solid var(--rule-strong);
+}
+.route-btn {
+  text-align: left; background: transparent; border: 0;
+  border-bottom: 1px solid var(--border);
+  padding: 14px 10px 14px 28px; cursor: pointer;
+  color: var(--ink); font-family: var(--font-body); font-size: 0.95rem;
+  position: relative;
+  transition: background-color var(--ease), color var(--ease);
+  touch-action: manipulation;
+}
+.route-btn::before {
+  content: ""; position: absolute; left: 8px; top: 50%;
+  width: 10px; height: 10px; margin-top: -5px;
+  border: 1.5px solid var(--muted); background: transparent;
+}
+.route-btn:hover { background: var(--surface-tint); }
+.route-btn[aria-selected="true"] {
+  color: var(--accent); font-weight: 600; background: var(--accent-soft);
+}
+.route-btn[aria-selected="true"]::before {
+  background: var(--accent); border-color: var(--accent);
+}
+.route-sub { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+.desk-readout { min-width: 0; }
+.desk-readout-top {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule-strong); margin-bottom: 16px;
+}
+.desk-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; }
+.desk-badge {
+  font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600;
+  padding: 3px 9px;
+}
+.desk-badge.is-fail { background: var(--accent-soft); color: var(--accent); }
+.desk-badge.is-pass { background: var(--secondary-soft); color: var(--secondary); }
+
+.route-svg { display: block; width: 100%; height: auto; margin-bottom: 16px; }
+.desk-compare {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px;
+  padding-top: 14px; border-top: 1px solid var(--border);
+}
+.desk-label { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.desk-addr { font-family: var(--font-mono); font-size: 0.9rem; color: var(--ink); word-break: break-word; }
+.desk-verdict { margin: 14px 0 0; font-size: 0.96rem; line-height: 1.72; }
+
+/* ---------- 04 人话体检单 ---------- */
+.proof-table {
+  width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong);
+}
+.proof-table td, .proof-table th {
+  text-align: left; vertical-align: baseline;
+  padding: 20px 14px 20px 0; border-bottom: 1px solid var(--border);
+}
+.proof-table td.big-num {
+  width: 24%; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem); font-weight: 600; color: var(--accent);
+}
+.proof-table th[scope="row"] {
+  width: 28%; font-family: var(--font-display); font-size: 1.06rem; font-weight: 600;
+}
+.proof-table td.why { font-size: 0.94rem; color: var(--muted); line-height: 1.72; padding-right: 0; }
+.honest-note {
+  margin-top: 22px; font-size: 0.92rem; color: var(--muted);
+  border-left: 2px solid var(--secondary); padding-left: 14px; max-width: 50em;
+}
+
+/* ---------- 05 下一步与档案印记 ---------- */
+.next-grid {
+  display: grid; grid-template-columns: minmax(0, 1.4fr) 230px;
+  gap: clamp(24px, 4vw, 56px); align-items: center;
+}
+.stamp-box svg { display: block; width: 100%; max-width: 220px; height: auto; }
+.stamp-box .st-ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.stamp-box .st-acc { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.stamp-box .st-tx { font-family: var(--font-display); fill: var(--ink); }
+.stamp-box .st-tx-a { font-family: var(--font-display); fill: var(--accent); }
+
+/* ---------- 给工程师看的附录（唯一默认折叠块） ---------- */
+.appendix {
+  border-top: 2px solid var(--rule-strong);
+  border-bottom: 1px solid var(--border);
+}
+.appendix > summary {
+  cursor: pointer; list-style: none;
+  padding: 20px 0; font-family: var(--font-display);
+  font-size: 1.2rem; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after {
+  content: "展开"; font-family: var(--font-body); font-size: 0.84rem;
+  font-weight: 400; color: var(--accent);
+}
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 4px 0 28px; font-size: 0.92rem; line-height: 1.72; }
+.appendix-body h3 { font-size: 1.02rem; margin: 22px 0 8px; }
+.appendix-body ul { margin: 0 0 12px; padding-left: 20px; max-width: 62em; }
+.appendix-body code {
+  font-family: var(--font-mono); font-size: 0.86em;
+  background: var(--surface-tint); padding: 1px 5px;
+}
+.appendix-body pre {
+  background: var(--surface); border: 1px solid var(--border);
+  padding: 14px 16px; overflow-x: auto; font-family: var(--font-mono);
+  font-size: 0.84rem; line-height: 1.6;
+}
+.appendix-body pre code { background: transparent; padding: 0; font-size: inherit; }
+.atable { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.88rem; }
+.atable th, .atable td {
+  text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--border);
+  vertical-align: top; font-variant-numeric: tabular-nums;
+}
+.table-scroll { overflow-x: auto; }
+
+.foot {
+  padding: 28px 0 44px; font-size: 0.84rem; color: var(--muted);
+}
+
+/* ---------- 响应式（390px 保留可用导航与切换条） ---------- */
+@media (max-width: 820px) {
+  .hero-grid, .panels-grid, .desk-stage, .next-grid, .brief-grid {
+    grid-template-columns: 1fr;
+  }
+  .brief-step + .brief-step { border-left: 0; border-top: 1px solid var(--border); padding-left: 0; }
+  .qa-item { grid-template-columns: 1fr; gap: 6px; }
+  .hero-pair, .desk-compare { grid-template-columns: 1fr; }
+  .live-status { margin-left: 0; width: 100%; }
+  .proof-table, .proof-table tbody, .proof-table tr { display: block; }
+  .proof-table tr { padding: 18px 0; border-bottom: 1px solid var(--border); }
+  .proof-table td, .proof-table th { display: block; width: auto !important; padding: 0 0 6px; border: 0; }
+}
+@media (max-width: 520px) {
+  .topbar-inner { gap: 8px; padding: 8px 16px; }
+  .mode-label { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .nav-links a, .mode-btn, .toggle-btn, .route-btn { transition: none; }
+}
+@media print {
+  .topbar, .toggle-row { display: none !important; }
+  .panel-fig, .desk-stage, .proof-table tr, .appendix-body pre { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
+  @page { size: auto; @bottom-right { content: counter(page) " / " counter(pages); } }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="#top">ComputeDown<span class="brand-no">R07</span></a>
+      <nav class="nav-links" aria-label="章节导航">
+        <a href="#qa">问答</a>
+        <a href="#story-lab">分镜</a>
+        <a href="#desk">分拣台</a>
+        <a href="#proof">体检单</a>
+        <a href="#appendix">附录</a>
+      </nav>
+    </div>
+    <div class="mode-bar" role="group" aria-label="风格与阅读方式切换">
+      <span class="mode-label">点击试穿：</span>
+      <button type="button" class="mode-btn" data-mode-choice="editorial" aria-pressed="true">刊物长文</button>
+      <button type="button" class="mode-btn" data-mode-choice="gallery" aria-pressed="false">美术馆白底</button>
+      <button type="button" class="mode-btn" data-mode-choice="journal" aria-pressed="false">田野手账</button>
+      <button type="button" class="mode-btn" data-mode-choice="storybook" aria-pressed="false">温暖绘本</button>
+      <button type="button" class="mode-btn" data-mode-choice="brief" aria-pressed="false">三步速览</button>
+      <span id="mode-status" class="vh" aria-live="polite">当前视图：刊物长文</span>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 首屏 -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="journal-masthead" aria-hidden="true">
+        <span>算力下乡 · 田野调查手账</span>
+        <span>第 07 号档案 · 2026-12-30</span>
+        <span>字体：杂志衬线配黑体</span>
+      </div>
+      <div class="hero-grid">
+        <div>
+          <p class="kicker"><span class="num">07</span>第七号展品：一次门牌号漏写事故</p>
+          <h1>包裹打包挺整齐，<br />却因为没写门牌号被退件了</h1>
+          <p class="lede">一个小巧的数据筛选帮手，自己家里有个熟门熟路的前台，只喊“送去财务部”也能送到。可一交给规矩更严的大邮局，缺少具体门牌号的快递单当场全部退回。我们在打包发货前加了一道自动核对，替每一张单子补齐了门牌号。</p>
+          <div class="hero-pair">
+            <div class="pair-before">
+              <span class="hero-pair-k">修复前</span>
+              <p>一上岗就报“找不到门牌”，连最基本的筛选功能都打不开。</p>
+            </div>
+            <div class="pair-after">
+              <span class="hero-pair-k">修复后</span>
+              <p>208 处漏写的门牌号出厂前自动补齐，13 条常用入口全部顺利送达。</p>
+            </div>
+          </div>
+        </div>
+        <aside class="hero-aside" aria-label="展品信息">
+          <dl class="meta-list">
+            <div><dt>帮手主人</dt><dd>一位个人开发者，小工具拿到 12 颗星</dd></div>
+            <div><dt>毛病</dt><dd>内部快递单只写楼栋名，缺具体门牌</dd></div>
+            <div><dt>药方</dt><dd>出厂打包时自动核对并补齐门牌号</dd></div>
+            <div><dt>进展</dt><dd><a href="https://github.com/mcabreradev/filter/pull/102" target="_blank" rel="noopener noreferrer">已递交修补建议，等待作者审核</a></dd></div>
+          </dl>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 三步速览专属轨（仅「三步速览」切换档显示） -->
+  <section class="brief-rail" aria-label="三步速览摘要">
+    <div class="wrap">
+      <div class="brief-grid">
+        <div class="brief-step">
+          <span class="brief-step-no">01 / 坏在哪</span>
+          <h2>只写楼栋，不写门牌</h2>
+          <p>打包出来的零件之间只写了文件夹名或简称，大邮局按严格规矩一律退件，刚装好就打不开。</p>
+        </div>
+        <div class="brief-step">
+          <span class="brief-step-no">02 / 怎么修</span>
+          <h2>发货前自动补全</h2>
+          <p>不动原作者上百份手稿，只在打包流水线末尾加一位核对员，逐张补齐门牌与房间号，写错当场拦下。</p>
+        </div>
+        <div class="brief-step">
+          <span class="brief-step-no">03 / 证据</span>
+          <h2>395 张单子零缺漏</h2>
+          <p>970 项老考题全过、13 条常用入口双通道实测送达、15 项打包体积红线全部过关。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 三问三答 -->
+  <section id="qa" class="section" aria-labelledby="qa-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <span class="sec-no">01</span>
+        <h2 id="qa-title">朋友会问的三个问题</h2>
+      </header>
+
+      <div class="qa-layout sidenote-wrap">
+        <div class="qa-item">
+          <h3>这是个啥工具？</h3>
+          <div class="qa-answer">
+            <p>它像一位<strong>零负担的资料筛选帮手</strong>：你丢给它一摞名单，只要说一句“帮我挑出满 18 岁的人”，它立刻就能把符合条件的挑出来，不依赖别的重型软件。</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <h3>到底闹了啥笑话？</h3>
+          <div class="qa-answer">
+            <p>
+              它的零件互相寄包裹时，快递单经常只写“去规则楼”或“找比较处”，省掉了具体门牌号和房间后缀。<label for="sn-1" class="margin-toggle sidenote-number" title="点击展开小注"></label><input type="checkbox" id="sn-1" class="margin-toggle" /><span class="sidenote">术语小注：大邮局就是现代运行环境里的严格模块规矩，它要求相对路径必须写清楚结尾是“哪个房间文件”或“这一层的接待台”。</span>
+            </p>
+            <p>作者自己干活用的熟人前台会热心帮他猜门牌，所以一直没出事；可一旦普通用户拿到大邮局里拆封，包裹当场就被整箱退回。</p>
+          </div>
+        </div>
+
+        <div class="qa-item">
+          <h3>为什么不动手稿，只在打包时补？</h3>
+          <div class="qa-answer">
+            <p>如果要把原作者近百份手稿逐个改写，既容易和正在进行的其他改动撞车，也可能影响别的搭配用法。直接在<strong>出厂打包台</strong>末尾加一位自动核对员，改动小、不打扰原稿，还能一并把说明书里的地址也补齐。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜剧场 -->
+  <section id="story-lab" class="section" data-state="before" aria-labelledby="story-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <span class="sec-no">02</span>
+        <h2 id="story-title">四格看懂这次退件事故</h2>
+      </header>
+      <p class="sec-intro">点下面两个按钮，先看修复前大邮局为什么退件，再看加上自动核对员之后发生了什么。</p>
+
+      <div class="toggle-row" role="group" aria-label="切换修复前后剧情">
+        <button id="btn-before" type="button" class="toggle-btn" aria-pressed="true" aria-controls="story-panels">翻看修复前（缺门牌退件）</button>
+        <button id="btn-after" type="button" class="toggle-btn" aria-pressed="false" aria-controls="story-panels">翻看修复后（门牌补齐送达）</button>
+        <span id="story-status" class="live-status" aria-live="polite">正在翻看：修复前（缺门牌退件）</span>
+      </div>
+
+      <div id="story-panels" class="panels-grid">
+        <!-- 第 1 格 -->
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">FIG. 01</span><span class="panel-tag">准备寄出</span></div>
+          <svg class="panel-svg" viewBox="0 0 360 150" role="img" aria-label="第一格：筛选帮手把零件装进包裹，贴上内部快递单">
+            <rect x="1" y="1" width="358" height="148" class="fill-bg" />
+            <rect x="34" y="42" width="110" height="72" class="fill-tint ln" />
+            <line x1="34" y1="62" x2="144" y2="62" class="ln" />
+            <text x="89" y="88" text-anchor="middle" class="tx">筛选帮手</text>
+            <text x="89" y="103" text-anchor="middle" class="tx-m">内部包裹</text>
+            <line x1="148" y1="78" x2="200" y2="78" class="ln" />
+            <polygon points="196,73 206,78 196,83" fill="currentColor" />
+            <rect x="210" y="34" width="122" height="88" class="fill-acc ln-acc" />
+            <text x="271" y="57" text-anchor="middle" class="tx-a">快递单</text>
+            <line x1="224" y1="67" x2="318" y2="67" class="ln-soft" />
+            <text x="271" y="86" text-anchor="middle" class="tx">收件：规则楼</text>
+            <text x="271" y="105" text-anchor="middle" class="tx-m">（漏写门牌号）</text>
+          </svg>
+          <figcaption>帮手内部寄包裹时图省事，收件栏只写“规则楼”或“比较处”，没写具体房号。</figcaption>
+        </figure>
+
+        <!-- 第 2 格 -->
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">FIG. 02</span><span class="panel-tag">作者自己测试</span></div>
+          <svg class="panel-svg" viewBox="0 0 360 150" role="img" aria-label="第二格：熟人前台帮他猜出门牌，掩盖了问题">
+            <rect x="1" y="1" width="358" height="148" class="fill-bg" />
+            <circle cx="96" cy="58" r="22" class="fill-tint ln" />
+            <line x1="66" y1="112" x2="126" y2="112" class="ln" />
+            <path d="M74 112 Q96 82 118 112" class="fill-tint ln" />
+            <text x="96" y="130" text-anchor="middle" class="tx-m">熟人前台</text>
+            <rect x="164" y="36" width="160" height="72" class="fill-ok ln-ok" />
+            <text x="244" y="64" text-anchor="middle" class="tx">“规则楼？我熟！</text>
+            <text x="244" y="84" text-anchor="middle" class="tx-ok">帮他送到前台室”</text>
+            <line x1="122" y1="72" x2="160" y2="72" class="ln-ok" />
+          </svg>
+          <figcaption>开发时用的熟人前台见多识广，会自动猜出门牌，所以平时运行完全看不出问题。</figcaption>
+        </figure>
+
+        <!-- 第 3 格 -->
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">FIG. 03</span><span class="panel-tag"><span class="v-before">严格大邮局</span><span class="v-after">出厂自动核对</span></span></div>
+          <svg class="panel-svg" viewBox="0 0 360 150" role="img" aria-label="第三格：对比修复前被大邮局退件，修复后核对员自动补齐门牌">
+            <rect x="1" y="1" width="358" height="148" class="fill-bg" />
+            <g class="v-before">
+              <rect x="30" y="32" width="110" height="86" class="fill-tint ln" />
+              <text x="85" y="69" text-anchor="middle" class="tx">大邮局</text>
+              <text x="85" y="88" text-anchor="middle" class="tx-m">只认完整地址</text>
+              <line x1="146" y1="75" x2="196" y2="75" class="ln-acc" />
+              <rect x="202" y="42" width="128" height="66" class="fill-acc ln-acc" />
+              <text x="266" y="70" text-anchor="middle" class="tx-a">整箱退件</text>
+              <text x="266" y="90" text-anchor="middle" class="tx-m">缺门牌，拒收</text>
+            </g>
+            <g class="v-after">
+              <rect x="28" y="34" width="116" height="82" class="fill-ok ln-ok" />
+              <text x="86" y="68" text-anchor="middle" class="tx">自动核对员</text>
+              <text x="86" y="88" text-anchor="middle" class="tx-ok">逐张查清真实房号</text>
+              <line x1="150" y1="75" x2="194" y2="75" class="ln-ok" />
+              <polygon points="190,70 200,75 190,80" fill="currentColor" />
+              <rect x="204" y="38" width="128" height="74" class="fill-ok ln-ok" />
+              <text x="268" y="69" text-anchor="middle" class="tx">规则楼 / 接待台</text>
+              <text x="268" y="89" text-anchor="middle" class="tx-ok">208 处已补齐</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">普通用户把包裹交到大邮局，邮局不肯瞎猜门牌，第一站就直接整箱退回。</span>
+            <span class="v-after">我们在出厂打包台装上自动核对员，查清真实位置后把 208 处漏写门牌全部补齐。</span>
+          </figcaption>
+        </figure>
+
+        <!-- 第 4 格 -->
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">FIG. 04</span><span class="panel-tag"><span class="v-before">用户这边</span><span class="v-after">用户这边</span></span></div>
+          <svg class="panel-svg" viewBox="0 0 360 150" role="img" aria-label="第四格：对比修复前用户报错无法打开，修复后顺利筛选出名单">
+            <rect x="1" y="1" width="358" height="148" class="fill-bg" />
+            <g class="v-before">
+              <rect x="52" y="34" width="256" height="82" class="fill-acc ln-acc" />
+              <text x="180" y="68" text-anchor="middle" class="tx-a">连箱盖都打不开</text>
+              <text x="180" y="92" text-anchor="middle" class="tx-m">一句筛选都没跑，当场卡在收件口</text>
+            </g>
+            <g class="v-after">
+              <rect x="34" y="34" width="292" height="82" class="fill-ok ln-ok" />
+              <text x="180" y="67" text-anchor="middle" class="tx-ok">13 条常用入口全部顺利送达</text>
+              <text x="180" y="91" text-anchor="middle" class="tx">挑出满 18 岁名单，新老窗口都能直接用</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">无论用户敲新窗口还是老窗口，还没开始干活就已经被退回。</span>
+            <span class="v-after">打包体积只多了约 1.2 千字节，却让严格大邮局一次签收全部包裹。</span>
+          </figcaption>
+        </figure>
+      </div>
+
+      <p class="story-note">顺便还修了一个小乌龙：原本打包台算“省了多少空间”时，没料到补齐门牌会让包裹略胖一点，结果算出了“省下未知数值”；现在会老老实实显示“多出 1.23 千字节”。</p>
+    </div>
+  </section>
+
+  <!-- 03 快递分拣台（4 条常用入口实时对照） -->
+  <section id="desk" class="section" aria-labelledby="desk-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <span class="sec-no">03</span>
+        <h2 id="desk-title">快递分拣台：挑一条入口亲手试</h2>
+      </header>
+      <p class="sec-intro">选一条常用入口，看修复前和修复后的地址变化，以及严格大邮局的处理结果。</p>
+
+      <div class="desk-stage">
+        <div class="route-list" role="tablist" aria-label="选择要检查的入口">
+          <button type="button" class="route-btn" role="tab" aria-selected="true" data-route="main">
+            主入口
+            <span class="route-sub">日常筛选总大门</span>
+          </button>
+          <button type="button" class="route-btn" role="tab" aria-selected="false" data-route="compare">
+            比大小规则
+            <span class="route-sub">挑出大于、小于某数值</span>
+          </button>
+          <button type="button" class="route-btn" role="tab" aria-selected="false" data-route="lazy">
+            省内存慢通道
+            <span class="route-sub">一份份流式筛选大名单</span>
+          </button>
+          <button type="button" class="route-btn" role="tab" aria-selected="false" data-route="types">
+            配套说明书
+            <span class="route-sub">给编辑软件看的字段清单</span>
+          </button>
+        </div>
+
+        <div class="desk-readout" role="tabpanel" aria-live="polite">
+          <div class="desk-readout-top">
+            <span id="desk-name" class="desk-title">主入口</span>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <button id="desk-toggle-state" type="button" class="mode-btn" aria-pressed="false">切到修复后</button>
+              <span id="desk-badge" class="desk-badge is-fail">修复前：退件</span>
+            </div>
+          </div>
+          <svg id="route-svg" class="route-svg" viewBox="0 0 560 92" role="img" aria-label="包裹从出发口到目标房间的路线示意">
+            <rect x="1" y="1" width="558" height="90" fill="none" stroke="var(--border)" stroke-width="1" />
+            <rect x="18" y="24" width="128" height="44" fill="var(--surface-tint)" stroke="var(--ink)" stroke-width="1.4" />
+            <text x="82" y="51" text-anchor="middle" font-size="13" fill="var(--ink)" font-family="var(--font-body)">用户拆封口</text>
+            <line id="route-line-1" x1="146" y1="46" x2="218" y2="46" stroke="var(--ink)" stroke-width="1.8" />
+            <rect id="route-mid" x="218" y="20" width="132" height="52" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6" />
+            <text id="route-mid-tx" x="284" y="42" text-anchor="middle" font-size="12" fill="var(--accent)" font-weight="600" font-family="var(--font-body)">大邮局安检</text>
+            <text id="route-mid-sub" x="284" y="60" text-anchor="middle" font-size="11" fill="var(--muted)" font-family="var(--font-body)">缺门牌，已拦截</text>
+            <line id="route-line-2" x1="350" y1="46" x2="416" y2="46" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 4" />
+            <rect id="route-end" x="416" y="24" width="126" height="44" fill="var(--bg)" stroke="var(--muted)" stroke-width="1.4" />
+            <text id="route-end-tx" x="479" y="51" text-anchor="middle" font-size="13" fill="var(--muted)" font-family="var(--font-body)">未送达</text>
+          </svg>
+          <div class="desk-compare">
+            <div>
+              <span class="desk-label">修复前写的收件条</span>
+              <span id="desk-before" class="desk-addr">只写：规则楼</span>
+            </div>
+            <div>
+              <span class="desk-label">修复后补齐的门牌</span>
+              <span id="desk-after" class="desk-addr">写清：规则楼 / 接待台</span>
+            </div>
+          </div>
+          <p id="desk-verdict" class="desk-verdict">修复前在第一道安检就被退回；补齐门牌后，新老两种拆封窗口都能直接收到并跑通示例。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 人话体检单 -->
+  <section id="proof" class="section" aria-labelledby="proof-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <span class="sec-no">04</span>
+        <h2 id="proof-title">翻译成人话的体检单</h2>
+      </header>
+      <table class="proof-table">
+        <tbody>
+          <tr>
+            <td class="big-num">208 / 395</td>
+            <th scope="row">漏写门牌全部补齐</th>
+            <td class="why">全套打包产物里共有 395 条内部收件条，原本缺门牌的 208 条已全部自动补全，复查剩余 0 条。</td>
+          </tr>
+          <tr>
+            <td class="big-num">13 / 13</td>
+            <th scope="row">常用入口双通道实测</th>
+            <td class="why">逐个用新、老两种拆封方式在真实运行环境里打开，全部一次签收；“挑出满 18 岁名单”的结果完全正确。</td>
+          </tr>
+          <tr>
+            <td class="big-num">970 / 970</td>
+            <th scope="row">原有老考题全过</th>
+            <td class="why">还没打包时就先把全库老考题加上 5 道新考题跑了一遍，全部通过，没有弄坏原本的功能。</td>
+          </tr>
+          <tr>
+            <td class="big-num">15 / 15</td>
+            <th scope="row">包裹重量全在红线内</th>
+            <td class="why">补齐门牌只多出约 1.2 千字节，15 项打包体积上限全部稳稳过关，没有变得臃肿。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="honest-note">诚实交代两点小边界：① 仓库原来的“清理旧箱子”步骤只在苹果与 Linux 电脑上自带命令，这次在 Windows 上改用通用命令完成验证，没顺手改动无关脚本；② 仓库原有两处格式小瑕疵（不在这次修改的文件里）保持原样，未越界修改。五个前端框架搭配子路径已完成静态门牌检查与体积检查，未单独起前端框架运行验证。</p>
+    </div>
+  </section>
+
+  <!-- 05 下一步 -->
+  <section class="section" aria-labelledby="next-title">
+    <div class="wrap">
+      <header class="sec-head">
+        <span class="sec-no">05</span>
+        <h2 id="next-title">下一步轮到谁？</h2>
+      </header>
+      <div class="next-grid">
+        <div>
+          <p>自动核对员已经写好，也在本地反复验证通过，并已正式递交给仓库主人（<a href="https://github.com/mcabreradev/filter/pull/102" target="_blank" rel="noopener noreferrer">查看公开递交记录</a>），接下来等他审核后决定是否采纳。</p>
+          <p>另外顺手记一笔：这次我们在挑对象时多加了一道检查，先确认仓库大门对外部贡献者敞开，再动手修问题，省得像上一轮一样修完才发现对方只收内部熟人递交。</p>
+        </div>
+        <div class="stamp-box">
+          <svg viewBox="0 0 220 120" role="img" aria-label="状态印记：已递交审核，等待作者查收">
+            <rect x="1" y="1" width="218" height="118" class="st-ln" />
+            <rect x="7" y="7" width="206" height="106" class="st-acc" />
+            <text x="110" y="50" text-anchor="middle" class="st-tx-a" style="font-size:17px;font-weight:600">已递交审核</text>
+            <line x1="40" y1="64" x2="180" y2="64" class="st-acc" />
+            <text x="110" y="90" text-anchor="middle" class="st-tx" style="font-size:14px">等待作者查收</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 唯一默认折叠附录 -->
+  <section id="appendix" class="wrap" style="padding-top:32px;padding-bottom:12px;">
+    <details id="appendix-details" class="appendix">
+      <summary>给工程师看的附录</summary>
+      <div class="appendix-body">
+        <h3>1. 仓库、Issue 与 PR</h3>
+        <ul>
+          <li>上游仓库：<a href="https://github.com/mcabreradev/filter" translate="no"><code>mcabreradev/filter</code></a>（12★，MIT，个人 <code>User</code> 仓库，<code>pull_request_creation_policy: "all"</code>）</li>
+          <li>Issue：<a href="https://github.com/mcabreradev/filter/issues/101"><code>#101</code></a> — <span translate="no">Published build emits directory and extensionless ESM imports, failing to load in Node.js</span></li>
+          <li>PR：<a href="https://github.com/mcabreradev/filter/pull/102"><code>PR #102</code></a> — <code>fix(build): resolve relative ESM import specifiers for Node.js</code>（已提交，待维护者审核）</li>
+          <li>基准：<code>main</code> <code>12b5f4f</code>；分支：<code>fix/esm-build-specifiers</code>；提交：<code>cf1cea3</code></li>
+        </ul>
+
+        <h3>2. 比喻对照表</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th scope="col">正文说法</th><th scope="col">工程原名</th></tr></thead>
+            <tbody>
+              <tr><td>资料筛选帮手</td><td><code>@mcabreradev/filter</code>（零运行时依赖）</td></tr>
+              <tr><td>内部快递单 / 漏写门牌</td><td>目录导入（如 <code>../../predicate</code>）与无后缀相对路径（如 <code>./comparison/comparison.operators</code>）</td></tr>
+              <tr><td>熟人前台</td><td>Vite / Vitest / bundler（构建时自动补全目录与扩展名）</td></tr>
+              <tr><td>严格大邮局</td><td>Node.js ESM 解析器（<code>ERR_UNSUPPORTED_DIR_IMPORT</code> / <code>ERR_MODULE_NOT_FOUND</code>）</td></tr>
+              <tr><td>出厂打包台自动核对员</td><td><code>scripts/resolve-esm-specifiers.ts</code>，由 <code>scripts/optimize-build.ts</code> 调用</td></tr>
+              <tr><td>配套说明书</td><td>TypeScript <code>.d.ts</code> 声明文件与 <code>import('...').Type</code> 引用</td></tr>
+              <tr><td>新 / 老拆封窗口</td><td>ESM <code>import()</code> / CJS <code>require()</code>（Node 24 <code>require(esm)</code>）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>3. 根因与修法</h3>
+        <p><code>package.json</code> 声明 <code>"type": "module"</code>，而 <code>tsconfig.json</code> 使用 <code>"moduleResolution": "bundler"</code>，导致 <code>tsc</code> 输出的 <code>build/</code> 保留了 208 处（107 处 <code>.js</code>、101 处 <code>.d.ts</code>）目录与无后缀相对引用。</p>
+        <p>本补丁不改写约 100 个 <code>src/</code> 文件或 <code>tsconfig.json</code>，而是在 <code>scripts/optimize-build.ts</code> 末尾接入基于现有 <code>typescript</code> AST API 的 <code>rewriteBuildEsmSpecifiers(buildDir)</code>：</p>
+        <ul>
+          <li>遍历静态 <code>import</code> / <code>export ... from</code>、动态 <code>import()</code>、<code>.d.ts</code> 的 <code>import('...').Type</code> 节点及 <code>ExternalModuleReference</code>。</li>
+          <li>仅重写相对路径并保留原始引号；跳过裸包名与已带 <code>.js/.mjs/.cjs/.json/.node</code> 后缀的路径；无法解析时立即抛出明确异常。</li>
+          <li>顺带修复 <code>optimize-build.ts</code> 原先对负体积差值打印 <code>NaN undefined</code> 的问题（改为清晰输出 <code>Size delta: +1.23 KB (+0.68%)</code>）。</li>
+        </ul>
+
+        <h3>4. 验证数据（Node v24.18.0，pnpm 10.33.2）</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th scope="col">检查项</th><th scope="col">结果</th></tr></thead>
+            <tbody>
+              <tr><td><code>pnpm run typecheck</code></td><td>退出码 0</td></tr>
+              <tr><td><code>tsc --noEmit --strict</code>（2 个脚本）</td><td>退出码 0</td></tr>
+              <tr><td><code>eslint __test__/build-esm-resolution.test.ts</code></td><td>退出码 0（0 错误 / 0 警告）</td></tr>
+              <tr><td><code>pnpm run lint</code>（既有参考）</td><td>2 处既有无关错误：<code>src/integrations/react/react.utils.ts:5,15</code></td></tr>
+              <tr><td><code>pnpm run test</code>（无 <code>build/</code>，对齐 CI 顺序）</td><td>37 passed | 1 skipped（<code>970 passed | 14 skipped</code>），含新测试 5/5</td></tr>
+              <tr><td><code>tsc &amp;&amp; tsx scripts/optimize-build.ts</code></td><td>重写 208 处（99/242 文件），产物 180.92 KB → 182.15 KB</td></tr>
+              <tr><td>全量产物路径扫描</td><td>395 条相对引用，剩余未补全 0 条</td></tr>
+              <tr><td><code>vitest run __test__/package-exports.test.ts</code></td><td>8/8 passed</td></tr>
+              <tr><td><code>pnpm run test:types</code>（<code>tsd</code>）</td><td>退出码 0</td></tr>
+              <tr><td><code>pnpm run size</code>（<code>size-limit</code>）</td><td>15/15 全部通过</td></tr>
+              <tr><td>Node ESM + CJS 双模式加载</td><td>13/13 非框架子路径通过</td></tr>
+              <tr><td>严格 <code>NodeNext</code> 消费方编译（<code>skipLibCheck: false</code>）</td><td>退出码 0</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>5. 补丁与本地文件</h3>
+        <ul>
+          <li>Diff：<code>3 files changed, 391 insertions(+), 3 deletions(-)</code></li>
+          <li>补丁：15,036 bytes，与 <code>git diff main HEAD</code> 逐字节一致（UTF-8 无 BOM，LF），<code>git apply --reverse --check</code> 退出码 0</li>
+          <li><a href="../02_技术报告与补丁/R07_filter_技术报告.md">R07 技术报告</a> · <a href="../02_技术报告与补丁/R07_filter_issue101.patch">R07_filter_issue101.patch</a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap"><p>ComputeDown 算力下乡 · 第七号展品 · 2026-12-30</p></div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+  var themeMeta = document.querySelector('meta[name="theme-color"]');
+  var MODE_META = {
+    editorial: { label: '刊物长文', bg: '#FAF7F2' },
+    gallery: { label: '美术馆白底', bg: '#FFFFFF' },
+    journal: { label: '田野手账', bg: '#EFEADF' },
+    storybook: { label: '温暖绘本', bg: '#FFF9F0' },
+    brief: { label: '三步速览', bg: '#FAF7F2' }
+  };
+
+  var modeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-mode-choice]'));
+  var modeStatus = document.getElementById('mode-status');
+
+  function setMode(mode, announce) {
+    if (!Object.prototype.hasOwnProperty.call(MODE_META, mode)) { mode = 'editorial'; }
+    root.setAttribute('data-mode', mode);
+    if (themeMeta) { themeMeta.setAttribute('content', MODE_META[mode].bg); }
+    modeBtns.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-mode-choice') === mode ? 'true' : 'false');
+    });
+    if (announce && modeStatus) {
+      modeStatus.textContent = '已切换视图：' + MODE_META[mode].label;
+    }
+    try { window.localStorage.setItem('cd-r07-mode', mode); } catch (e) { /* 忽略本地存储异常 */ }
+  }
+
+  var savedMode = null;
+  try { savedMode = window.localStorage.getItem('cd-r07-mode'); } catch (e) { savedMode = null; }
+  setMode(savedMode || 'editorial', false);
+  modeBtns.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setMode(btn.getAttribute('data-mode-choice'), true);
+    });
+  });
+
+  /* ---------- 四格分镜状态切换 ---------- */
+  var storyLab = document.getElementById('story-lab');
+  var btnBefore = document.getElementById('btn-before');
+  var btnAfter = document.getElementById('btn-after');
+  var storyStatus = document.getElementById('story-status');
+  var currentState = 'before';
+
+  var ROUTES = {
+    main: {
+      name: '主入口',
+      before: '只写：规则楼（缺接待台门牌）',
+      after: '写清：规则楼 / 接待台',
+      verdictBefore: '修复前在第一道安检就被退回，连“挑出满 18 岁名单”都没机会运行。',
+      verdictAfter: '补齐门牌后，新老两种拆封窗口都能直接收到，并返回完整匹配结果。'
+    },
+    compare: {
+      name: '比大小规则',
+      before: '只写：比较工具（缺房间后缀）',
+      after: '写清：比较工具 .房间文件',
+      verdictBefore: '修复前因缺少房间后缀，严格邮局直接报“找不到房间”，拒收退出。',
+      verdictAfter: '补齐房间后缀后，单独挑出这一条小入口也能干净利落完成加载。'
+    },
+    lazy: {
+      name: '省内存慢通道',
+      before: '只写：工具楼 / 迭代器（缺后缀）',
+      after: '写清：工具楼 / 迭代器 .房间文件',
+      verdictBefore: '修复前连带拖累流式筛选入口，整条通道卡死在收件处。',
+      verdictAfter: '补齐后，大名单逐条筛选通道顺利通车，且体积仍守在红线以内。'
+    },
+    types: {
+      name: '配套说明书',
+      before: '只写：定义楼 / 条件类型（缺后缀）',
+      after: '写清：定义楼 / 条件类型 .房间文件',
+      verdictBefore: '修复前，严格编辑软件照着说明书查地址时同样会找不到对应章节。',
+      verdictAfter: '核对员顺手把说明书里的内嵌引用也一并补齐，严格检查零报错通过。'
+    }
+  };
+  var currentRoute = 'main';
+
+  var deskName = document.getElementById('desk-name');
+  var deskBadge = document.getElementById('desk-badge');
+  var deskToggleBtn = document.getElementById('desk-toggle-state');
+  var deskBefore = document.getElementById('desk-before');
+  var deskAfter = document.getElementById('desk-after');
+  var deskVerdict = document.getElementById('desk-verdict');
+  var routeMid = document.getElementById('route-mid');
+  var routeMidTx = document.getElementById('route-mid-tx');
+  var routeMidSub = document.getElementById('route-mid-sub');
+  var routeLine2 = document.getElementById('route-line-2');
+  var routeEnd = document.getElementById('route-end');
+  var routeEndTx = document.getElementById('route-end-tx');
+  var routeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-route]'));
+
+  function renderDesk() {
+    var r = ROUTES[currentRoute];
+    var isAfter = currentState === 'after';
+    deskName.textContent = r.name;
+    deskBefore.textContent = r.before;
+    deskAfter.textContent = r.after;
+    deskVerdict.textContent = isAfter ? r.verdictAfter : r.verdictBefore;
+    deskBadge.textContent = isAfter ? '修复后：顺利送达' : '修复前：退件';
+    deskBadge.className = 'desk-badge ' + (isAfter ? 'is-pass' : 'is-fail');
+    if (deskToggleBtn) {
+      deskToggleBtn.setAttribute('aria-pressed', isAfter ? 'true' : 'false');
+      deskToggleBtn.textContent = isAfter ? '切回修复前' : '切到修复后';
+    }
+
+    routeMid.setAttribute('fill', isAfter ? 'var(--secondary-soft)' : 'var(--accent-soft)');
+    routeMid.setAttribute('stroke', isAfter ? 'var(--secondary)' : 'var(--accent)');
+    routeMidTx.setAttribute('fill', isAfter ? 'var(--secondary)' : 'var(--accent)');
+    routeMidTx.textContent = isAfter ? '自动核对员' : '大邮局安检';
+    routeMidSub.textContent = isAfter ? '门牌已补齐' : '缺门牌，已拦截';
+    routeLine2.setAttribute('stroke', isAfter ? 'var(--secondary)' : 'var(--muted)');
+    if (isAfter) {
+      routeLine2.removeAttribute('stroke-dasharray');
+    } else {
+      routeLine2.setAttribute('stroke-dasharray', '4 4');
+    }
+    routeEnd.setAttribute('fill', isAfter ? 'var(--secondary-soft)' : 'var(--bg)');
+    routeEnd.setAttribute('stroke', isAfter ? 'var(--secondary)' : 'var(--muted)');
+    routeEndTx.setAttribute('fill', isAfter ? 'var(--secondary)' : 'var(--muted)');
+    routeEndTx.textContent = isAfter ? '顺利送达' : '未送达';
+  }
+
+  function setState(state) {
+    currentState = state === 'after' ? 'after' : 'before';
+    storyLab.setAttribute('data-state', currentState);
+    btnBefore.setAttribute('aria-pressed', currentState === 'before' ? 'true' : 'false');
+    btnAfter.setAttribute('aria-pressed', currentState === 'after' ? 'true' : 'false');
+    storyStatus.textContent = currentState === 'after'
+      ? '正在翻看：修复后（门牌补齐送达）'
+      : '正在翻看：修复前（缺门牌退件）';
+    renderDesk();
+  }
+
+  btnBefore.addEventListener('click', function () { setState('before'); });
+  btnAfter.addEventListener('click', function () { setState('after'); });
+  if (deskToggleBtn) {
+    deskToggleBtn.addEventListener('click', function () {
+      setState(currentState === 'after' ? 'before' : 'after');
+    });
+  }
+
+  routeBtns.forEach(function (btn, idx) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-route');
+      if (!Object.prototype.hasOwnProperty.call(ROUTES, key)) { return; }
+      currentRoute = key;
+      routeBtns.forEach(function (b) {
+        b.setAttribute('aria-selected', b === btn ? 'true' : 'false');
+      });
+      renderDesk();
+    });
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        routeBtns[(idx + 1) % routeBtns.length].focus();
+        routeBtns[(idx + 1) % routeBtns.length].click();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        routeBtns[(idx - 1 + routeBtns.length) % routeBtns.length].focus();
+        routeBtns[(idx - 1 + routeBtns.length) % routeBtns.length].click();
+      }
+    });
+  });
+
+  renderDesk();
+
+  var appendix = document.getElementById('appendix-details');
+  window.addEventListener('beforeprint', function () {
+    if (appendix) { appendix.open = true; }
+  });
+})();
+</script>
+</body>
+</html>

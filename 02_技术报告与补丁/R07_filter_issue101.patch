@@ -1,0 +1,424 @@
+diff --git a/__test__/build-esm-resolution.test.ts b/__test__/build-esm-resolution.test.ts
+new file mode 100644
+index 0000000..3825934
+--- /dev/null
++++ b/__test__/build-esm-resolution.test.ts
+@@ -0,0 +1,176 @@
++import { execFileSync } from 'child_process';
++import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
++import { tmpdir } from 'os';
++import { dirname, join } from 'path';
++import { pathToFileURL } from 'url';
++import { afterEach, describe, expect, it } from 'vitest';
++import {
++  resolveRelativeSpecifier,
++  rewriteBuildEsmSpecifiers,
++} from '../scripts/resolve-esm-specifiers';
++
++const tempDirs: string[] = [];
++
++function createFixtureDir(): string {
++  const dir = mkdtempSync(join(tmpdir(), 'filter-esm-test-'));
++  tempDirs.push(dir);
++  return dir;
++}
++
++function writeFixtureFile(root: string, relativePath: string, content: string): string {
++  const fullPath = join(root, relativePath);
++  mkdirSync(dirname(fullPath), { recursive: true });
++  writeFileSync(fullPath, content, 'utf8');
++  return fullPath;
++}
++
++afterEach(() => {
++  while (tempDirs.length > 0) {
++    const dir = tempDirs.pop();
++    if (dir) {
++      rmSync(dir, { recursive: true, force: true });
++    }
++  }
++});
++
++describe('resolve-esm-specifiers', () => {
++  it('rewrites extensionless files, directory imports, re-exports, and dynamic imports', () => {
++    const dir = createFixtureDir();
++    writeFixtureFile(dir, 'package.json', JSON.stringify({ type: 'module' }));
++    writeFixtureFile(dir, 'util.js', 'export const answer = 42;\n');
++    writeFixtureFile(dir, 'sub/index.js', "export { greet } from './greet';\n");
++    writeFixtureFile(dir, 'sub/greet.js', 'export const greet = () => "hi";\n');
++    writeFixtureFile(dir, 'sub/sibling.js', 'export const fromDot = 1;\n');
++    writeFixtureFile(
++      dir,
++      'sub/reexport.js',
++      [
++        "export * from '..';",
++        'export * as selfDir from ".";',
++        "export { answer } from '../util.js';",
++      ].join('\n'),
++    );
++    writeFixtureFile(
++      dir,
++      'index.js',
++      [
++        "import { answer } from './util';",
++        'import { greet } from "./sub";',
++        "import 'react';",
++        "export * from './sub';",
++        "export { answer } from './util';",
++        "export * as ns from './sub';",
++        "export const note = \"from './util'\";",
++        "// import './nonexistent'",
++        "export const loadUtil = () => import('./util');",
++        "export const loadSub = () => import('./sub');",
++        'export { answer, greet };',
++      ].join('\n'),
++    );
++
++    const summary = rewriteBuildEsmSpecifiers(dir);
++    expect(summary.filesScanned).toBe(6);
++    expect(summary.filesModified).toBe(3);
++    expect(summary.specifiersRewritten).toBe(10);
++
++    const indexOut = readFileSync(join(dir, 'index.js'), 'utf8');
++    expect(indexOut).toContain("import { answer } from './util.js';");
++    expect(indexOut).toContain('import { greet } from "./sub/index.js";');
++    expect(indexOut).toContain("import 'react';");
++    expect(indexOut).toContain("export * from './sub/index.js';");
++    expect(indexOut).toContain("export { answer } from './util.js';");
++    expect(indexOut).toContain("export * as ns from './sub/index.js';");
++    expect(indexOut).toContain("export const note = \"from './util'\";");
++    expect(indexOut).toContain("// import './nonexistent'");
++    expect(indexOut).toContain("export const loadUtil = () => import('./util.js');");
++    expect(indexOut).toContain("export const loadSub = () => import('./sub/index.js');");
++
++    const subIndexOut = readFileSync(join(dir, 'sub/index.js'), 'utf8');
++    expect(subIndexOut).toBe("export { greet } from './greet.js';\n");
++
++    const reexportOut = readFileSync(join(dir, 'sub/reexport.js'), 'utf8');
++    expect(reexportOut).toContain("export * from '../index.js';");
++    expect(reexportOut).toContain('export * as selfDir from "./index.js";');
++    expect(reexportOut).toContain("export { answer } from '../util.js';");
++  });
++
++  it('rewrites declaration imports including type-only modules and import() type nodes', () => {
++    const dir = createFixtureDir();
++    writeFixtureFile(dir, 'types/index.d.ts', 'export interface Item { id: number }\n');
++    writeFixtureFile(dir, 'types/extra.types.d.ts', 'export type Extra = string;\n');
++    writeFixtureFile(
++      dir,
++      'index.d.ts',
++      [
++        "import type { Item } from './types';",
++        "import type { Extra } from './types/extra.types';",
++        "export type InlineItem = import('./types').Item;",
++        "export type InlineExtra = import('./types/extra.types').Extra;",
++        "export * from './types';",
++        'export type Combined = Item & { extra: Extra };',
++      ].join('\n'),
++    );
++
++    const summary = rewriteBuildEsmSpecifiers(dir);
++    expect(summary.filesModified).toBe(1);
++    expect(summary.specifiersRewritten).toBe(5);
++
++    const dtsOut = readFileSync(join(dir, 'index.d.ts'), 'utf8');
++    expect(dtsOut).toContain("import type { Item } from './types/index.js';");
++    expect(dtsOut).toContain("import type { Extra } from './types/extra.types.js';");
++    expect(dtsOut).toContain("export type InlineItem = import('./types/index.js').Item;");
++    expect(dtsOut).toContain(
++      "export type InlineExtra = import('./types/extra.types.js').Extra;",
++    );
++    expect(dtsOut).toContain("export * from './types/index.js';");
++  });
++
++  it('preserves bare and already-explicit specifiers and keeps trailing-slash dirs valid', () => {
++    const dir = createFixtureDir();
++    writeFixtureFile(dir, 'dir/index.js', 'export const ok = true;\n');
++    const entry = writeFixtureFile(dir, 'entry.js', '');
++
++    expect(resolveRelativeSpecifier('@angular/core', entry, false)).toBe('@angular/core');
++    expect(resolveRelativeSpecifier('./dir/', entry, false)).toBe('./dir/index.js');
++    expect(resolveRelativeSpecifier('./dir/index.js', entry, false)).toBe('./dir/index.js');
++  });
++
++  it('throws on unresolvable relative specifiers', () => {
++    const dir = createFixtureDir();
++    const entry = writeFixtureFile(dir, 'entry.js', "import './missing';\n");
++
++    expect(() => rewriteBuildEsmSpecifiers(dir)).toThrow(/Unable to resolve relative ESM specifier/);
++    expect(() => resolveRelativeSpecifier('./missing.js', entry, false)).toThrow(
++      /Unable to resolve explicit specifier/,
++    );
++  });
++
++  it('emits ESM modules that Node.js loads directly after rewriting', () => {
++    const dir = createFixtureDir();
++    writeFixtureFile(dir, 'package.json', JSON.stringify({ type: 'module' }));
++    writeFixtureFile(dir, 'helpers/index.js', "export { double } from './double';\n");
++    writeFixtureFile(dir, 'helpers/double.js', 'export const double = (n) => n * 2;\n');
++    const entry = writeFixtureFile(
++      dir,
++      'index.js',
++      [
++        "import { double } from './helpers';",
++        'export const run = (n) => double(n);',
++      ].join('\n'),
++    );
++
++    rewriteBuildEsmSpecifiers(dir);
++
++    const output = execFileSync(
++      process.execPath,
++      [
++        '--input-type=module',
++        '-e',
++        `import { run } from ${JSON.stringify(pathToFileURL(entry).href)}; console.log(run(21));`,
++      ],
++      { encoding: 'utf8' },
++    );
++
++    expect(output.trim()).toBe('42');
++  });
++});
+diff --git a/scripts/optimize-build.ts b/scripts/optimize-build.ts
+index c90a815..19f0599 100644
+--- a/scripts/optimize-build.ts
++++ b/scripts/optimize-build.ts
+@@ -1,5 +1,6 @@
+ import { readdirSync, statSync, unlinkSync } from 'fs';
+ import { join } from 'path';
++import { rewriteBuildEsmSpecifiers } from './resolve-esm-specifiers.js';
+ 
+ const buildDir = join(process.cwd(), 'build');
+ 
+@@ -87,10 +88,20 @@ console.log('🗺️  Removing source maps...');
+ const sourceMapsRemoved = removeSourceMaps(buildDir);
+ console.log(`  ${sourceMapsRemoved} source maps removed\n`);
+ 
++console.log('🔗 Resolving relative ESM specifiers...');
++const esmSummary = rewriteBuildEsmSpecifiers(buildDir);
++console.log(
++  `  ${esmSummary.specifiersRewritten} specifiers rewritten across ${esmSummary.filesModified}/${esmSummary.filesScanned} files\n`,
++);
++
+ const finalSize = getDirectorySize(buildDir);
+-const saved = initialSize - finalSize;
+-const percentage = initialSize > 0 ? ((saved / initialSize) * 100).toFixed(2) : '0';
++const delta = initialSize - finalSize;
++const percentage = initialSize > 0 ? ((Math.abs(delta) / initialSize) * 100).toFixed(2) : '0';
+ 
+ console.log('✅ Optimization complete!');
+ console.log(`📦 Final build size: ${formatBytes(finalSize)}`);
+-console.log(`💾 Saved: ${formatBytes(saved)} (${percentage}%)\n`);
++if (delta >= 0) {
++  console.log(`💾 Saved: ${formatBytes(delta)} (${percentage}%)\n`);
++} else {
++  console.log(`📈 Size delta: +${formatBytes(Math.abs(delta))} (+${percentage}%)\n`);
++}
+diff --git a/scripts/resolve-esm-specifiers.ts b/scripts/resolve-esm-specifiers.ts
+new file mode 100644
+index 0000000..6fd3f9e
+--- /dev/null
++++ b/scripts/resolve-esm-specifiers.ts
+@@ -0,0 +1,201 @@
++import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'fs';
++import { dirname, join, resolve } from 'path';
++import ts from 'typescript';
++
++const EXPLICIT_EXT_PATTERN = /\.(?:[cm]?js|json|node)$/;
++
++interface SpecifierEdit {
++  start: number;
++  end: number;
++  replacement: string;
++}
++
++export interface FileRewriteResult {
++  changed: boolean;
++  rewrittenCount: number;
++}
++
++export interface BuildRewriteSummary {
++  filesScanned: number;
++  filesModified: number;
++  specifiersRewritten: number;
++}
++
++function isFile(filePath: string): boolean {
++  return existsSync(filePath) && statSync(filePath).isFile();
++}
++
++function isRelativeSpecifier(specifier: string): boolean {
++  return (
++    specifier === '.' ||
++    specifier === '..' ||
++    specifier.startsWith('./') ||
++    specifier.startsWith('../')
++  );
++}
++
++function hasExplicitTarget(specifier: string, baseDir: string, isDeclarationFile: boolean): boolean {
++  const target = resolve(baseDir, specifier);
++  if (isFile(target)) {
++    return true;
++  }
++
++  if (isDeclarationFile) {
++    if (specifier.endsWith('.js') && isFile(target.slice(0, -3) + '.d.ts')) {
++      return true;
++    }
++    if (specifier.endsWith('.mjs') && isFile(target.slice(0, -4) + '.d.mts')) {
++      return true;
++    }
++    if (specifier.endsWith('.cjs') && isFile(target.slice(0, -4) + '.d.cts')) {
++      return true;
++    }
++  }
++
++  return false;
++}
++
++export function resolveRelativeSpecifier(
++  specifier: string,
++  filePath: string,
++  isDeclarationFile: boolean,
++): string {
++  if (!isRelativeSpecifier(specifier)) {
++    return specifier;
++  }
++
++  const baseDir = dirname(filePath);
++
++  if (EXPLICIT_EXT_PATTERN.test(specifier)) {
++    if (!hasExplicitTarget(specifier, baseDir, isDeclarationFile)) {
++      throw new Error(`Unable to resolve explicit specifier "${specifier}" from "${filePath}"`);
++    }
++    return specifier;
++  }
++
++  const normalized = specifier.replace(/\/+$/, '') || '.';
++  const target = resolve(baseDir, normalized);
++
++  const fileMatches = isDeclarationFile
++    ? isFile(`${target}.js`) || isFile(`${target}.d.ts`)
++    : isFile(`${target}.js`);
++  if (fileMatches) {
++    return `${normalized}.js`;
++  }
++
++  const indexMatches = isDeclarationFile
++    ? isFile(join(target, 'index.js')) || isFile(join(target, 'index.d.ts'))
++    : isFile(join(target, 'index.js'));
++  if (indexMatches) {
++    return `${normalized}/index.js`;
++  }
++
++  throw new Error(`Unable to resolve relative ESM specifier "${specifier}" from "${filePath}"`);
++}
++
++function collectSpecifierNodes(sourceFile: ts.SourceFile): ts.StringLiteral[] {
++  const literals: ts.StringLiteral[] = [];
++
++  const visit = (node: ts.Node): void => {
++    if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
++      literals.push(node.moduleSpecifier);
++    } else if (
++      ts.isExportDeclaration(node) &&
++      node.moduleSpecifier &&
++      ts.isStringLiteral(node.moduleSpecifier)
++    ) {
++      literals.push(node.moduleSpecifier);
++    } else if (
++      ts.isCallExpression(node) &&
++      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
++      node.arguments.length >= 1 &&
++      ts.isStringLiteral(node.arguments[0])
++    ) {
++      literals.push(node.arguments[0]);
++    } else if (
++      ts.isImportTypeNode(node) &&
++      ts.isLiteralTypeNode(node.argument) &&
++      ts.isStringLiteral(node.argument.literal)
++    ) {
++      literals.push(node.argument.literal);
++    } else if (ts.isExternalModuleReference(node) && ts.isStringLiteral(node.expression)) {
++      literals.push(node.expression);
++    }
++
++    ts.forEachChild(node, visit);
++  };
++
++  visit(sourceFile);
++  return literals;
++}
++
++export function rewriteFileSpecifiers(filePath: string): FileRewriteResult {
++  const isDeclarationFile = filePath.endsWith('.d.ts');
++  const content = readFileSync(filePath, 'utf8');
++  const sourceFile = ts.createSourceFile(filePath, content, ts.ScriptTarget.Latest, true);
++  const literals = collectSpecifierNodes(sourceFile);
++
++  const edits: SpecifierEdit[] = [];
++  for (const literal of literals) {
++    const resolved = resolveRelativeSpecifier(literal.text, filePath, isDeclarationFile);
++    if (resolved !== literal.text) {
++      const start = literal.getStart(sourceFile);
++      const end = literal.getEnd();
++      const quote = content[start] === '"' ? '"' : "'";
++      edits.push({
++        start,
++        end,
++        replacement: `${quote}${resolved}${quote}`,
++      });
++    }
++  }
++
++  if (edits.length === 0) {
++    return { changed: false, rewrittenCount: 0 };
++  }
++
++  edits.sort((a, b) => b.start - a.start);
++  let nextContent = content;
++  for (const edit of edits) {
++    nextContent = nextContent.slice(0, edit.start) + edit.replacement + nextContent.slice(edit.end);
++  }
++
++  writeFileSync(filePath, nextContent, 'utf8');
++  return { changed: true, rewrittenCount: edits.length };
++}
++
++function collectBuildFiles(dirPath: string): string[] {
++  const results: string[] = [];
++  const entries = readdirSync(dirPath, { withFileTypes: true });
++
++  for (const entry of entries) {
++    const fullPath = join(dirPath, entry.name);
++    if (entry.isDirectory()) {
++      results.push(...collectBuildFiles(fullPath));
++    } else if (entry.name.endsWith('.js') || entry.name.endsWith('.d.ts')) {
++      results.push(fullPath);
++    }
++  }
++
++  return results;
++}
++
++export function rewriteBuildEsmSpecifiers(buildDir: string): BuildRewriteSummary {
++  const files = collectBuildFiles(buildDir);
++  let filesModified = 0;
++  let specifiersRewritten = 0;
++
++  for (const filePath of files) {
++    const result = rewriteFileSpecifiers(filePath);
++    if (result.changed) {
++      filesModified++;
++      specifiersRewritten += result.rewrittenCount;
++    }
++  }
++
++  return {
++    filesScanned: files.length,
++    filesModified,
++    specifiersRewritten,
++  };
++}
