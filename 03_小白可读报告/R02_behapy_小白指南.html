@@ -1,555 +1,851 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ComputeDown 第二轮成果报告｜帮老鼠实验软件修好 4 个记账 Bug</title>
-  <style>
-    :root {
-      --bg: #FAF8F4;
-      --surface: #FFFFFF;
-      --surface-warm: #F3EFE6;
-      --ink: #1F2421;
-      --muted: #5A635E;
-      --line: #E3DDD0;
-      --accent: #D95D39;
-      --accent-soft: #FDF0EC;
-      --safe: #2A7B59;
-      --safe-soft: #EAF5F0;
-      --info: #3B6EA5;
-      --info-soft: #EDF3F9;
-      --shadow: 0 10px 30px rgba(31, 36, 33, 0.06);
-      --radius: 18px;
-      --radius-sm: 12px;
-      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第二号展品：crnolan/behapy 是一个帮助行为神经科学实验室整理动物实验时间轴与事件延迟的 Python 工具包。本次修复解决了它像实验室打卡表一样算错账的 4 个问题。" />
+<title>crnolan/behapy 修好打卡表里的 4 种算错账 | ComputeDown R02 小白指南</title>
+<style>
+/* 已锁定默认规范：标准展馆·略增留白（B 白底标准 #FFFFFF / #F7F7F5 + #0047FF 钴蓝 + 0px 直角）+ F2 杂志衬线配黑体 */
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --surface-tint: #F0F0EC;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --danger: #0047FF;
+  --danger-soft: #EBF0FF;
+  --ok: #1D6145;
+  --ok-soft: #E6F2EC;
+  --border: #D9D9D4;
+  --rule-strong: #0D0D0D;
+  --on-accent: #FFFFFF;
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.72; }
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 10% 0%, rgba(59, 110, 165, 0.07), transparent 36%),
-        radial-gradient(circle at 90% 8%, rgba(42, 123, 89, 0.07), transparent 34%),
-        var(--bg);
-    }
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
 
-    .progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 4px; background: rgba(31, 36, 33, 0.06); z-index: 100; }
-    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--info), var(--safe)); transition: width 0.1s linear; }
+  --display-weight: 600;
+  --display-tracking: 0.015em;
 
-    .container { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+  --body-size: 17.5px;
+  --body-lh: 1.92;
+  --measure: 40em;
+  --stage-max: 1120px;
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(66px, 8.8vw, 112px);
+  --ease: 180ms ease;
+}
 
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-size: 14px; color: var(--muted); }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
-    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 0 4px var(--safe-soft); }
-    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
-    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; }
-    .nav-links a:hover { color: var(--safe); }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--body-size); line-height: var(--body-lh);
+  caret-color: var(--accent); overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 0.95em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking); line-height: 1.24; margin: 0;
+  text-wrap: balance; scroll-margin-top: 76px;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: var(--stage-max); margin: 0 auto; padding: 0 var(--pad-x); }
 
-    .hero { padding: 38px 0 34px; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px; background: var(--surface);
-      border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--safe); margin-bottom: 18px;
-    }
-    h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.24; margin: 0 0 18px; letter-spacing: -0.025em; font-weight: 800; }
-    .hero-sub { font-size: clamp(16.5px, 2vw, 19.5px); color: var(--muted); max-width: 780px; margin: 0 0 28px; }
-    .hero-sub strong { color: var(--ink); }
+/* ---------- 顶部清爽导航栏 ---------- */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--ink); }
+.topbar-inner {
+  max-width: var(--stage-max); margin: 0 auto; padding: 12px var(--pad-x);
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.06rem;
+  letter-spacing: 0.02em; display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--ink); text-decoration: none; font-size: 0.88rem; white-space: nowrap;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease); touch-action: manipulation;
+}
+.nav-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
-    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 34px; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
-      font-size: 15px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer;
-    }
-    .btn-primary { background: var(--safe); color: #fff; box-shadow: 0 8px 20px rgba(42, 123, 89, 0.24); }
-    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+/* ---------- 首屏（直述仓库真实用途） ---------- */
+.hero { padding: clamp(44px, 6.5vw, 80px) 0 clamp(34px, 4.8vw, 56px); border-bottom: 1px solid var(--border); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.78fr); gap: clamp(28px, 4.8vw, 60px); align-items: start; }
+.kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 600; flex-wrap: wrap; }
+.kicker .num { border-bottom: 1.5px solid var(--accent); padding-bottom: 1px; font-size: 0.82rem; }
+h1 { font-size: clamp(2rem, 3.9vw, 3.05rem); margin-bottom: 18px; }
+.lede { font-size: clamp(1.02rem, 1.3vw, 1.13rem); line-height: var(--body-lh); margin-bottom: 22px; }
+.hero-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 18px; border-top: 1px solid var(--rule-strong); }
+.hero-pair-k { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
+.pair-before .hero-pair-k { color: var(--danger); }
+.pair-after .hero-pair-k { color: var(--ok); }
+.hero-pair p { font-size: 0.94rem; line-height: 1.72; margin: 0; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .stat-num { font-size: 31px; font-weight: 800; line-height: 1.1; margin-bottom: 6px; letter-spacing: -0.02em; }
-    .stat-num.accent { color: var(--accent); }
-    .stat-num.safe { color: var(--safe); }
-    .stat-num.info { color: var(--info); }
-    .stat-label { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-    .stat-desc { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.hero-aside { border-top: 2px solid var(--rule-strong); padding-top: 14px; }
+.meta-list { margin: 0; }
+.meta-list div { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.meta-list dt { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.meta-list dd { margin: 0; font-size: 0.93rem; line-height: 1.55; }
 
-    section { margin-top: 62px; scroll-margin-top: 28px; }
-    .sec-tag { font-size: 13px; font-weight: 700; color: var(--info); letter-spacing: 0.08em; margin-bottom: 8px; }
-    h2 { font-size: clamp(24px, 3vw, 31px); line-height: 1.3; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .sec-lead { font-size: 16.5px; color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+/* ---------- 通用章节 ---------- */
+.section { padding: var(--section-y) 0; border-bottom: 1px solid var(--border); }
+.sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+.sec-no { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); flex: 0 0 auto; }
+.sec-head h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+.sec-intro { color: var(--muted); font-size: 0.96rem; margin: -10px 0 22px; max-width: 46em; }
 
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; box-shadow: var(--shadow); }
+/* ---------- 01 真实用途与问答 + 纯 CSS Tufte 旁注 ---------- */
+.qa-layout { position: relative; max-width: 690px; counter-reset: sn; }
+.qa-item { display: grid; grid-template-columns: minmax(150px, 195px) minmax(0, 1fr); gap: 20px; padding: 22px 0; border-top: 1px solid var(--border); }
+.qa-item:first-child { border-top: 1px solid var(--rule-strong); }
+.qa-item h3 { font-size: 1.08rem; line-height: 1.45; }
+.qa-answer p:last-child { margin-bottom: 0; }
 
-    /* Story cards */
-    .story-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
-    .story-node { background: var(--surface-warm); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
-    .story-node .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
-    .story-node strong { display: block; font-size: 15px; margin-bottom: 4px; }
-    .story-node span { font-size: 13px; color: var(--muted); }
+.margin-toggle { display: none; }
+.sidenote-number { counter-increment: sn; cursor: pointer; color: var(--accent); font-family: var(--font-mono); }
+.sidenote-number::after { content: counter(sn); font-size: 0.72em; position: relative; top: -0.45em; padding: 0 2px; font-weight: 600; }
+.sidenote {
+  float: right; clear: right; margin-right: -330px; width: 270px;
+  font-size: 0.85rem; line-height: 1.62; color: var(--muted);
+  border-left: 2px solid var(--border); padding-left: 14px; margin-top: 4px;
+}
+.sidenote::before { content: counter(sn) "  "; color: var(--accent); font-family: var(--font-mono); font-size: 0.8em; font-weight: 600; }
+@media (max-width: 1120px) {
+  .sidenote { float: none; display: none; width: auto; margin: 10px 0 4px; padding: 8px 12px; background: var(--surface); border-left: 2px solid var(--accent); }
+  .margin-toggle:checked + .sidenote { display: block; }
+  .sidenote-number { text-decoration: underline dotted; }
+}
 
-    /* Screening */
-    .skip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .skip-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 18px; }
-    .skip-item.picked { border-color: var(--safe); background: linear-gradient(180deg, var(--safe-soft), #fff 55%); }
-    .skip-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; }
-    .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-    .pill-safe { background: var(--safe-soft); color: var(--safe); }
-    .pill-skip { background: var(--surface-warm); color: var(--muted); }
-    .skip-item p { margin: 0; font-size: 13.8px; color: var(--muted); }
+/* ---------- 控件 ---------- */
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+.toggle-btn {
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 8px 15px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.toggle-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.toggle-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.live-status { font-size: 0.84rem; color: var(--muted); margin-left: auto; }
 
-    /* Interactive 4-bug lab */
-    .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
-    .bug-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
-    .bug-tab {
-      border: 1.5px solid var(--line); background: var(--surface-warm); border-radius: var(--radius-sm);
-      padding: 10px 12px; font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: left;
-      color: var(--muted); font-family: var(--font); transition: all 0.2s;
-    }
-    .bug-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-    .bug-tab small { display: block; font-weight: 400; font-size: 12px; opacity: 0.8; margin-top: 2px; }
+/* ---------- 02 四格分镜（比喻：实验室打卡表里的 4 种算错账） ---------- */
+.panels-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 24px); }
+.panel-fig { margin: 0; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 18px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.panel-step { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+.panel-tag { font-size: 0.78rem; color: var(--muted); }
+.panel-svg { display: block; width: 100%; height: auto; margin-bottom: 10px; }
+.panel-svg .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-d { stroke: var(--danger); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-ok { stroke: var(--ok); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .fill-bg { fill: var(--bg); }
+.panel-svg .fill-d { fill: var(--danger-soft); }
+.panel-svg .fill-ok { fill: var(--ok-soft); }
+.panel-svg .tx { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink); }
+.panel-svg .tx-m { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.panel-svg .tx-d { font-family: var(--font-mono); font-size: 10.5px; fill: var(--danger); font-weight: 600; }
+.panel-svg .tx-ok { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ok); font-weight: 600; }
+.panel-fig figcaption { font-size: 0.92rem; line-height: 1.68; }
+#story-lab[data-state="before"] .v-after,
+#story-lab[data-state="after"] .v-before { display: none; }
 
-    .mode-switch { display: inline-flex; background: var(--surface-warm); border-radius: 999px; padding: 4px; border: 1px solid var(--line); margin-bottom: 18px; }
-    .mode-btn {
-      border: 0; background: transparent; padding: 8px 18px; border-radius: 999px;
-      font-size: 14px; font-weight: 700; cursor: pointer; color: var(--muted); font-family: var(--font);
-    }
-    .mode-btn.active.before { background: var(--accent); color: #fff; }
-    .mode-btn.active.after { background: var(--safe); color: #fff; }
+/* ---------- 03 互动错账实验台（默认同屏对照 + 流畅联动反馈） ---------- */
+.lab-stage {
+  background: var(--surface); border: 1px solid var(--ink);
+  padding: clamp(18px, 2.8vw, 30px);
+  display: grid; grid-template-columns: minmax(225px, 275px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 34px);
+}
+.case-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule-strong); }
+.case-btn {
+  text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border);
+  padding: 13px 10px 13px 26px; cursor: pointer;
+  color: var(--ink); font-family: var(--font-body); font-size: 0.92rem; line-height: 1.48; position: relative;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.case-btn::before { content: ""; position: absolute; left: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border: 1.5px solid var(--muted); background: transparent; }
+.case-btn:hover { background: var(--surface-tint); }
+.case-btn[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.case-btn[aria-selected="true"]::before { background: var(--accent); border-color: var(--accent); }
+.case-sub { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-top: 3px; }
 
-    .lab-stage { background: #FCFBF8; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
-    .timeline { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 18px; }
-    .ev-chip {
-      background: var(--surface); border: 1.5px solid var(--line); border-radius: 10px;
-      padding: 8px 12px; font-size: 13.5px; font-weight: 600; display: inline-flex; flex-direction: column; min-width: 84px; text-align: center;
-    }
-    .ev-chip small { font-weight: 400; font-size: 11.5px; color: var(--muted); }
-    .ev-chip.src { border-color: var(--info); background: var(--info-soft); }
-    .ev-chip.ref { border-color: #8B6F47; background: #FAF3E8; }
+.lab-panel { min-width: 0; }
+.lab-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 14px; }
+.lab-title { font-family: var(--font-display); font-size: 1.24rem; font-weight: 600; }
+.seg-group { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+.seg-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: transparent; border: 0; border-right: 1px solid var(--border);
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
-    .result-box {
-      border-radius: var(--radius-sm); padding: 16px 18px; border: 1.5px solid var(--line);
-      font-size: 14.5px; transition: all 0.2s;
-    }
-    .result-box.before { background: var(--accent-soft); border-color: rgba(217, 93, 57, 0.4); }
-    .result-box.after { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.4); }
-    .result-title { font-weight: 800; font-size: 15.5px; margin-bottom: 8px; }
-    .out-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-    .out-chip {
-      padding: 5px 10px; border-radius: 8px; font-size: 13px; font-weight: 700;
-      background: #fff; border: 1px solid var(--line); font-family: var(--mono);
-    }
-    .out-chip.bad { background: #B42318; color: #fff; border-color: #B42318; }
-    .out-chip.good { background: #fff; color: var(--safe); border-color: var(--safe); }
-    .out-chip.dup { background: #FDE5DE; color: #9E2E14; border-color: var(--accent); }
+.input-strip {
+  background: var(--surface-tint); border-left: 3px solid var(--accent);
+  padding: 10px 14px; margin-bottom: 12px; font-size: 0.86rem; line-height: 1.55;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.input-strip-k { color: var(--muted); white-space: nowrap; }
+.input-strip-val { font-family: var(--font-mono); color: var(--ink); font-size: 0.84rem; word-break: break-word; }
 
-    /* Verify */
-    .verify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .v-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .v-card h3 { margin: 0 0 8px; font-size: 24px; color: var(--safe); }
-    .v-card strong { display: block; margin-bottom: 4px; font-size: 15px; }
-    .v-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+.lab-svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+.verdicts { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+.verdicts.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vbox {
+  background: var(--bg); border: 1px solid var(--border); padding: 13px 15px;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+.vbox.is-before { border-color: var(--danger); background: var(--danger-soft); }
+.vbox.is-after-ok { border-color: var(--ok); background: var(--ok-soft); }
+.vbox.is-pulse { border-color: var(--ink); }
+.vk { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.vtitle { font-weight: 600; font-size: 0.96rem; display: block; margin-bottom: 4px; }
+.vdesc { font-size: 0.86rem; color: var(--muted); line-height: 1.58; }
+.lab-why { margin: 0; font-size: 0.93rem; line-height: 1.68; }
 
-    details { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
-    summary { padding: 14px 18px; cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--info); background: var(--info-soft); user-select: none; }
-    .details-body { padding: 16px 20px; font-size: 14px; color: var(--muted); }
-    code { font-family: var(--mono); font-size: 12.8px; background: var(--surface-warm); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
+/* ---------- 04 大白话体检单 ---------- */
+.proof-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong); }
+.proof-table td, .proof-table th { text-align: left; vertical-align: baseline; padding: 18px 14px 18px 0; border-bottom: 1px solid var(--border); }
+.proof-table td.big-num { width: 22%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(1.3rem, 2.1vw, 1.7rem); font-weight: 600; color: var(--accent); }
+.proof-table th[scope="row"] { width: 28%; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.proof-table td.why { font-size: 0.93rem; color: var(--muted); line-height: 1.7; padding-right: 0; }
+.honest-note { margin-top: 20px; font-size: 0.9rem; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 14px; max-width: 52em; line-height: 1.72; }
 
-    .next-card {
-      background: var(--surface); border: 2px solid var(--safe); border-radius: 22px;
-      padding: 26px 28px; box-shadow: 0 12px 32px rgba(42, 123, 89, 0.12);
-    }
+/* ---------- 05 下一步 ---------- */
+.next-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) 220px; gap: clamp(24px, 4vw, 52px); align-items: center; }
+.stamp-box svg { display: block; width: 100%; max-width: 210px; height: auto; }
+.stamp-box .st-ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.stamp-box .st-acc { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.stamp-box .st-tx { font-family: var(--font-display); fill: var(--ink); }
+.stamp-box .st-tx-a { font-family: var(--font-display); fill: var(--accent); }
 
-    footer { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); }
+/* ---------- 唯一默认折叠附录 ---------- */
+.appendix { border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--border); }
+.appendix > summary {
+  cursor: pointer; list-style: none; padding: 18px 0;
+  font-family: var(--font-display); font-size: 1.18rem; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after { content: "展开"; font-family: var(--font-body); font-size: 0.84rem; font-weight: 400; color: var(--accent); }
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 4px 0 26px; font-size: 0.9rem; line-height: 1.72; }
+.appendix-body h3 { font-size: 1rem; margin: 20px 0 8px; }
+.appendix-body ul { margin: 0 0 12px; padding-left: 20px; max-width: 64em; }
+.appendix-body code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface); padding: 1px 5px; }
+.atable { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.86rem; }
+.atable th, .atable td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+.foot { padding: 26px 0 42px; font-size: 0.84rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; justify-content: space-between; }
+.foot-links { display: flex; flex-wrap: wrap; gap: 16px; }
+.foot-links a { color: var(--muted); text-decoration-color: var(--border); }
+.foot-links a:hover { color: var(--accent); text-decoration-color: var(--accent); }
 
-    @media (max-width: 820px) {
-      .stats-grid, .story-flow, .bug-tabs { grid-template-columns: repeat(2, 1fr); }
-      .skip-grid, .verify-grid { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
-    }
-    @media (max-width: 520px) {
-      .stats-grid, .story-flow, .bug-tabs { grid-template-columns: 1fr; }
-    }
-  </style>
+@media (max-width: 820px) {
+  .hero-grid, .panels-grid, .lab-stage, .next-grid, .verdicts.is-split { grid-template-columns: 1fr; }
+  .qa-item { grid-template-columns: 1fr; gap: 6px; }
+  .hero-pair { grid-template-columns: 1fr; }
+  .live-status { margin-left: 0; width: 100%; }
+  .proof-table, .proof-table tbody, .proof-table tr { display: block; }
+  .proof-table tr { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .proof-table td, .proof-table th { display: block; width: auto !important; padding: 0 0 5px; border: 0; }
+}
+@media (max-width: 520px) {
+  .topbar-inner { gap: 12px; padding: 10px 16px; }
+  .nav-links { gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vbox.is-pulse { border-color: var(--ink); }
+}
+@media print {
+  .topbar, .toggle-row, .seg-group { display: none !important; }
+  .section { padding: 24px 0; break-inside: avoid; }
+  .panel-fig, .lab-stage { break-inside: avoid; }
+}
+</style>
 </head>
 <body>
-  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
 
-  <div class="container">
-    <nav class="topbar">
-      <div class="brand"><span class="brand-dot"></span>ComputeDown · 第二轮报告</div>
-      <div class="nav-links">
-        <a href="#what">项目是什么</a>
-        <a href="#lab">4 个 Bug 互动体验</a>
-        <a href="#verify">实测成绩单</a>
-        <a href="#next">下一步</a>
-      </div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-no">R02</span>ComputeDown</a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="#about">真实用途</a>
+      <a href="#story-lab">四格分镜</a>
+      <a href="#ledger-lab">错账实验台</a>
+      <a href="#proof">体检单</a>
+      <a href="#appendix">工程附录</a>
     </nav>
-
-    <header class="hero">
-      <div class="eyebrow">第二轮行动报告 · 零基础互动版</div>
-      <h1>我们帮一位独自维护 4 年的神经科学家，修好了他「实验记账工具」里的 4 个 Bug。</h1>
-      <p class="hero-sub">
-        <strong>一句话总结：</strong>第二轮我们在 GitHub 淘到了一个只有 <strong>5 颗星</strong>、专门帮行为神经科学家分析<strong>“小白鼠按按钮领零食”实验数据</strong>的开源工具（<code>crnolan/behapy</code>）。我们在自己电脑上把整套程序装好跑起来，精准修好了作者报出来的 <strong>4 个真实故障</strong>，还跑通了 <strong>962 项</strong>自动测试！
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#lab">🧪 点这里玩 4 个 Bug 互动对比</a>
-        <a class="btn btn-secondary" href="https://github.com/crnolan/behapy/pull/52" target="_blank" rel="noopener">↗ 查看已提交的 PR #52</a>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-num accent">5 ★</div>
-          <div class="stat-label">目标项目获赞数</div>
-          <div class="stat-desc">2022 年创建，个人科学家默默维护 4 年</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num accent">4 个</div>
-          <div class="stat-label">一次修好的真 Bug</div>
-          <div class="stat-desc">涵盖 Issue #24（3 个）和 Issue #25（1 个）</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num safe">58 / 58</div>
-          <div class="stat-label">事件模块测试全过</div>
-          <div class="stat-desc">含新增的 4 组回归测试，0 条警告</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num info">962</div>
-          <div class="stat-label">全库通过测试数</div>
-          <div class="stat-desc">原生 Python 3.14 环境实跑验证</div>
-        </div>
-      </div>
-    </header>
-
-    <section id="what">
-      <div class="sec-tag">第一步 · 这个软件是干嘛的？</div>
-      <h2>把“小白鼠领零食”的过程，自动整理成科研报表</h2>
-      <p class="sec-lead">
-        <code>behapy</code> 是行为神经科学家的分析工具箱。比如科学家在研究动物学习时，会记录下每一秒发生了什么，然后用核心函数 <strong><code>find_events</code>（找事件）</strong> 回答一个问题：<em>“哪几次去食槽（mag）是刚刚按完按钮或领到糖果之后的？反应有多快？”</em>
-      </p>
-
-      <div class="card">
-        <div class="story-flow">
-          <div class="story-node">
-            <span class="emoji">🖱️</span>
-            <strong>1. 小鼠按压踏板</strong>
-            <span>记作 <code>lp</code></span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🍬</span>
-            <strong>2. 掉落颗粒 / 糖水</strong>
-            <span>记作 <code>pel</code> 或 <code>suc</code></span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🥣</span>
-            <strong>3. 钻进食槽吃东西</strong>
-            <span>记作 <code>mag</code></span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">📊</span>
-            <strong>4. 自动贴标签记账</strong>
-            <span><code>REW</code> / 反应快慢分组</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="screening">
-      <div class="sec-tag">第二步 · 宁缺毋滥</div>
-      <h2>这次我们又主动避开了好几个「不该插手」的仓库</h2>
-      <div class="skip-grid">
-        <div class="skip-item picked">
-          <div class="skip-top"><strong>crnolan/behapy</strong><span class="pill pill-safe">✓ 选定</span></div>
-          <p>5 星 · 个人独立仓库（<strong>没有组织安全锁</strong>，可以直接自动化提 PR）。2 个开放 Bug 没人修，复现清晰，测试环境完全可跑。</p>
-        </div>
-        <div class="skip-item">
-          <div class="skip-top"><strong>csvprogs / mpsci / pywmdr / DOGlib</strong><span class="pill pill-skip">✕ 已有 PR</span></div>
-          <p>打开一看，这些项目的故障单都已经有人提交了修复 PR 在排队审核。我们不重复造轮子。</p>
-        </div>
-        <div class="skip-item">
-          <div class="skip-top"><strong>learningequality/le-utils</strong><span class="pill pill-skip">✕ 明确谢绝</span></div>
-          <p>故障单顶部醒目写着 “This issue is not open for contribution”。尊重维护者规则，直接跳过。</p>
-        </div>
-        <div class="skip-item">
-          <div class="skip-top"><strong>Uninett/argus_ticket_rt</strong><span class="pill pill-skip">✕ 已修复</span></div>
-          <p>排查发现报告的 2 个崩溃其实已经在 1.4.1 新版本修好了，只是 Issue 还没关闭。</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="lab">
-      <div class="sec-tag">第三步 · 互动实验室</div>
-      <h2>点一点，亲眼看这 4 个“记账乌龙”是怎么修好的</h2>
-      <p class="sec-lead">先在下面选一个 Bug，再切换「修复前」和「修复后」，就能直接对比实验记录表的变化。</p>
-
-      <div class="lab">
-        <div class="bug-tabs" id="bugTabs"></div>
-
-        <div class="mode-switch">
-          <button class="mode-btn before active" id="modeBefore" type="button">🔴 修复前（出故障）</button>
-          <button class="mode-btn after" id="modeAfter" type="button">🟢 修复后（变正常）</button>
-        </div>
-
-        <div class="lab-stage" id="labStage"></div>
-      </div>
-    </section>
-
-    <section id="verify">
-      <div class="sec-tag">第四步 · 实测成绩单</div>
-      <h2>这次不是纸上谈兵，是真把整套 Python 测试跑通了</h2>
-      <p class="sec-lead">与第一轮缺少 Linux 容器环境不同，这一轮我们在本地 <strong>Python 3.14.3 + pandas 3.1.2</strong> 隔离环境里完整安装了 <code>behapy</code> 并跑了全套非界面测试。</p>
-
-      <div class="verify-grid">
-        <div class="v-card">
-          <h3>58 / 58</h3>
-          <strong>核心事件模块全通过</strong>
-          <p>原有 54 条 + 新增 4 组回归测试，连 <code>FutureWarning</code>（未来版本警告）都是 0 条。</p>
-        </div>
-        <div class="v-card">
-          <h3>962 通过</h3>
-          <strong>全库非 GUI 测试大体检</strong>
-          <p>另有 1211 个子测试通过、25 项正常跳过；没有一个测试因为我们的修改而失败。</p>
-        </div>
-        <div class="v-card">
-          <h3>10 / 10</h3>
-          <strong>原始故障全部转绿</strong>
-          <p>从 Issue #24 和 #25 里照抄的 10 个报错样例，修复后全部输出干净、唯一、正确的表格。</p>
-        </div>
-      </div>
-
-      <details>
-        <summary>🔎 给好奇者的坦诚说明：那 2 个无关的小红灯是什么？</summary>
-        <div class="details-body">
-          <p>在 962 项通过之外，有 2 项失败与我们改的 <code>events.py</code> 完全无关（都是测试环境差异）：</p>
-          <ul>
-            <li><code>test_console.py</code>：这个测试想模拟“只缺绘图库 <code>pyqtgraph</code>”，但我们没装可选桌面界面依赖 <code>PySide6</code>，程序先报了 <code>PySide6</code> 缺失。</li>
-            <li><code>test_tdt.py</code>：Windows 系统把用户名临时文件夹缩写成 8.3 短路径 <code>&lt;USER~1&gt;</code>，导致它和完整用户名 <code>&lt;username&gt;</code> 做路径字符串比较时没对上。</li>
-          </ul>
-          <p style="margin-top:8px;">另外有 5 条 <code>Pandas4Warning</code> 来自未改动的导入模块 <code>importers/plan.py:628</code>，本次修改的文件零警告。</p>
-        </div>
-      </details>
-
-      <details>
-        <summary>🔧 具体改了哪 2 个文件？（非常干净克制）</summary>
-        <div class="details-body">
-          <ul>
-            <li><code>src/behapy/events.py</code>（+59 / -23 行）：统一用 <code>_as_event_list()</code> 转换参数类型；用 <code>.isin()</code> 取代 <code>.query()</code> 字符串拼接；对同时发生的源事件按参考时间点去重；修好整数/列表 <code>bins</code> 默认标签与空值丢弃；修复 <code>add_inverse_as</code> 列表比对和同时间去重。</li>
-            <li><code>tests/test_events.py</code>（+105 行）：新增 4 个回归测试方法，覆盖单录音与多录音两种场景。</li>
-          </ul>
-        </div>
-      </details>
-    </section>
-
-    <section id="next">
-      <div class="sec-tag">第五步 · 已经上线啦</div>
-      <h2>已成功提交正式 PR #52，等待作者审核合并！</h2>
-      <div class="next-card">
-        <p style="margin: 0 0 14px; font-size: 16px;">
-          和第一轮不同，<code>crnolan/behapy</code> 是个人开发者仓库，没有任何组织安全锁。我们已经自动完成了 <strong>Fork 仓库 → 推送分支 → 创建正式 Pull Request</strong>，一次搞定！
-        </p>
-        <div class="hero-actions" style="margin-bottom: 14px;">
-          <a class="btn btn-primary" href="https://github.com/crnolan/behapy/pull/52" target="_blank" rel="noopener">↗ 打开 GitHub 查看 PR #52</a>
-          <a class="btn btn-secondary" href="https://github.com/ChenDianPeter-1/behapy/tree/fix-find-events-24-25" target="_blank" rel="noopener">查看已上传的代码分支</a>
-        </div>
-        <p style="margin: 0; font-size: 14px; color: var(--muted);">
-          本地分支：<code>fix-find-events-24-25</code> · 技术报告：<code>02_技术报告与补丁/R02_behapy_技术报告.md</code> · 补丁文件：<code>02_技术报告与补丁/R02_behapy_issues24-25.patch</code>
-        </p>
-      </div>
-    </section>
-
-    <footer>
-      ComputeDown · 算力下乡行动 第二轮报告 · High Compute, Low Stars, Real Impact.
-    </footer>
   </div>
+</header>
 
-  <script>
-    (function () {
-      var bar = document.getElementById("progressBar");
-      window.addEventListener("scroll", function () {
-        var doc = document.documentElement;
-        var top = doc.scrollTop || document.body.scrollTop;
-        var max = (doc.scrollHeight - doc.clientHeight) || 1;
-        bar.style.width = Math.min(100, (top / max) * 100) + "%";
-      });
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker"><span class="num">02 / 10</span><span>开源公益修复第二站</span><span translate="no">crnolan/behapy</span></p>
+        <h1>修好实验打卡表里的 4 种算错账</h1>
+        <p class="lede"><strong>behapy</strong> 是一个面向行为神经科学实验室的 Python 工具包，专门帮科研人员统计动物实验的时间轴与事件延迟——比如整理“什么时候按了按钮、隔了多久出了奖励、什么时候进了食槽”这类密密麻麻的时序记录。本次修复清除了它核心统计功能里 4 个算错账或直接罢工的毛病。</p>
+        <div class="hero-pair">
+          <div class="pair-before">
+            <span class="hero-pair-k">修复前</span>
+            <p>遇到同一时刻来了两种奖励、换了种容器装名单、按时间分档不填档名，或同时查多个目标动作时，结果要么翻倍记两笔，要么直接中断罢工。</p>
+          </div>
+          <div class="pair-after">
+            <span class="hero-pair-k">修复后</span>
+            <p>每个目标时刻只干净记一笔账，常见容器都能直接收下，分档自动起好规范档名并剔除越界空记录，多目标查询和数字编号也一路畅通。</p>
+          </div>
+        </div>
+      </div>
 
-      var bugs = [
-        {
-          id: "b25",
-          title: "1. 圆括号名单就罢工",
-          sub: "Issue #25",
-          inputTitle: "实验事件（问：食槽 mag 前面是不是刚给了颗粒 pel，中间没乱按踏板 lp？）",
-          events: [
-            { t: "1 秒", e: "pel 颗粒", c: "src" },
-            { t: "2 秒", e: "mag 食槽", c: "ref" },
-            { t: "5 秒", e: "lp 踏板", c: "" },
-            { t: "6 秒", e: "mag 食槽", c: "ref" }
-          ],
-          note: "调用时把名单写成了 Python 的圆括号元组 <code>(\"pel\",)</code> 而不是方括号列表 <code>[\"pel\"]</code>。",
-          before: {
-            title: "💥 直接崩溃罢工！",
-            chips: [{ t: "TypeError: 列表和元组不能用 + 号拼接", c: "bad" }],
-            explain: "程序写死用 <code>+</code> 把两个名单拼在一起，结果一遇到圆括号就报错退出，一行结果都算不出来。"
-          },
-          after: {
-            title: "✅ 方括号、圆括号、集合、生成器通吃！",
-            chips: [
-              { t: "2s: REW（成功找到）", c: "good" },
-              { t: "6s: 被踏板打断，不计入", c: "" }
-            ],
-            explain: "先统一把各种名单格式转换成标准列表再合并，不管科研人员习惯写 <code>()</code> 还是 <code>[]</code> 都能稳稳出结果。"
-          }
-        },
-        {
-          id: "b24_1",
-          title: "2. 双胞胎奖励记两遍账",
-          sub: "Issue #24.1",
-          inputTitle: "实验事件（第 1 秒同时给了颗粒和糖水，第 2 秒小鼠进食槽）",
-          events: [
-            { t: "1 秒", e: "pel 颗粒", c: "src" },
-            { t: "1 秒", e: "suc 糖水", c: "src" },
-            { t: "2 秒", e: "mag 食槽", c: "ref" }
-          ],
-          note: "科学家想给这次进食槽贴一个 <code>REW（有奖励）</code> 的新标签。",
-          before: {
-            title: "⚠️ 同一秒凭空多出两条一样的 REW！",
-            chips: [
-              { t: "(2s, REW)", c: "dup" },
-              { t: "(2s, REW) ← 重复了！", c: "dup" },
-              { t: "(2s, mag)", c: "" }
-            ],
-            explain: "因为两份奖励离食槽一样近（都是 1 秒），程序把两个都留下了，导致记账表出现重复行，后续合并数据时会把样本数翻倍！"
-          },
-          after: {
-            title: "✅ 干净利落，只记一笔！",
-            chips: [
-              { t: "(2s, REW)", c: "good" },
-              { t: "(2s, mag)", c: "" }
-            ],
-            explain: "每个参考时间点去重只保留一条记录，索引唯一，单次实验和批量实验结果完全一致。"
-          }
-        },
-        {
-          id: "b24_2",
-          title: "3. 反应快慢分组全乱套",
-          sub: "Issue #24.2",
-          inputTitle: "实验事件（3 次反应耗时分别是：1 秒、5 秒、40 秒）",
-          events: [
-            { t: "1→2 秒", e: "耗时 1s", c: "src" },
-            { t: "10→15 秒", e: "耗时 5s", c: "src" },
-            { t: "20→60 秒", e: "耗时 40s（超时）", c: "ref" }
-          ],
-          note: "想把反应耗时按区间 <code>[0, 2, 10]</code> 分成快、慢两组（或传整数 <code>bins=2</code> 自动分成 2 组）。",
-          before: {
-            title: "💥 三个连环坑全踩中！",
-            chips: [
-              { t: "不传标签 → ValueError", c: "bad" },
-              { t: "传 bins=2 → TypeError", c: "bad" },
-              { t: "40s 超时 → 标签变成 NaN 空值", c: "bad" }
-            ],
-            explain: "旧代码不小心把文字 <code>\"range(0, 2)\"</code> 拆成了 11 个单字母当标签；整数 <code>2</code> 还被拿去算长度；超时的记录也没过滤，塞进了一个空白 <code>NaN</code> 标签。"
-          },
-          after: {
-            title: "✅ 默认标签、整数分组、超时过滤全修好！",
-            chips: [
-              { t: "2s: \"0\"（快）", c: "good" },
-              { t: "15s: \"1\"（慢）", c: "good" },
-              { t: "60s: 超时自动剔除（无 NaN）", c: "good" }
-            ],
-            explain: "没给标签时自动生成 <code>\"0\", \"1\"</code>（纯数字实验自动生成整数 <code>0, 1</code>），支持整数 <code>bins</code>，超时的记录不再混入空标签，也能正确归入“未命中”名单。"
-          }
-        },
-        {
-          id: "b24_3",
-          title: "4. 数字编号或反选就报错",
-          sub: "Issue #24.3",
-          inputTitle: "有些实验室用数字当事件编号（1.0 / 2.0），或者用列表查“没命中的事件”",
-          events: [
-            { t: "1 秒", e: "1.0（奖励）", c: "src" },
-            { t: "2 秒", e: "2.0（进食）", c: "ref" },
-            { t: "10 秒", e: "1.0（奖励）", c: "src" },
-            { t: "15 秒", e: "2.0（进食）", c: "ref" }
-          ],
-          note: "传入单个数字 <code>reference=2.0</code>，或传列表 <code>reference=[\"mag\"]</code> 并同时要求标出“没命中的（<code>add_inverse_as</code>）”。",
-          before: {
-            title: "💥 直接报错退回！",
-            chips: [
-              { t: "列表反选 → ValueError 长度不匹配", c: "bad" },
-              { t: "单个数字 2.0 → TypeError", c: "bad" }
-            ],
-            explain: "程序反选时傻乎乎地用 <code>==</code> 去拿整列数据和列表比；判断“是不是单个值”时只认文字 <code>str</code>，不认数字。"
-          },
-          after: {
-            title: "✅ 数字、文字、列表全部畅通无阻！",
-            chips: [
-              { t: "2s: 3.0（命中）", c: "good" },
-              { t: "15s: 3.0（命中）", c: "good" },
-              { t: "列表反选正常归类", c: "good" }
-            ],
-            explain: "反选统一改用 <code>.isin()</code>，任何非字符串单值（比如整数、浮点数）都会自动包装成单元素列表，多录音场景也完全一致。"
-          }
-        }
-      ];
+      <aside class="hero-aside" aria-label="本次修复概览">
+        <dl class="meta-list">
+          <div><dt>真实项目用途</dt><dd>行为神经科学实验室用来整理动物实验时间轴与事件延迟的 Python 工具包</dd></div>
+          <div><dt>仓库概况</dt><dd>5 星 · GPL-3.0 开源许可 · 独立维护者长期更新</dd></div>
+          <div><dt>对应缺陷与修复</dt><dd>公开缺陷第 24、25 号（已提交 PR #52 等待审核）</dd></div>
+          <div><dt>改动规模</dt><dd>仅动 2 个文件（核心模块与测试各 1 个），零多余改动</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
 
-      var activeIdx = 0;
-      var mode = "before";
-      var tabsEl = document.getElementById("bugTabs");
-      var stageEl = document.getElementById("labStage");
-      var modeBefore = document.getElementById("modeBefore");
-      var modeAfter = document.getElementById("modeAfter");
+  <!-- 01 真实用途与问答 -->
+  <section id="about" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2>先说清楚：这个项目到底干什么用</h2>
+      </div>
+      <div class="qa-layout">
+        <article class="qa-item">
+          <h3>它真实解决什么问题？</h3>
+          <div class="qa-answer">
+            <p>行为神经科学实验室做一次动物实验，往往会记录成千上万条带精确时间戳的动作：哪一秒亮了灯、哪一秒按了杠杆、哪一秒掉了粒料、哪一秒头伸进食槽。</p>
+            <p><strong>behapy</strong> 就是帮科研人员把这些原始流水账理顺的工具包。其中最常用的“按条件找事件”功能，能算出“从上一个线索出现，到动物做出目标反应，中间隔了多久”，再把算好的新事件贴回时间轴里供后续统计。</p>
+          </div>
+        </article>
 
-      function renderTabs() {
-        tabsEl.innerHTML = "";
-        bugs.forEach(function (b, i) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "bug-tab" + (i === activeIdx ? " active" : "");
-          btn.innerHTML = b.title + "<small>" + b.sub + "</small>";
-          btn.addEventListener("click", function () {
-            activeIdx = i;
-            renderTabs();
-            renderStage();
-          });
-          tabsEl.appendChild(btn);
-        });
+        <article class="qa-item">
+          <h3>这次修的 4 个毛病怎么理解？</h3>
+          <div class="qa-answer">
+            <p>打个比方，这套核算步骤就像一张“<strong>实验室打卡表里的 4 种算错账</strong>”：原本该认认真真按时间对账，结果在四种常见情况下算歪了或者干脆撂挑子。
+              <label for="sn-1" class="sidenote-number" aria-label="展开旁注 1"></label>
+              <input type="checkbox" id="sn-1" class="margin-toggle" />
+              <span class="sidenote">这里的“打卡表算错账”仅用来解释这 4 个计算缺陷的机制；项目本身是正经的动物行为实验时序分析工具。</span>
+            </p>
+            <p>第一种是两份奖励同一秒到达，打卡表重复盖了两次章；第二种是换了个常见袋子装名单，表就拒收罢工；第三种是按时间分档不写档名时乱贴单字标签，越界记录还混进了空名；第四种是同时查多个目标动作或只写一个数字编号，对账时长度对不上或直接报错。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>为什么这些错误必须修干净？</h3>
+          <div class="qa-answer">
+            <p>对科研数据来说，安静地算错比直接报错更危险。特别是第一种“同一时刻记两笔账”，程序不会提醒你出了问题，但后续做表格合并时行数会悄悄翻倍，可能让实验室的统计结论跟着跑偏。</p>
+            <p>修复时守住了同一条底线：<strong>绝不改变任何原本正确的结果</strong>，只把这 4 条出错的分支修平，并在“单次记录”和“多次记录合并”两条路径上同时加了回归考题。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜（比喻：实验室打卡表里的 4 种算错账） -->
+  <section id="story-lab" class="section" data-state="before">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <h2>四格分镜：打卡表里的账是怎么算错的</h2>
+      </div>
+      <p class="sec-intro">用“实验室打卡表”打个比方，点一下按钮，对照看看修复前后的账目变化。</p>
+      <div class="toggle-row" role="group" aria-label="分镜前后切换">
+        <button type="button" class="toggle-btn" id="btn-story-before" aria-pressed="true">翻看修复前（4 笔错账）</button>
+        <button type="button" class="toggle-btn" id="btn-story-after" aria-pressed="false">翻看修复后（账目清晰）</button>
+        <span class="live-status" id="story-status" aria-live="polite">当前画面：修复前，打卡表会重复记账、拒收容器或乱贴标签</span>
+      </div>
+
+      <div class="panels-grid">
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">01</span><span class="panel-tag">两种奖励同秒到达</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="同一时刻到达的两种奖励对照图">
+            <rect class="fill-bg ln" x="18" y="16" width="128" height="88" />
+            <text class="tx-m" x="30" y="36">第 1 秒（同时）</text>
+            <text class="tx" x="30" y="59">粒料 · 第 1 秒</text>
+            <text class="tx" x="30" y="80">糖水 · 第 1 秒</text>
+            <line class="ln" x1="146" y1="60" x2="174" y2="60" />
+            <g class="v-before">
+              <rect class="fill-d ln-d" x="174" y="22" width="128" height="76" />
+              <text class="tx-d" x="186" y="45">第 2 秒食槽</text>
+              <text class="tx-d" x="186" y="66">记了 2 笔奖励</text>
+              <text class="tx-m" x="186" y="84">后续统计翻倍</text>
+            </g>
+            <g class="v-after">
+              <rect class="fill-ok ln-ok" x="174" y="22" width="128" height="76" />
+              <text class="tx-ok" x="186" y="45">第 2 秒食槽</text>
+              <text class="tx-ok" x="186" y="66">只记 1 笔奖励</text>
+              <text class="tx-m" x="186" y="84">时间索引唯一</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">两条线索到食槽的间隔完全一样，旧版把两边都留下来，同一时刻硬生生盖了两个章。</span>
+            <span class="v-after">按目标发生时刻自动去重后，哪怕同时收到两种奖励，同一个食槽时刻也只留一笔账。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">02</span><span class="panel-tag">换种容器装名单</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="不同名单容器的接收情况对照图">
+            <rect class="fill-bg ln" x="18" y="20" width="112" height="80" />
+            <text class="tx-m" x="30" y="42">传入的筛选名单</text>
+            <text class="tx" x="30" y="64">圆括号固定组</text>
+            <text class="tx" x="30" y="83">集合 / 流水线</text>
+            <line class="ln" x1="130" y1="60" x2="174" y2="60" />
+            <g class="v-before">
+              <rect class="fill-d ln-d" x="174" y="26" width="128" height="68" />
+              <text class="tx-d" x="188" y="54">拼单时卡死</text>
+              <text class="tx-m" x="188" y="75">直接中断罢工</text>
+            </g>
+            <g class="v-after">
+              <rect class="fill-ok ln-ok" x="174" y="26" width="128" height="68" />
+              <text class="tx-ok" x="188" y="54">先统一装进清单</text>
+              <text class="tx-m" x="188" y="75">各种常见装法全通</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">旧版只认得方括号清单，一遇到圆括号固定组合就和默认清单拼不到一块，当场罢工。</span>
+            <span class="v-after">进门先做一次统一整理：无论是单条文字、单个数字、圆括号组合还是其他常见名单，都能顺畅收下。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">03</span><span class="panel-tag">分档起名与越界</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="延迟分档命名与越界处理对照图">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <text class="tx-m" x="32" y="37">按时间间隔自动分档（未填自定义档名）</text>
+            <line class="ln" x1="32" y1="45" x2="288" y2="45" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="67">档名拆成单字：“r”“a”“n”“g”…</text>
+              <text class="tx-d" x="32" y="88">越界记录：混入“空名”假事件</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="67">规范档名：“0”“1”（数字模式 0, 1）</text>
+              <text class="tx-ok" x="32" y="88">越界记录：干净剔除，不留空名</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">不写档名时，程序把一段描述文字逐字拆开当档名，直接报错；超出分档范围的记录还变出空名混进结果。</span>
+            <span class="v-after">现在既支持按份数自动等分，也自动起好整齐的编号档名，越界与空记录都会被妥善忽略。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">04</span><span class="panel-tag">多目标与数字编号</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="多个目标动作与数字编号对照图">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <text class="tx-m" x="32" y="37">查找“多个目标动作”或“单个数字编号”</text>
+            <line class="ln" x1="32" y1="45" x2="288" y2="45" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="67">同时查两个目标：表长对不上报错</text>
+              <text class="tx-d" x="32" y="88">传单个数字编号：直接拒收出错</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="67">改用“是否属于名单”逐行核对</text>
+              <text class="tx-ok" x="32" y="88">单个数字编号也能正常匹配</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">生成“未命中目标”反向记录时，旧版硬拿整列和一份名单一对一比对；只给单个数字编号时也没包成名单。</span>
+            <span class="v-after">改成“是否在目标名单内”后，单目标、多目标和纯数字编号都能稳稳对上，同一时刻的反向记录也不重复。</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 原生互动错账实验台（默认同屏对照） -->
+  <section id="ledger-lab" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2>错账实验台：亲手点看 4 种情况</h2>
+      </div>
+      <p class="sec-intro">默认开启“同屏对照”。点击左侧任意一种打卡情形，右侧模拟记录、实时状态图和前后判词会同步刷新。</p>
+
+      <div class="lab-stage" id="lab-stage">
+        <div class="case-list" role="tablist" aria-label="错账情形切换" aria-orientation="vertical">
+          <button type="button" class="case-btn" role="tab" aria-selected="true" data-case="tie">
+            两种奖励同时到达
+            <span class="case-sub">同一时刻重复记两笔账</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="container">
+            换种容器装名单
+            <span class="case-sub">换了个装法程序直接罢工</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="bins">
+            分档不写名或越界
+            <span class="case-sub">乱贴单字标签或混进空名</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="target">
+            多目标或数字编号
+            <span class="case-sub">表长对不上或拒收单个数字</span>
+          </button>
+        </div>
+
+        <div class="lab-panel" role="tabpanel" aria-live="polite">
+          <div class="lab-top">
+            <div class="lab-title" id="lab-title">两种奖励同时到达</div>
+            <div class="seg-group" role="group" aria-label="视图切换">
+              <button type="button" class="seg-btn" data-view="before" aria-pressed="false">修复前</button>
+              <button type="button" class="seg-btn" data-view="after" aria-pressed="false">修复后</button>
+              <button type="button" class="seg-btn" data-view="split" aria-pressed="true">同屏对照</button>
+            </div>
+          </div>
+
+          <div class="input-strip">
+            <span class="input-strip-k">当前模拟记录：</span>
+            <span class="input-strip-val" id="lab-input"></span>
+          </div>
+
+          <svg class="lab-svg" id="ledger-svg" viewBox="0 0 600 132" role="img" aria-label="打卡表对账流水线实时状态图"></svg>
+
+          <div class="verdicts is-split" id="verdicts">
+            <div class="vbox is-before" id="vbox-before">
+              <span class="vk">修复前结果</span>
+              <span class="vtitle" id="vb-title"></span>
+              <span class="vdesc" id="vb-desc"></span>
+            </div>
+            <div class="vbox is-after-ok" id="vbox-after">
+              <span class="vk">修复后结果</span>
+              <span class="vtitle" id="va-title"></span>
+              <span class="vdesc" id="va-desc"></span>
+            </div>
+          </div>
+
+          <p class="lab-why" id="lab-why"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 大白话体检单 -->
+  <section id="proof" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2>大白话体检单</h2>
+      </div>
+      <table class="proof-table">
+        <tbody>
+          <tr>
+            <td class="big-num">10 / 10</td>
+            <th scope="row">问题清单全部核清</th>
+            <td class="why">修复前 10 条复现案例全部命中公开缺陷里的报错或错账；修复后 10 条全部得到预期结果，零异常、不重复、无空名。</td>
+          </tr>
+          <tr>
+            <td class="big-num">58 / 58</td>
+            <th scope="row">事件模块考题零警告通过</th>
+            <td class="why">原本 54 道题全部通过；这次新加 4 道专项考题（同时覆盖单次记录与多次记录合并两条路径），一次全部通过且零警告。</td>
+          </tr>
+          <tr>
+            <td class="big-num">962</td>
+            <th scope="row">全库非界面测试通过</th>
+            <td class="why">在不需要图形界面的全部测试里，962 项通过、25 项按条件跳过、1211 个子项通过，确认没有牵连其他功能。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="honest-note">诚实补充：本次测试跳过了 4 个需要桌面界面组件的文件，全库非界面测试中另有 2 个与本次改动无关的既有环境差异（详见底部折叠附录），这里没有把未覆盖或受环境影响的项谎报成全绿。</p>
+    </div>
+  </section>
+
+  <!-- 05 下一步 -->
+  <section class="section">
+    <div class="wrap next-grid">
+      <div>
+        <div class="sec-head">
+          <span class="sec-no">05</span>
+          <h2>现在轮到谁</h2>
+        </div>
+        <p>完整补丁与 4 道新增回归测试已经通过 <a href="https://github.com/crnolan/behapy/pull/52">crnolan/behapy 的 PR #52</a> 提交给上游仓库维护者，当前状态为待审核。</p>
+        <p>等到维护者核对改动并确认合并，使用这个工具包整理动物实验时间轴的科研人员就不会再踩进这 4 种算错账的坑里。</p>
+      </div>
+      <div class="stamp-box" aria-hidden="true">
+        <svg viewBox="0 0 210 112" fill="none">
+          <rect class="st-ln" x="6" y="6" width="198" height="100" />
+          <rect class="st-acc" x="14" y="14" width="182" height="84" />
+          <text class="st-tx-a" x="28" y="45" font-size="14" font-weight="600">PR #52 已提交</text>
+          <text class="st-tx" x="28" y="68" font-size="13">等待维护者审核</text>
+          <text class="st-tx" x="28" y="88" font-size="11" fill="#525252">ComputeDown R02 · 复核中</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 唯一默认折叠附录 -->
+  <section id="appendix" class="wrap" style="padding: 28px 0 0;">
+    <details class="appendix">
+      <summary>给工程师看的附录（仓库标识、根因定位、测试原话与环境差异）</summary>
+      <div class="appendix-body">
+        <h3>一、仓库与 PR 标识</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>项目</th><th>值</th></tr></thead>
+            <tbody>
+              <tr><td>上游仓库</td><td><a href="https://github.com/crnolan/behapy" translate="no">crnolan/behapy</a>（5 星，GPL-3.0，独立维护者 Christopher Nolan，2022-04-14 创建，0.9.1 发布于 2026-12-19）</td></tr>
+              <tr><td>目标 Issue</td><td><a href="https://github.com/crnolan/behapy/issues/24">#24</a> 与 <a href="https://github.com/crnolan/behapy/issues/25">#25</a></td></tr>
+              <tr><td>上游 PR</td><td><a href="https://github.com/crnolan/behapy/pull/52">PR #52</a>（<code>OPEN</code>，待维护者审核）</td></tr>
+              <tr><td>Fork 分支</td><td><a href="https://github.com/ChenDianPeter-1/behapy/tree/fix-find-events-24-25"><code>ChenDianPeter-1/behapy:fix-find-events-24-25</code></a></td></tr>
+              <tr><td>PR 标题</td><td><code>Fix find_events iterables, tied sources, bins, and reference handling (#24, #25)</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>二、根因与改动文件</h3>
+        <ul>
+          <li><code>src/behapy/events.py</code>（<code>+59 / -23</code> 行）：涉及 <code>find_events</code> 及其内部辅助函数 <code>_find_events</code>、<code>_find_events_by_recording</code>、<code>_find_events_columns</code>。</li>
+          <li><strong>Issue #25</strong>：仅把 <code>str</code> 打包成 <code>list</code> 后直接执行 <code>reject = reject + source</code>，当一方是 <code>list</code>、另一方是 <code>tuple</code> 时抛出 <code>TypeError</code>。现新增 <code>_as_event_list(value)</code>（基于 <code>collections.abc.Iterable</code>），统一规范化 <code>reference</code> / <code>source</code> / <code>reject</code>（保留 <code>str</code> / <code>bytes</code> / 标量打包为单元素列表，支持 <code>tuple</code> / <code>set</code> / 生成器），并将 <code>.query(f"event_id.isin(...)")</code> 替换为 <code>.loc[_events["event_id"].isin(...)]</code>。</li>
+          <li><strong>Issue #24.1</strong>：如 <code>[(1, "pel"), (1, "suc"), (2, "mag")]</code> 中两条源事件到 <code>mag</code> 延迟相等，过滤 <code>min</code> 后同时保留并生成两条 <code>(2.0, "REW")</code>。现按 <code>onset</code>（多录音按 <code>["_rec", "onset"]</code>）去重。</li>
+          <li><strong>Issue #24.2</strong>：默认标签写成 <code>list(str(range(len(bins) - 1)))</code> 抛出 <code>ValueError</code>；整数 <code>bins=2</code> 调用 <code>len(bins)</code> 抛出 <code>TypeError</code>；越界产生 <code>NaN</code> 混入 <code>event_id</code>。现支持整数 <code>bins</code>、<code>IntervalIndex</code> 与可迭代边界列表；数值型 <code>event_id</code> 下默认标签用整数 <code>[0, 1, ...]</code>，否则用字符串 <code>["0", "1", ...]</code>；空匹配跳过 <code>pd.cut</code>；丢弃越界 <code>NaN</code> 行后再拼接与处理 <code>add_inverse_as</code>。</li>
+          <li><strong>Issue #24.3</strong>：<code>add_inverse_as</code> 用 <code>events["event_id"] == reference</code> 比较列表抛出 <code>ValueError</code>；仅判断 <code>isinstance(reference, str)</code> 导致标量数字直接传给 <code>isin()</code> 抛出 <code>TypeError</code>。现统一走 <code>_as_event_list</code> 并改用 <code>events["event_id"].isin(reference)</code>，同时对同 <code>onset</code> 的多参考类型去重。</li>
+          <li><code>tests/test_events.py</code>（<code>+105</code> 行）：在 <code>TestFindEvents</code> 中新增 4 个回归测试方法（通过 <code>self._find</code> 将 <code>FutureWarning</code> 转为错误），覆盖单录音与多录音路径。</li>
+        </ul>
+
+        <h3>三、本机验证原话与环境差异</h3>
+        <ul>
+          <li>环境：Windows，Python <code>3.14.3</code>，<code>pandas 3.1.2</code>，<code>numpy 2.6.0</code>，<code>scipy 1.18.1</code>，<code>pytest 9.2.0</code>。</li>
+          <li>基线（修复前）：<code>pytest tests/test_events.py</code> 为 <code>54 passed</code>；<code>repro_behapy.py</code> 10/10 条复现命中 Issue #24 / #25 报告的异常与错误输出。</li>
+          <li>修复后：<code>repro_behapy.py</code> 10/10 条返回预期结果、零异常、索引唯一、无 <code>NaN</code>；<code>pytest tests/test_events.py</code> 为 <code>58 passed in 6.88s</code>（0 warnings）。</li>
+          <li>全量非 GUI 测试（忽略需可选依赖 <code>PySide6</code> / <code>panel</code> / <code>bokeh</code> / <code>pytest-qt</code> 的 4 个文件：<code>test_desktop.py</code>、<code>test_desktop_import.py</code>、<code>test_dashboard.py</code>、<code>test_workbench.py</code>）：<code>962 passed, 25 skipped, 1211 subtests passed</code>（耗时 13m22s）。</li>
+          <li>其余 2 个失败均与本次改动无关（既有环境差异）：
+            <ol>
+              <li><code>test_console.py::CommandTests::test_the_desktop_without_its_packages (package='pyqtgraph')</code>：测试虚拟环境未安装 <code>PySide6</code>，检测顺序先报 <code>PySide6</code> 缺失。</li>
+              <li><code>test_tdt.py::GenerateMappingTests::test_a_label_from_the_file_name_is_not_the_name_of_an_events_file</code>：Windows 临时目录 8.3 短路径与完整用户名不一致导致路径字面量比对失败。</li>
+            </ol>
+          </li>
+          <li>5 条 <code>Pandas4Warning</code> 均来自未改动的 <code>src/behapy/importers/plan.py:628</code>；<code>events.py</code> 零警告。</li>
+        </ul>
+
+        <h3>四、本地关联文件</h3>
+        <ul>
+          <li>技术报告：<a href="../02_技术报告与补丁/R02_behapy_技术报告.md"><code>../02_技术报告与补丁/R02_behapy_技术报告.md</code></a></li>
+          <li>补丁文件：<a href="../02_技术报告与补丁/R02_behapy_issues24-25.patch"><code>../02_技术报告与补丁/R02_behapy_issues24-25.patch</code></a></li>
+          <li>旧版归档：<a href="../99_历史归档/R01-R05_v1旧版小白指南/R02_behapy_小白指南.html"><code>../99_历史归档/R01-R05_v1旧版小白指南/R02_behapy_小白指南.html</code></a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>ComputeDown · 算力下乡行动第二站（R02 重制版） · 零外部依赖离线单文件报告</span>
+  <span class="foot-links">
+    <a href="../02_技术报告与补丁/R02_behapy_技术报告.md">技术报告</a>
+    <a href="../02_技术报告与补丁/R02_behapy_issues24-25.patch">补丁文件</a>
+    <a href="../99_历史归档/R01-R05_v1旧版小白指南/R02_behapy_小白指南.html">v1 旧版归档</a>
+  </span>
+</footer>
+
+<script>
+(function () {
+  /* 四格分镜前后切换 */
+  var storyLab = document.getElementById("story-lab");
+  var btnStoryBefore = document.getElementById("btn-story-before");
+  var btnStoryAfter = document.getElementById("btn-story-after");
+  var storyStatus = document.getElementById("story-status");
+
+  function setStory(state) {
+    storyLab.setAttribute("data-state", state);
+    var isBefore = state === "before";
+    btnStoryBefore.setAttribute("aria-pressed", String(isBefore));
+    btnStoryAfter.setAttribute("aria-pressed", String(!isBefore));
+    storyStatus.textContent = isBefore
+      ? "当前画面：修复前，打卡表会重复记账、拒收容器或乱贴标签"
+      : "当前画面：修复后，账目唯一、容器通用、分档与多目标全部畅通";
+  }
+
+  btnStoryBefore.addEventListener("click", function () { setStory("before"); });
+  btnStoryAfter.addEventListener("click", function () { setStory("after"); });
+
+  /* 错账实验台数据（全部使用纯中文大白话，无英文异常名或代码术语） */
+  var CASES = {
+    tie: {
+      title: "两种奖励同时到达",
+      input: "第 1 秒“粒料” + 第 1 秒“糖水”  ->  第 2 秒“食槽”",
+      rows: [
+        { label: "第 1 秒“粒料”到食槽延迟", before: "1 秒 · 入账", after: "1 秒 · 合并" },
+        { label: "第 1 秒“糖水”到食槽延迟", before: "1 秒 · 入账", after: "同刻去重" },
+        { label: "第 2 秒生成的新奖励记录", before: "重复 2 笔", after: "唯一 1 笔" }
+      ],
+      badFlags: [true, true, true],
+      okFlags: [false, true, true],
+      vbTitle: "同一个食槽时刻记了 2 笔账",
+      vbDesc: "两种奖励到食槽的时间完全一样，程序全留了下来，后续拼表统计行数直接翻倍。",
+      vaTitle: "只保留唯一的 1 笔新记录",
+      vaDesc: "按目标发生时刻自动去重（多次记录合并时也会按各次实验分别去重），索引干净唯一。",
+      why: "这笔错账最隐蔽——程序根本不报错，只会悄悄把一次奖励算成两次，很容易误导后续的实验统计。"
+    },
+    container: {
+      title: "换种容器装名单",
+      input: "筛选名单改用“圆括号固定组”“集合”或“一次性流水线”传入",
+      rows: [
+        { label: "圆括号固定组与默认清单拼单", before: "直接报错", after: "统一整理" },
+        { label: "集合或一次性读取的流水线", before: "中途丢失", after: "一次收齐" },
+        { label: "单条文字或单个数字直接传入", before: "部分拒收", after: "自动装袋" }
+      ],
+      badFlags: [true, true, true],
+      okFlags: [true, true, true],
+      vbTitle: "换个装法程序直接罢工",
+      vbDesc: "原本只认方括号清单，一遇上圆括号组合就直接提示无法拼接并中断计算。",
+      vaTitle: "常见名单容器全部顺畅接收",
+      vaDesc: "入口处先把各种常见装法统一成同一张清单，既不中途崩溃，也不会把只能读一次的流水线读空。",
+      why: "科研人员在脚本里随手用圆括号写一组事件名再常见不过，程序理应把它们一视同仁地收进来。"
+    },
+    bins: {
+      title: "分档不写名或越界",
+      input: "延迟区间设为 0~2 秒与 2~5 秒，但不填档名；另有一条 8 秒越界记录",
+      rows: [
+        { label: "未填档名时自动生成档名", before: "拆字报错", after: "规范编号" },
+        { label: "只填“分成几档”这个整数", before: "无法测量", after: "自动等分" },
+        { label: "8 秒越界记录（不在档内）", before: "混入空名", after: "干净剔除" }
+      ],
+      badFlags: [true, true, true],
+      okFlags: [true, true, true],
+      vbTitle: "乱贴单字标签或混进空名",
+      vbDesc: "自动起名时把一段文字拆成一个个单字当档名，数字分档也算不下去；越界记录还变出空名混入结果。",
+      vaTitle: "自动起好档名并剔除越界空记录",
+      vaDesc: "现在支持直接填分档份数，默认档名整齐统一（数字型用整数，文字型用字符），越界和空匹配都会安全跳过。",
+      why: "不填档名就想要默认分组是最省心的用法，把越界记录直接丢掉也能避免后面统计时冒出莫名其妙的空行。"
+    },
+    target: {
+      title: "多目标或数字编号",
+      input: "同时查找“按左键”和“按右键”两个目标；或只传入数字编号 1",
+      rows: [
+        { label: "同时查两个目标动作并补记未命中", before: "表长不符", after: "逐行核对" },
+        { label: "事件名是数字时只传单个编号 1", before: "直接拒收", after: "正常匹配" },
+        { label: "同一时刻出现多种目标的反向记录", before: "可能重复", after: "唯一去重" }
+      ],
+      badFlags: [true, true, true],
+      okFlags: [true, true, true],
+      vbTitle: "表长对不上或拒收单个数字",
+      vbDesc: "旧版拿整列记录和一份多目标名单硬比长度，遇到纯数字编号又忘了先装进名单，当场报错。",
+      vaTitle: "多目标与数字编号一路畅通",
+      vaDesc: "改用“是否属于目标名单”判断，单个数字也会先规范装袋，并对同一时刻的反向记录做去重保护。",
+      why: "不少实验设备导出的原始记录直接用数字代号表示刺激类型，把“多目标”和“单个数字”都理顺才算真正可用。"
+    }
+  };
+
+  var currentCase = "tie";
+  var currentView = "split";
+  var caseBtns = document.querySelectorAll(".case-btn");
+  var segBtns = document.querySelectorAll(".seg-btn");
+  var labTitle = document.getElementById("lab-title");
+  var labInput = document.getElementById("lab-input");
+  var ledgerSvg = document.getElementById("ledger-svg");
+  var verdicts = document.getElementById("verdicts");
+  var vboxBefore = document.getElementById("vbox-before");
+  var vboxAfter = document.getElementById("vbox-after");
+  var vbTitle = document.getElementById("vb-title");
+  var vbDesc = document.getElementById("vb-desc");
+  var vaTitle = document.getElementById("va-title");
+  var vaDesc = document.getElementById("va-desc");
+  var labWhy = document.getElementById("lab-why");
+
+  function esc(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderSvg(data, view) {
+    var viewLabel = view === "before" ? "修复前" : view === "after" ? "修复后" : "同屏对照";
+    var htmlSvg = "";
+    htmlSvg += '<rect x="1" y="1" width="598" height="130" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    htmlSvg += '<text x="16" y="22" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="#525252">逐项核账状态（' + viewLabel + '）</text>';
+    data.rows.forEach(function (row, idx) {
+      var y = 40 + idx * 30;
+      htmlSvg += '<line x1="16" y1="' + (y - 6) + '" x2="584" y2="' + (y - 6) + '" stroke="#EFEFEA" stroke-width="1"/>';
+      htmlSvg += '<text x="16" y="' + (y + 12) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="12" fill="#0D0D0D">' + esc(row.label) + '</text>';
+      if (view === "before" || view === "split") {
+        var bx = view === "split" ? 318 : 458;
+        var bBad = data.badFlags[idx];
+        htmlSvg += '<rect x="' + bx + '" y="' + (y - 2) + '" width="124" height="20" fill="' + (bBad ? "var(--danger-soft)" : "#F7F7F5") + '" stroke="' + (bBad ? "var(--danger)" : "#D9D9D4") + '" stroke-width="1"/>';
+        htmlSvg += '<text x="' + (bx + 62) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" font-weight="600" fill="' + (bBad ? "var(--danger)" : "#525252") + '">前：' + esc(row.before) + '</text>';
       }
-
-      function renderStage() {
-        var b = bugs[activeIdx];
-        var res = b[mode];
-        var evHtml = b.events.map(function (ev) {
-          return "<div class=\"ev-chip " + ev.c + "\"><span>" + ev.e + "</span><small>" + ev.t + "</small></div>";
-        }).join("");
-        var chipHtml = res.chips.map(function (ch) {
-          return "<span class=\"out-chip " + ch.c + "\">" + ch.t + "</span>";
-        }).join("");
-
-        stageEl.innerHTML =
-          "<div style=\"font-size:14px;font-weight:700;color:#1F2421;\">" + b.inputTitle + "</div>" +
-          "<div class=\"timeline\">" + evHtml + "</div>" +
-          "<p style=\"font-size:13.8px;color:#5A635E;margin:0 0 14px;\">" + b.note + "</p>" +
-          "<div class=\"result-box " + mode + "\">" +
-            "<div class=\"result-title\">" + res.title + "</div>" +
-            "<div class=\"out-chips\">" + chipHtml + "</div>" +
-            "<p style=\"margin:6px 0 0;font-size:14px;line-height:1.6;\">" + res.explain + "</p>" +
-          "</div>";
+      if (view === "after" || view === "split") {
+        var ax = 458;
+        var aOk = data.okFlags[idx];
+        htmlSvg += '<rect x="' + ax + '" y="' + (y - 2) + '" width="124" height="20" fill="' + (aOk ? "var(--ok-soft)" : "#F7F7F5") + '" stroke="' + (aOk ? "var(--ok)" : "#0D0D0D") + '" stroke-width="1"/>';
+        htmlSvg += '<text x="' + (ax + 62) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" font-weight="600" fill="' + (aOk ? "var(--ok)" : "#0D0D0D") + '">后：' + esc(row.after) + '</text>';
       }
+    });
+    ledgerSvg.innerHTML = htmlSvg;
+  }
 
-      modeBefore.addEventListener("click", function () {
-        mode = "before";
-        modeBefore.classList.add("active");
-        modeAfter.classList.remove("active");
-        renderStage();
+  function renderLab(pulse) {
+    var data = CASES[currentCase];
+    labTitle.textContent = data.title;
+    labInput.textContent = data.input;
+    vbTitle.textContent = data.vbTitle;
+    vbDesc.textContent = data.vbDesc;
+    vaTitle.textContent = data.vaTitle;
+    vaDesc.textContent = data.vaDesc;
+    labWhy.textContent = data.why;
+    verdicts.classList.toggle("is-split", currentView === "split");
+    vboxBefore.style.display = currentView === "after" ? "none" : "block";
+    vboxAfter.style.display = currentView === "before" ? "none" : "block";
+    renderSvg(data, currentView);
+    if (pulse) {
+      [vboxBefore, vboxAfter].forEach(function (el) {
+        el.classList.remove("is-pulse");
+        void el.offsetWidth;
+        el.classList.add("is-pulse");
+        setTimeout(function () { el.classList.remove("is-pulse"); }, 220);
       });
-      modeAfter.addEventListener("click", function () {
-        mode = "after";
-        modeAfter.classList.add("active");
-        modeBefore.classList.remove("active");
-        renderStage();
-      });
+    }
+  }
 
-      renderTabs();
-      renderStage();
-    })();
-  </script>
+  caseBtns.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      currentCase = btn.getAttribute("data-case");
+      caseBtns.forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+      renderLab(true);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var next = (idx + (e.key === "ArrowDown" ? 1 : -1) + caseBtns.length) % caseBtns.length;
+        caseBtns[next].focus();
+        caseBtns[next].click();
+      }
+    });
+  });
+
+  segBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentView = btn.getAttribute("data-view");
+      segBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+      renderLab(true);
+    });
+  });
+
+  renderLab(false);
+})();
+</script>
 </body>
 </html>

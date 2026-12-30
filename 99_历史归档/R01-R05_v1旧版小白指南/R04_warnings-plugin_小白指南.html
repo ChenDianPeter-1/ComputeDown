@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ComputeDown 第四轮成果报告｜治好“死循环校对员”的正则表达式</title>
+  <style>
+    :root {
+      --bg: #FAF8F4;
+      --surface: #FFFFFF;
+      --surface-warm: #F3EFE6;
+      --ink: #1F2421;
+      --muted: #5A635E;
+      --line: #E3DDD0;
+      --accent: #D95D39;
+      --accent-soft: #FDF0EC;
+      --safe: #2A7B59;
+      --safe-soft: #EAF5F0;
+      --info: #3B6EA5;
+      --info-soft: #EDF3F9;
+      --shadow: 0 10px 30px rgba(31, 36, 33, 0.06);
+      --radius: 18px;
+      --radius-sm: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.72; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(217, 93, 57, 0.06), transparent 36%),
+        radial-gradient(circle at 90% 8%, rgba(42, 123, 89, 0.07), transparent 34%),
+        var(--bg);
+    }
+
+    .progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 4px; background: rgba(31, 36, 33, 0.06); z-index: 100; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--safe)); transition: width 0.1s linear; }
+
+    .container { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-size: 14px; color: var(--muted); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
+    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 0 4px var(--safe-soft); }
+    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; }
+    .nav-links a:hover { color: var(--safe); }
+
+    .hero { padding: 38px 0 34px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 999px; background: var(--surface);
+      border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--safe); margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.24; margin: 0 0 18px; letter-spacing: -0.025em; font-weight: 800; }
+    .hero-sub { font-size: clamp(16.5px, 2vw, 19.5px); color: var(--muted); max-width: 780px; margin: 0 0 28px; }
+    .hero-sub strong { color: var(--ink); }
+
+    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 34px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
+      font-size: 15px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer;
+    }
+    .btn-primary { background: var(--safe); color: #fff; box-shadow: 0 8px 20px rgba(42, 123, 89, 0.24); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .stat-num { font-size: 31px; font-weight: 800; line-height: 1.1; margin-bottom: 6px; letter-spacing: -0.02em; }
+    .stat-num.accent { color: var(--accent); }
+    .stat-num.safe { color: var(--safe); }
+    .stat-num.info { color: var(--info); }
+    .stat-label { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .stat-desc { font-size: 13px; color: var(--muted); line-height: 1.45; }
+
+    section { margin-top: 62px; scroll-margin-top: 28px; }
+    .sec-tag { font-size: 13px; font-weight: 700; color: var(--info); letter-spacing: 0.08em; margin-bottom: 8px; }
+    h2 { font-size: clamp(24px, 3vw, 31px); line-height: 1.3; margin: 0 0 12px; letter-spacing: -0.02em; }
+    .sec-lead { font-size: 16.5px; color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; box-shadow: var(--shadow); }
+
+    /* Story analogy */
+    .story-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+    .story-node { background: var(--surface-warm); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
+    .story-node .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
+    .story-node strong { display: block; font-size: 15px; margin-bottom: 4px; }
+    .story-node span { font-size: 13px; color: var(--muted); }
+
+    .bonus-callout {
+      margin-top: 18px; padding: 16px 20px; border-radius: var(--radius-sm);
+      background: var(--info-soft); border: 1px solid rgba(59, 110, 165, 0.25); font-size: 14.5px; color: var(--ink);
+    }
+    .bonus-callout strong { color: var(--info); }
+
+    /* Interactive ReDoS Lab */
+    .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
+    .case-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+    .case-tab {
+      border: 1.5px solid var(--line); background: var(--surface-warm); border-radius: var(--radius-sm);
+      padding: 12px 14px; font-size: 13.8px; font-weight: 700; cursor: pointer; text-align: left;
+      color: var(--muted); font-family: var(--font); transition: all 0.2s;
+    }
+    .case-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .case-tab small { display: block; font-weight: 400; font-size: 12px; opacity: 0.85; margin-top: 3px; }
+
+    .slider-panel {
+      background: #FCFBF8; border: 1px solid var(--line); border-radius: var(--radius-sm);
+      padding: 16px 20px; margin-bottom: 18px;
+    }
+    .slider-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+    .slider-label { font-size: 14.5px; font-weight: 700; }
+    .slider-badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
+      background: var(--info-soft); color: var(--info); font-size: 13.5px; font-weight: 700; font-family: var(--mono);
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .step-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .step-pill {
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: var(--mono);
+    }
+    .step-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+    .meter-card { border-radius: var(--radius-sm); padding: 18px 20px; border: 1.5px solid var(--line); }
+    .meter-card.before { background: var(--accent-soft); border-color: rgba(217, 93, 57, 0.4); }
+    .meter-card.after { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.4); }
+    .meter-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+    .meter-card.before .meter-head { color: #9E2E14; }
+    .meter-card.after .meter-head { color: #1E5A40; }
+    .meter-num { font-size: 30px; font-weight: 800; font-family: var(--mono); line-height: 1.15; margin-bottom: 8px; }
+    .meter-card.before .meter-num { color: var(--accent); }
+    .meter-card.after .meter-num { color: var(--safe); }
+    .bar-track { height: 14px; background: rgba(255, 255, 255, 0.85); border-radius: 999px; overflow: hidden; border: 1px solid rgba(31, 36, 33, 0.08); }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+    .bar-fill.before { background: linear-gradient(90deg, #E58163, var(--accent)); }
+    .bar-fill.after { background: linear-gradient(90deg, #4B9F7C, var(--safe)); }
+    .meter-sub { font-size: 13px; color: var(--ink); margin-top: 8px; line-height: 1.5; }
+
+    .speedup-banner {
+      background: var(--surface-warm); border: 1px solid var(--line); border-radius: var(--radius-sm);
+      padding: 13px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-size: 14.5px; margin-bottom: 18px;
+    }
+    .speedup-banner strong { color: var(--safe); font-size: 17px; font-family: var(--mono); }
+
+    .chart-box {
+      background: #FCFBF8; border: 1px solid var(--line); border-radius: var(--radius-sm);
+      padding: 16px 18px 12px;
+    }
+    .chart-title { font-size: 13.5px; font-weight: 700; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+    .legend { display: inline-flex; gap: 14px; font-size: 12.5px; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot.before { background: var(--accent); }
+    .dot.after { background: var(--safe); }
+    svg.curve-svg { width: 100%; height: auto; display: block; }
+    .note-tiny { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+
+    /* Verify */
+    .verify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .v-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .v-card h3 { margin: 0 0 8px; font-size: 24px; color: var(--safe); }
+    .v-card strong { display: block; margin-bottom: 4px; font-size: 15px; }
+    .v-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    /* Bonus fixes grid */
+    .bonus-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .bonus-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 18px; }
+    .bonus-item strong { display: block; font-size: 14.8px; margin-bottom: 4px; color: var(--ink); }
+    .bonus-item p { margin: 0; font-size: 13.8px; color: var(--muted); }
+
+    details { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+    summary { padding: 14px 18px; cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--info); background: var(--info-soft); user-select: none; }
+    .details-body { padding: 16px 20px; font-size: 14px; color: var(--muted); }
+    code { font-family: var(--mono); font-size: 12.8px; background: var(--surface-warm); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
+
+    .next-card {
+      background: var(--surface); border: 2px solid var(--info); border-radius: 22px;
+      padding: 26px 28px; box-shadow: 0 12px 32px rgba(59, 110, 165, 0.12);
+    }
+
+    footer { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); }
+
+    @media (max-width: 820px) {
+      .stats-grid, .story-flow { grid-template-columns: repeat(2, 1fr); }
+      .case-tabs, .compare-grid, .verify-grid, .bonus-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    @media (max-width: 520px) {
+      .stats-grid, .story-flow { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+
+  <div class="container">
+    <nav class="topbar">
+      <div class="brand"><span class="brand-dot"></span>ComputeDown · 第四轮报告</div>
+      <div class="nav-links">
+        <a href="#story">一句话看懂</a>
+        <a href="#lab">快慢互动滑块</a>
+        <a href="#bonus">顺手修好的坑</a>
+        <a href="#verify">实测成绩单</a>
+        <a href="#next">下一步</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">第四轮行动报告 · 零基础互动版</div>
+      <h1>校对员找不到冒号，竟把同一句话换着法子重读了几百万遍。</h1>
+      <p class="hero-sub">
+        <strong>一句话总结：</strong>第四轮我们修复了只有 <strong>8 颗星</strong>、在自动检查流水线里广泛使用的开源插件 <code>melexis/warnings-plugin</code>。它的 Coverity 告警匹配规则存在“<strong>灾难性回头重读（ReDoS）</strong>”：遇到一行 6,000 字的无害长文字，旧版竟然要卡住将近 <strong>1.5 秒</strong>！我们换上了“<strong>从行头一口气读到底</strong>”的新规则，同样长度瞬间缩到 <strong>0.64 毫秒</strong>（快了 <strong>2,200 多倍</strong>），就算加长到 <strong>50,000 字</strong>也只要 <strong>7 毫秒</strong>。
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#lab">🎚️ 拖动滑块亲测「快慢差距」</a>
+        <a class="btn btn-secondary" href="https://github.com/melexis/warnings-plugin/issues/162" target="_blank" rel="noopener">↗ 查看原问题 Issue #162</a>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-num accent">1,434 ms</div>
+          <div class="stat-label">旧版读 6,000 字耗时</div>
+          <div class="stat-desc">纯字母无 CID 长行，字数变 6 倍耗时暴涨 37 倍</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num safe">0.64 ms</div>
+          <div class="stat-label">新版读 6,000 字耗时</div>
+          <div class="stat-desc">同一行文字，速度直接快了约 2,238 倍</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num info">7.14 ms</div>
+          <div class="stat-label">50,000 字极限最慢</div>
+          <div class="stat-desc">独立复核员压测 21 种刁钻长行，全部线性起飞</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num safe">11 / 11</div>
+          <div class="stat-label">Coverity 单测全过</div>
+          <p class="stat-desc" style="margin:0;">+11 个子测试与 flake8 代码体检全绿</p>
+        </div>
+      </div>
+    </header>
+
+    <section id="story">
+      <div class="sec-tag">第一步 · 什么是“正则回溯慢到卡死（ReDoS）”？</div>
+      <h2>把找告警的程序，想象成一个特别死板的校对员</h2>
+      <p class="sec-lead">
+        这个工具的工作，是在成千上万行编译日志里挑出 Coverity 报出的代码缺陷。旧规则有个要命的毛病：<strong>它没规定必须从行头开始找</strong>。
+      </p>
+
+      <div class="card">
+        <div class="story-flow">
+          <div class="story-node">
+            <span class="emoji">📜</span>
+            <strong>1. 递来一行超长文字</strong>
+            <span>比如 6,000 个字母，里面根本没有 <code>CID</code></span>
+          </div>
+          <div class="story-node">
+            <span class="emoji">🧐</span>
+            <strong>2. 旧校对员从第 1 个字查</strong>
+            <span>一路扫到末尾，发现没有 <code>CID</code>，宣告失败</span>
+          </div>
+          <div class="story-node">
+            <span class="emoji">🔁</span>
+            <strong>3. 退回第 2 个字重新查！</strong>
+            <span>第 2 个、第 3 个、第 4 个……傻傻重复几百万次比对</span>
+          </div>
+          <div class="story-node">
+            <span class="emoji">⚡</span>
+            <strong>4. 新校对员钉死行头</strong>
+            <span>一口气读完没撞上就立刻翻篇，绝不回头反复嚼</span>
+          </div>
+        </div>
+        <div class="bonus-callout">
+          <strong>💡 一句话记住平方级 vs 线性：</strong>句子变长 <strong>10 倍</strong>，老办法的工作量会变成 <strong>100 倍</strong>（<code>10 × 10</code>）；新办法只变成 <strong>10 倍</strong>。如果日志里混进一行 50,000 字的异常输出，老办法能直接把整条自动化流水线卡到超时！
+        </div>
+      </div>
+    </section>
+
+    <section id="lab">
+      <div class="sec-tag">第二步 · 互动实验室</div>
+      <h2>拖动滑块，亲眼看“老办法飙上天”和“新办法贴地飞”</h2>
+      <p class="sec-lead">所有基准点均来自 Python 3.14.3 实测数据（修复前/后对比）。先选一种让旧版崩溃的长文字，再切换或拖动文字长度 <code>n</code>。</p>
+
+      <div class="lab">
+        <div class="case-tabs" id="caseTabs"></div>
+
+        <div class="slider-panel">
+          <div class="slider-top">
+            <span class="slider-label">拖动文字长度 n（单位：字符）</span>
+            <span class="slider-badge" id="lenBadge">n = 6,000 字符</span>
+          </div>
+          <input type="range" id="lenSlider" min="1000" max="6000" step="100" value="6000" />
+          <div class="step-pills" id="stepPills">
+            <button class="step-pill" data-n="1000" type="button">n=1,000（实测）</button>
+            <button class="step-pill" data-n="3000" type="button">n=3,000（实测）</button>
+            <button class="step-pill active" data-n="6000" type="button">n=6,000（实测）</button>
+          </div>
+        </div>
+
+        <div class="compare-grid">
+          <div class="meter-card before">
+            <div class="meter-head">🔴 修复前（死循环回头重读）</div>
+            <div class="meter-num" id="beforeVal">1,434.60 ms</div>
+            <div class="bar-track"><div class="bar-fill before" id="beforeBar" style="width: 100%;"></div></div>
+            <div class="meter-sub" id="beforeSub">字数拉长到 6,000 后，耗时像坐火箭一样往上窜</div>
+          </div>
+          <div class="meter-card after">
+            <div class="meter-head">🟢 修复后（钉死行头一遍读完）</div>
+            <div class="meter-num" id="afterVal">0.64 ms</div>
+            <div class="bar-track"><div class="bar-fill after" id="afterBar" style="width: 1%;"></div></div>
+            <div class="meter-sub" id="afterSub">几乎瞬间完成！即便拉长到 20,000 字也仅 2.12 ms</div>
+          </div>
+        </div>
+
+        <div class="speedup-banner">
+          <span id="speedupLabel">在当前长度 <strong>n = 6,000</strong> 下，新规则比旧规则快了：</span>
+          <strong id="speedupNum">2,238×</strong>
+        </div>
+
+        <div class="chart-box">
+          <div class="chart-title">
+            <span>增长曲线对比（毫秒 ms · 越平越快）</span>
+            <span class="legend">
+              <span><i class="dot before"></i>修复前 O(n²)</span>
+              <span><i class="dot after"></i>修复后 O(n)</span>
+            </span>
+          </div>
+          <svg class="curve-svg" id="curveSvg" viewBox="0 0 680 220" role="img" aria-label="修复前平方级耗时与修复后线性耗时曲线对比"></svg>
+          <div class="note-tiny" id="chartNote">实心圆点为 Python 3.14.3 真实测得数据（n=1,000 / 3,000 / 6,000）；中间滑块数值按分段曲线估算。</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="bonus">
+      <div class="sec-tag">第三步 · 顺手修好的 5 个隐藏小坑</div>
+      <h2>不光跑得快，认得也更准了</h2>
+      <div class="bonus-grid">
+        <div class="bonus-item">
+          <strong>🪟 Windows 盘符不再被“咬掉”</strong>
+          <p>以前遇到 <code>C:\Program Files (x86)\My App\main.c</code>，旧规则会悄悄丢掉 <code>C:</code>，还不认识括号、加号；现在完整认出来！</p>
+        </div>
+        <div class="bonus-item">
+          <strong>📝 描述里的冒号不再捣乱</strong>
+          <p>如果告警描述末尾写了 <code>note: foo bar, baz</code>，旧规则会把分类名抓错导致漏报；现在改用非贪婪匹配，准确区分检查器与分类。</p>
+        </div>
+        <div class="bonus-item">
+          <strong>🧹 汇总表行不再“假装是告警”</strong>
+          <p>旧规则没锁行头，导致汇总表 <code>cov_out.txt</code> 里 11 行普通表格全被误判成新缺陷（路径前面还多了一个空格），修复后归零。</p>
+        </div>
+        <div class="bonus-item">
+          <strong>📖 补上 <code>oneline</code> 使用说明</strong>
+          <p>按 Issue #162 要求，在 <code>README.rst</code>（文档页同步引用）明确注明运行 <code>cov-run-desktop</code> 时必须加上 <code>--text-output-style=oneline</code>。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="verify">
+      <div class="sec-tag">第四步 · 实测成绩单</div>
+      <h2>独立复核员压测了 21 种“毒舌输入”，全部通过</h2>
+      <p class="sec-lead">为了确保没漏掉任何一个隐蔽的慢速死角，复核员专门写了一套严苛的对抗测试，一路测到 20 万字符：</p>
+
+      <div class="verify-grid">
+        <div class="v-card">
+          <h3>200,000 字</h3>
+          <strong>翻倍长，耗时只翻约 2 倍</strong>
+          <p>从 10 万字加倍到 20 万字：<code>9.94 → 20.45 ms</code>（2.06×）、<code>10.44 → 19.93 ms</code>（1.91×），妥妥的真·线性速度。</p>
+        </div>
+        <div class="v-card">
+          <h3>11 / 11</h3>
+          <strong>Coverity 单测 & 夹具等价</strong>
+          <p>原有真实日志夹具结果完全一致（<code>coverity_full.txt</code> 11 条、<code>coverity_single_defect.txt</code> 2 条、<code>mixed_warnings.txt</code> 2 条）。</p>
+        </div>
+        <div class="v-card">
+          <h3>0 问题</h3>
+          <strong>代码规范与审核全绿</strong>
+          <p><code>flake8 src tests</code> 零报错，全库 152 条通过（16 项失败均为既有 Windows 路径斜杠与 Linux 命令差异）。</p>
+        </div>
+      </div>
+
+      <details>
+        <summary>🔎 为什么不用 Python 新语法 <code>(?>...)</code>？</summary>
+        <div class="details-body">
+          因为这个项目明确支持 <strong>Python 3.10 及以上</strong>，而原子组语法要 Python 3.11 才有。我们直接靠“锚定行首 + 字符集互不重叠”就从数学上消除了回溯，兼容老版本又干净利落！
+        </div>
+      </details>
+
+      <details>
+        <summary>🔧 这次改动到底有多克制？（透明清单）</summary>
+        <div class="details-body">
+          <ul>
+            <li>只动了 <strong>3 个文件</strong>（+171 / -1 行）：<code>src/mlx/warnings/regex_checker.py</code>（+9/-1）、<code>README.rst</code>（+5）、<code>tests/test_coverity.py</code>（+157）。</li>
+            <li>所有修改与独立复核均在本地完成，尚未向 GitHub 发起任何写操作或 PR。</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section id="next">
+      <div class="sec-tag">第五步 · 已经上线啦</div>
+      <h2>已自动提交正式 PR #193，等待维护者审核合并！</h2>
+      <div class="next-card">
+        <p style="margin: 0 0 12px; font-size: 16px;">
+          提交哈希 <code>63ad1c6</code>（分支 <code>fix/coverity-regex-redos</code>）已通过独立复核（<strong>0 阻塞问题</strong>），并已自动完成 <strong>Fork → 推送 → 创建正式 PR</strong>！
+        </p>
+        <p style="margin: 0 0 12px; font-size: 15px;">
+          <a href="https://github.com/melexis/warnings-plugin/pull/193" target="_blank" rel="noopener" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#2A7B59;color:#fff;font-weight:700;text-decoration:none;">↗ 打开 GitHub 查看 PR #193</a>
+          &nbsp;
+          <a href="https://github.com/ChenDianPeter-1/warnings-plugin/tree/fix/coverity-regex-redos" target="_blank" rel="noopener" style="color:#3B6EA5;font-weight:600;text-decoration:none;">查看已上传分支 →</a>
+        </p>
+        <p style="margin: 0; font-size: 14px; color: var(--muted);">
+          技术报告：<code>02_技术报告与补丁/R04_warnings-plugin_技术报告.md</code> · 补丁文件：<code>02_技术报告与补丁/R04_warnings-plugin_issue162.patch</code>（9,281 字节）
+        </p>
+      </div>
+    </section>
+
+    <footer>
+      ComputeDown · 算力下乡行动 第四轮报告 · High Compute, Low Stars, Real Impact.
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var bar = document.getElementById("progressBar");
+      window.addEventListener("scroll", function () {
+        var doc = document.documentElement;
+        var top = doc.scrollTop || document.body.scrollTop;
+        var max = (doc.scrollHeight - doc.clientHeight) || 1;
+        bar.style.width = Math.min(100, (top / max) * 100) + "%";
+      });
+
+      var cases = [
+        {
+          id: "path_chars_no_cid",
+          title: "1. 纯长字母无 CID",
+          sub: "\"a\" × n，没有冒号和 CID",
+          points: [
+            { n: 1000, b: 38.291, a: 0.109 },
+            { n: 3000, b: 411.850, a: 0.324 },
+            { n: 6000, b: 1434.597, a: 0.641 }
+          ],
+          a20k: 2.116,
+          note: "在 n=6,000 时，旧版耗时 1,434.597 ms（约 1.43 秒），新版仅 0.641 ms；n=20,000 时新版实测仅 2.116 ms。"
+        },
+        {
+          id: "after_cid_long_classification_no_comma",
+          title: "2. 分类超长却漏掉逗号",
+          sub: "有 CID，但分类后一直没出现逗号",
+          points: [
+            { n: 1000, b: 32.628, a: 0.073 },
+            { n: 3000, b: 338.162, a: 0.222 },
+            { n: 6000, b: 1326.975, a: 0.426 }
+          ],
+          a20k: 1.727,
+          note: "在 n=6,000 时，旧版耗时 1,326.975 ms，新版仅 0.426 ms；n=20,000 时新版实测仅 1.727 ms。"
+        },
+        {
+          id: "checker_colons",
+          title: "3. 检查器里满是冒号",
+          sub: "大量 \": \" 加一段失败尾巴",
+          points: [
+            { n: 1000, b: 8.995, a: 0.120 },
+            { n: 3000, b: 80.578, a: 0.295 },
+            { n: 6000, b: 305.094, a: 0.591 }
+          ],
+          a20k: 1.989,
+          note: "在 n=6,000 时，旧版耗时 305.094 ms，新版仅 0.591 ms；n=20,000 时新版实测仅 1.989 ms。"
+        }
+      ];
+
+      var activeIdx = 0;
+      var currentN = 6000;
+
+      var tabsEl = document.getElementById("caseTabs");
+      var lenSlider = document.getElementById("lenSlider");
+      var lenBadge = document.getElementById("lenBadge");
+      var stepPills = Array.prototype.slice.call(document.querySelectorAll(".step-pill"));
+      var beforeVal = document.getElementById("beforeVal");
+      var afterVal = document.getElementById("afterVal");
+      var beforeBar = document.getElementById("beforeBar");
+      var afterBar = document.getElementById("afterBar");
+      var beforeSub = document.getElementById("beforeSub");
+      var afterSub = document.getElementById("afterSub");
+      var speedupLabel = document.getElementById("speedupLabel");
+      var speedupNum = document.getElementById("speedupNum");
+      var curveSvg = document.getElementById("curveSvg");
+      var chartNote = document.getElementById("chartNote");
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function interpolate(pts, n, key) {
+        if (n <= pts[0].n) return pts[0][key];
+        for (var i = 0; i < pts.length - 1; i++) {
+          var p0 = pts[i];
+          var p1 = pts[i + 1];
+          if (n <= p1.n) {
+            var t = (n - p0.n) / (p1.n - p0.n);
+            if (key === "b") {
+              // Quadratic curve interpolation between measured points
+              var x0 = p0.n / 1000;
+              var x1 = p1.n / 1000;
+              var x = n / 1000;
+              var ratio = (x * x - x0 * x0) / (x1 * x1 - x0 * x0);
+              return p0.b + (p1.b - p0.b) * ratio;
+            }
+            return p0[key] + (p1[key] - p0[key]) * t;
+          }
+        }
+        return pts[pts.length - 1][key];
+      }
+
+      function isMeasured(n) {
+        return n === 1000 || n === 3000 || n === 6000;
+      }
+
+      function fmtMs(v) {
+        if (v >= 1000) return v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " ms";
+        if (v >= 10) return v.toFixed(1) + " ms";
+        return v.toFixed(3) + " ms";
+      }
+
+      function renderTabs() {
+        tabsEl.innerHTML = "";
+        cases.forEach(function (c, i) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "case-tab" + (i === activeIdx ? " active" : "");
+          btn.innerHTML = escapeHtml(c.title) + "<small>" + escapeHtml(c.sub) + "</small>";
+          btn.addEventListener("click", function () {
+            activeIdx = i;
+            renderTabs();
+            renderAll();
+          });
+          tabsEl.appendChild(btn);
+        });
+      }
+
+      function renderChart(c, bNow, aNow) {
+        var W = 680;
+        var H = 220;
+        var padL = 62;
+        var padR = 24;
+        var padT = 18;
+        var padB = 34;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+        var maxY = Math.ceil((c.points[2].b * 1.1) / 50) * 50;
+        if (maxY < 100) maxY = 100;
+
+        function sx(n) { return padL + ((n - 1000) / 5000) * plotW; }
+        function sy(ms) { return padT + plotH - (ms / maxY) * plotH; }
+
+        var parts = [];
+        // Grid lines
+        for (var g = 0; g <= 4; g++) {
+          var gyVal = (maxY / 4) * g;
+          var gy = sy(gyVal);
+          parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#E3DDD0" stroke-dasharray="4 4" />');
+          parts.push('<text x="' + (padL - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#5A635E" font-family="ui-monospace, monospace">' + Math.round(gyVal) + 'ms</text>');
+        }
+        // X axis labels
+        [1000, 2000, 3000, 4000, 5000, 6000].forEach(function (xv) {
+          var x = sx(xv);
+          parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#5A635E" font-family="ui-monospace, monospace">' + xv.toLocaleString("en-US") + '</text>');
+        });
+
+        // Smooth polyline for BEFORE & AFTER
+        var bPath = [];
+        var aPath = [];
+        for (var n = 1000; n <= 6000; n += 200) {
+          var bv = interpolate(c.points, n, "b");
+          var av = interpolate(c.points, n, "a");
+          bPath.push((n === 1000 ? "M" : "L") + sx(n).toFixed(1) + " " + sy(bv).toFixed(1));
+          aPath.push((n === 1000 ? "M" : "L") + sx(n).toFixed(1) + " " + sy(av).toFixed(1));
+        }
+        parts.push('<path d="' + bPath.join(" ") + '" fill="none" stroke="#D95D39" stroke-width="3" stroke-linecap="round" />');
+        parts.push('<path d="' + aPath.join(" ") + '" fill="none" stroke="#2A7B59" stroke-width="3" stroke-linecap="round" />');
+
+        // Measured data points
+        c.points.forEach(function (p) {
+          parts.push('<circle cx="' + sx(p.n).toFixed(1) + '" cy="' + sy(p.b).toFixed(1) + '" r="4.5" fill="#D95D39" stroke="#FFFFFF" stroke-width="1.5" />');
+          parts.push('<circle cx="' + sx(p.n).toFixed(1) + '" cy="' + sy(p.a).toFixed(1) + '" r="4.5" fill="#2A7B59" stroke="#FFFFFF" stroke-width="1.5" />');
+        });
+
+        // Active vertical guide
+        var cx = sx(currentN);
+        parts.push('<line x1="' + cx.toFixed(1) + '" y1="' + padT + '" x2="' + cx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#3B6EA5" stroke-width="1.5" stroke-dasharray="3 3" />');
+        parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + sy(bNow).toFixed(1) + '" r="6.5" fill="#FFFFFF" stroke="#D95D39" stroke-width="3" />');
+        parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + sy(aNow).toFixed(1) + '" r="6.5" fill="#FFFFFF" stroke="#2A7B59" stroke-width="3" />');
+
+        curveSvg.innerHTML = parts.join("");
+      }
+
+      function renderAll() {
+        var c = cases[activeIdx];
+        var bVal = interpolate(c.points, currentN, "b");
+        var aVal = interpolate(c.points, currentN, "a");
+        var ratio = Math.round(bVal / aVal);
+        var measured = isMeasured(currentN);
+
+        lenBadge.textContent = "n = " + currentN.toLocaleString("en-US") + " 字符" + (measured ? " · 实测" : " · 估算");
+        beforeVal.textContent = fmtMs(bVal);
+        afterVal.textContent = fmtMs(aVal);
+
+        var maxRef = c.points[2].b;
+        beforeBar.style.width = Math.max(2, (bVal / maxRef) * 100).toFixed(2) + "%";
+        afterBar.style.width = Math.max(0.8, (aVal / maxRef) * 100).toFixed(2) + "%";
+
+        beforeSub.textContent = "字数从 1,000 翻到 " + (currentN / 1000).toFixed(1) + " 倍时，旧版耗时翻了 " + (bVal / c.points[0].b).toFixed(1) + " 倍。";
+        afterSub.textContent = "字数翻到 " + (currentN / 1000).toFixed(1) + " 倍时，新版耗时仅 " + (aVal / c.points[0].a).toFixed(1) + " 倍（n=20,000 实测仅 " + c.a20k.toFixed(3) + " ms）。";
+
+        speedupLabel.innerHTML = "在 <strong>n = " + currentN.toLocaleString("en-US") + "</strong>" + (measured ? "（实测点）" : "（估算点）") + " 下，新规则比旧规则快了：";
+        speedupNum.textContent = ratio.toLocaleString("en-US") + "×";
+
+        stepPills.forEach(function (pill) {
+          pill.classList.toggle("active", Number(pill.getAttribute("data-n")) === currentN);
+        });
+
+        chartNote.textContent = c.note + " 实心圆点为 Python 3.14.3 真实测得数据；滑块其余位置按平方/线性分段估算。";
+        renderChart(c, bVal, aVal);
+      }
+
+      lenSlider.addEventListener("input", function () {
+        currentN = Number(lenSlider.value);
+        renderAll();
+      });
+
+      stepPills.forEach(function (pill) {
+        pill.addEventListener("click", function () {
+          currentN = Number(pill.getAttribute("data-n"));
+          lenSlider.value = String(currentN);
+          renderAll();
+        });
+      });
+
+      renderTabs();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

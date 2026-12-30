@@ -1,765 +1,906 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ComputeDown 第五轮成果报告｜当图书管理员按字典排章节号</title>
-  <style>
-    :root {
-      --bg: #FAF8F4;
-      --surface: #FFFFFF;
-      --surface-warm: #F3EFE6;
-      --ink: #1F2421;
-      --muted: #5A635E;
-      --line: #E3DDD0;
-      --accent: #D95D39;
-      --accent-soft: #FDF0EC;
-      --safe: #2A7B59;
-      --safe-soft: #EAF5F0;
-      --info: #3B6EA5;
-      --info-soft: #EDF3F9;
-      --shadow: 0 10px 30px rgba(31, 36, 33, 0.06);
-      --radius: 18px;
-      --radius-sm: 12px;
-      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第五号展品：rjmalves/cfinterface 是巴西国家电力系统调度模型文件的 Python 解析框架。本次修复解决了版本排号把 32.15 当成比 32.9 小、把 32.2 当成比 32.10 大的静默错位问题。" />
+<title>rjmalves/cfinterface 把版本书号按真数字排好 | ComputeDown R05 小白指南</title>
+<style>
+/* 标准展馆·略增留白（B 白底标准 #FFFFFF / #F7F7F5 + #0047FF 钴蓝 + 0px 直角）+ F2 杂志衬线配黑体 */
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --surface-tint: #F0F0EC;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --danger: #0047FF;
+  --danger-soft: #EBF0FF;
+  --ok: #1D6145;
+  --ok-soft: #E6F2EC;
+  --border: #D9D9D4;
+  --rule-strong: #0D0D0D;
+  --on-accent: #FFFFFF;
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.72; }
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 10% 0%, rgba(217, 93, 57, 0.06), transparent 36%),
-        radial-gradient(circle at 90% 8%, rgba(42, 123, 89, 0.07), transparent 34%),
-        var(--bg);
-    }
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
 
-    .progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 4px; background: rgba(31, 36, 33, 0.06); z-index: 100; }
-    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--safe)); transition: width 0.1s linear; }
+  --display-weight: 600;
+  --display-tracking: 0.015em;
+  --body-size: 17.5px;
+  --body-lh: 1.92;
+  --measure: 40em;
+  --stage-max: 1120px;
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(66px, 8.8vw, 112px);
+  --ease: 180ms ease;
+}
 
-    .container { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--body-size); line-height: var(--body-lh);
+  caret-color: var(--accent); overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 0.95em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking); line-height: 1.24; margin: 0;
+  text-wrap: balance; scroll-margin-top: 76px;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.wrap { max-width: var(--stage-max); margin: 0 auto; padding: 0 var(--pad-x); }
 
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-size: 14px; color: var(--muted); }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
-    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 0 4px var(--safe-soft); }
-    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
-    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; }
-    .nav-links a:hover { color: var(--safe); }
+/* ---------- 顶部干净阅读导航条 ---------- */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--ink); }
+.topbar-inner {
+  max-width: var(--stage-max); margin: 0 auto; padding: 11px var(--pad-x);
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap; flex: 0 0 auto;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.06rem;
+  letter-spacing: 0.02em; display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; gap: 20px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--ink); text-decoration: none; font-size: 0.88rem; white-space: nowrap;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease); touch-action: manipulation;
+}
+.nav-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
-    .hero { padding: 38px 0 34px; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px; background: var(--surface);
-      border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--safe); margin-bottom: 18px;
-    }
-    h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.24; margin: 0 0 18px; letter-spacing: -0.025em; font-weight: 800; }
-    .hero-sub { font-size: clamp(16.5px, 2vw, 19.5px); color: var(--muted); max-width: 790px; margin: 0 0 28px; }
-    .hero-sub strong { color: var(--ink); }
+/* ---------- 首屏（直说仓库真实用途） ---------- */
+.hero { padding: clamp(44px, 6.5vw, 80px) 0 clamp(36px, 5vw, 56px); border-bottom: 1px solid var(--border); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.78fr); gap: clamp(28px, 4.8vw, 60px); align-items: start; }
+.kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 600; flex-wrap: wrap; }
+.kicker .num { border-bottom: 1.5px solid var(--accent); padding-bottom: 1px; font-size: 0.82rem; }
+h1 { font-size: clamp(2rem, 3.9vw, 3.05rem); margin-bottom: 18px; }
+.lede { font-size: clamp(1.02rem, 1.3vw, 1.13rem); line-height: var(--body-lh); margin-bottom: 24px; }
+.hero-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; padding-top: 18px; border-top: 1px solid var(--rule-strong); }
+.hero-pair-k { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; }
+.pair-before .hero-pair-k { color: var(--danger); }
+.pair-after .hero-pair-k { color: var(--ok); }
+.hero-pair p { font-size: 0.94rem; line-height: 1.72; margin: 0; }
 
-    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 34px; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
-      font-size: 15px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer;
-    }
-    .btn-primary { background: var(--safe); color: #fff; box-shadow: 0 8px 20px rgba(42, 123, 89, 0.24); }
-    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.hero-aside { border-top: 2px solid var(--rule-strong); padding-top: 14px; min-width: 0; }
+.meta-list { margin: 0; }
+.meta-list div { padding: 11px 0; border-bottom: 1px solid var(--border); }
+.meta-list dt { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.meta-list dd { margin: 0; font-size: 0.92rem; line-height: 1.56; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .stat-num { font-size: 29px; font-weight: 800; line-height: 1.15; margin-bottom: 6px; letter-spacing: -0.02em; }
-    .stat-num.accent { color: var(--accent); }
-    .stat-num.safe { color: var(--safe); }
-    .stat-num.info { color: var(--info); }
-    .stat-label { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-    .stat-desc { font-size: 13px; color: var(--muted); line-height: 1.45; }
+/* ---------- 通用章节 ---------- */
+.section { padding: var(--section-y) 0; border-bottom: 1px solid var(--border); }
+.sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 26px; }
+.sec-no { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); flex: 0 0 auto; }
+.sec-head h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+.sec-intro { color: var(--muted); font-size: 0.96rem; margin: -10px 0 24px; max-width: 46em; }
 
-    section { margin-top: 62px; scroll-margin-top: 28px; }
-    .sec-tag { font-size: 13px; font-weight: 700; color: var(--info); letter-spacing: 0.08em; margin-bottom: 8px; }
-    h2 { font-size: clamp(24px, 3vw, 31px); line-height: 1.3; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .sec-lead { font-size: 16.5px; color: var(--muted); margin: 0 0 24px; max-width: 780px; }
+/* ---------- 01 真实用途与问答 + 纯 CSS Tufte 旁注 ---------- */
+.qa-layout { position: relative; max-width: 690px; counter-reset: sn; }
+.qa-item { display: grid; grid-template-columns: minmax(150px, 195px) minmax(0, 1fr); gap: 22px; padding: 22px 0; border-top: 1px solid var(--border); }
+.qa-item:first-child { border-top: 1px solid var(--rule-strong); }
+.qa-item h3 { font-size: 1.08rem; line-height: 1.48; }
+.qa-answer p:last-child { margin-bottom: 0; }
 
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; box-shadow: var(--shadow); }
+.margin-toggle { display: none; }
+.sidenote-number { counter-increment: sn; cursor: pointer; color: var(--accent); font-family: var(--font-mono); }
+.sidenote-number::after { content: counter(sn); font-size: 0.72em; position: relative; top: -0.45em; padding: 0 2px; font-weight: 600; }
+.sidenote {
+  float: right; clear: right; margin-right: -330px; width: 270px;
+  font-size: 0.85rem; line-height: 1.62; color: var(--muted);
+  border-left: 2px solid var(--border); padding-left: 14px; margin-top: 4px;
+}
+.sidenote::before { content: counter(sn) "  "; color: var(--accent); font-family: var(--font-mono); font-size: 0.8em; font-weight: 600; }
+@media (max-width: 1120px) {
+  .sidenote { float: none; display: none; width: auto; margin: 10px 0 4px; padding: 8px 12px; background: var(--surface); border-left: 2px solid var(--accent); }
+  .margin-toggle:checked + .sidenote { display: block; }
+  .sidenote-number { text-decoration: underline dotted; }
+}
 
-    /* Story analogy */
-    .story-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
-    .story-node { background: var(--surface-warm); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
-    .story-node .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
-    .story-node strong { display: block; font-size: 15px; margin-bottom: 4px; }
-    .story-node span { font-size: 13px; color: var(--muted); }
+/* ---------- 控件 ---------- */
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 22px; }
+.toggle-btn {
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 8px 15px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.toggle-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.toggle-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.live-status { font-size: 0.84rem; color: var(--muted); margin-left: auto; }
 
-    .shelf-demo {
-      margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
-    }
-    .shelf-box { border-radius: var(--radius-sm); padding: 16px 18px; border: 1.5px solid var(--line); }
-    .shelf-box.old { background: var(--accent-soft); border-color: rgba(217, 93, 57, 0.35); }
-    .shelf-box.new { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.35); }
-    .shelf-title { font-size: 13.5px; font-weight: 700; margin-bottom: 10px; }
-    .shelf-box.old .shelf-title { color: #9E2E14; }
-    .shelf-box.new .shelf-title { color: #1E5A40; }
-    .books { display: flex; gap: 8px; flex-wrap: wrap; }
-    .book {
-      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
-      padding: 8px 12px; font-family: var(--mono); font-size: 13px; font-weight: 700;
-      box-shadow: 0 3px 8px rgba(31, 36, 33, 0.05);
-    }
-    .book.wrong { border-color: var(--accent); color: var(--accent); }
-    .book.right { border-color: var(--safe); color: var(--safe); }
+/* ---------- 02 四格分镜（比喻：只盯第一个字的图书管理员排书号） ---------- */
+.panels-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(16px, 2.2vw, 26px); }
+.panel-fig { margin: 0; background: var(--surface); border: 1px solid var(--border); padding: 18px 20px 20px; min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.panel-step { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+.panel-tag { font-size: 0.78rem; color: var(--muted); }
+.panel-svg { display: block; width: 100%; height: auto; margin-bottom: 12px; }
+.panel-svg .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-d { stroke: var(--danger); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-ok { stroke: var(--ok); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .fill-bg { fill: var(--bg); }
+.panel-svg .fill-d { fill: var(--danger-soft); }
+.panel-svg .fill-ok { fill: var(--ok-soft); }
+.panel-svg .tx { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink); }
+.panel-svg .tx-m { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.panel-svg .tx-num { font-family: var(--font-mono); font-size: 11px; fill: var(--ink); font-weight: 600; }
+.panel-svg .tx-d { font-family: var(--font-mono); font-size: 10.5px; fill: var(--danger); font-weight: 600; }
+.panel-svg .tx-ok { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ok); font-weight: 600; }
+.panel-fig figcaption { font-size: 0.92rem; line-height: 1.72; }
+#story-lab[data-state="before"] .v-after,
+#story-lab[data-state="after"] .v-before { display: none; }
 
-    .bonus-callout {
-      margin-top: 18px; padding: 16px 20px; border-radius: var(--radius-sm);
-      background: var(--info-soft); border: 1px solid rgba(59, 110, 165, 0.25); font-size: 14.5px; color: var(--ink);
-    }
-    .bonus-callout strong { color: var(--info); }
+/* ---------- 03 互动排号实验台（默认同屏对照 + 流畅联动反馈） ---------- */
+.lab-stage {
+  background: var(--surface); border: 1px solid var(--ink);
+  padding: clamp(20px, 3vw, 32px);
+  display: grid; grid-template-columns: minmax(220px, 272px) minmax(0, 1fr);
+  gap: clamp(22px, 3.2vw, 36px);
+}
+.case-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule-strong); min-width: 0; }
+.case-btn {
+  text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border);
+  padding: 13px 10px 13px 26px; cursor: pointer;
+  color: var(--ink); font-family: var(--font-body); font-size: 0.92rem; position: relative;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.case-btn::before { content: ""; position: absolute; left: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border: 1.5px solid var(--muted); background: transparent; }
+.case-btn:hover { background: var(--surface-tint); }
+.case-btn[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.case-btn[aria-selected="true"]::before { background: var(--accent); border-color: var(--accent); }
+.case-sub { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-top: 3px; line-height: 1.45; }
 
-    /* Interactive Playground */
-    .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
-    .preset-label { font-size: 13.5px; font-weight: 700; color: var(--muted); margin-bottom: 10px; }
-    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
-    .preset-btn {
-      border: 1.5px solid var(--line); background: var(--surface-warm); border-radius: 999px;
-      padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer;
-      color: var(--ink); font-family: var(--mono); transition: all 0.18s;
-    }
-    .preset-btn:hover { border-color: var(--info); }
-    .preset-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.lab-panel { min-width: 0; }
+.lab-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 16px; }
+.lab-title { font-family: var(--font-display); font-size: 1.24rem; font-weight: 600; }
+.seg-group { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+.seg-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: transparent; border: 0; border-right: 1px solid var(--border);
+  padding: 6px 11px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
-    .input-pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: end; margin-bottom: 20px; }
-    .field label { display: block; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
-    .field input {
-      width: 100%; padding: 11px 14px; border-radius: var(--radius-sm);
-      border: 1.5px solid var(--line); background: #FCFBF8; color: var(--ink);
-      font-family: var(--mono); font-size: 15px; font-weight: 700; outline: none;
-    }
-    .field input:focus { border-color: var(--info); background: #fff; }
-    .vs-badge {
-      padding: 10px 14px; border-radius: var(--radius-sm); background: var(--surface-warm);
-      border: 1px solid var(--line); font-weight: 800; font-size: 13.5px; color: var(--muted); text-align: center;
-    }
+.input-strip {
+  background: var(--surface-tint); border-left: 3px solid var(--accent);
+  padding: 10px 14px; margin-bottom: 14px; font-size: 0.86rem;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.input-strip-k { color: var(--muted); white-space: nowrap; }
+.input-strip-val { font-family: var(--font-mono); color: var(--ink); font-size: 0.84rem; word-break: break-word; font-variant-numeric: tabular-nums; }
 
-    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
-    .verdict-card { border-radius: var(--radius-sm); padding: 18px 20px; border: 1.5px solid var(--line); }
-    .verdict-card.before { background: var(--accent-soft); border-color: rgba(217, 93, 57, 0.4); }
-    .verdict-card.after { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.4); }
-    .verdict-head { font-size: 13.8px; font-weight: 700; margin-bottom: 8px; }
-    .verdict-card.before .verdict-head { color: #9E2E14; }
-    .verdict-card.after .verdict-head { color: #1E5A40; }
-    .verdict-result { font-size: 22px; font-weight: 800; font-family: var(--mono); margin-bottom: 10px; line-height: 1.3; word-break: break-all; }
-    .verdict-card.before .verdict-result { color: var(--accent); }
-    .verdict-card.after .verdict-result { color: var(--safe); }
-    .verdict-explain { font-size: 13.5px; color: var(--ink); line-height: 1.58; }
+.shelf-svg { display: block; width: 100%; height: auto; margin-bottom: 16px; }
+.verdicts { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 14px; }
+.verdicts.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vbox {
+  background: var(--bg); border: 1px solid var(--border); padding: 14px 16px;
+  transition: border-color var(--ease), background-color var(--ease); min-width: 0;
+}
+.vbox.is-before { border-color: var(--danger); background: var(--danger-soft); }
+.vbox.is-after-ok { border-color: var(--ok); background: var(--ok-soft); }
+.vbox.is-pulse { border-color: var(--ink); }
+.vk { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.vtitle { font-weight: 600; font-size: 0.96rem; display: block; margin-bottom: 4px; }
+.vdesc { font-size: 0.86rem; color: var(--muted); line-height: 1.58; }
+.lab-why { margin: 0; font-size: 0.93rem; line-height: 1.7; }
 
-    .char-diff { display: flex; gap: 4px; flex-wrap: wrap; margin: 10px 0 6px; align-items: center; font-family: var(--mono); font-size: 13px; }
-    .ch {
-      display: inline-flex; min-width: 24px; height: 26px; align-items: center; justify-content: center;
-      padding: 0 5px; border-radius: 6px; background: rgba(255, 255, 255, 0.9); border: 1px solid var(--line); font-weight: 700;
-    }
-    .ch.hit { background: #D95D39; color: #fff; border-color: #B44423; }
-    .ch.empty { color: var(--muted); border-style: dashed; font-size: 11px; }
-    .key-pill {
-      display: inline-block; padding: 3px 9px; border-radius: 8px; background: rgba(255, 255, 255, 0.88);
-      border: 1px solid rgba(42, 123, 89, 0.3); font-family: var(--mono); font-size: 12.8px; font-weight: 700; color: var(--ink);
-    }
+/* ---------- 04 大白话体检单 ---------- */
+.proof-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong); }
+.proof-table td, .proof-table th { text-align: left; vertical-align: baseline; padding: 20px 14px 20px 0; border-bottom: 1px solid var(--border); }
+.proof-table td.big-num { width: 22%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(1.3rem, 2.1vw, 1.7rem); font-weight: 600; color: var(--accent); }
+.proof-table th[scope="row"] { width: 28%; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.proof-table td.why { font-size: 0.93rem; color: var(--muted); line-height: 1.7; padding-right: 0; }
+.honest-note { margin-top: 20px; font-size: 0.9rem; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 14px; max-width: 52em; }
 
-    .diff-alert {
-      border-radius: var(--radius-sm); padding: 12px 16px; font-size: 14px; font-weight: 600;
-      display: flex; align-items: center; gap: 10px; margin-bottom: 22px;
-      background: var(--surface-warm); border: 1px solid var(--line);
-    }
-    .diff-alert.mismatch { background: #FFF5E5; border-color: #E3B668; color: #7C4F08; }
-    .diff-alert.match { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.35); color: #1E5A40; }
+/* ---------- 05 下一步 ---------- */
+.next-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) 220px; gap: clamp(24px, 4vw, 52px); align-items: center; }
+.stamp-box svg { display: block; width: 100%; max-width: 210px; height: auto; }
+.stamp-box .st-ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.stamp-box .st-acc { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.stamp-box .st-tx { font-family: var(--font-display); fill: var(--ink); }
+.stamp-box .st-tx-a { font-family: var(--font-display); fill: var(--accent); }
 
-    /* Table Simulator */
-    .sim-box {
-      background: #FCFBF8; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 18px 20px;
-    }
-    .sim-title { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
-    .sim-sub { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
-    .sim-controls { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; margin-bottom: 14px; }
-    .sim-output { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-    .sim-pill {
-      padding: 12px 14px; border-radius: 10px; font-size: 13.5px; border: 1px solid var(--line); background: var(--surface);
-    }
-    .sim-pill.old { border-left: 4px solid var(--accent); }
-    .sim-pill.new { border-left: 4px solid var(--safe); }
-    .sim-pill strong { font-family: var(--mono); font-size: 15px; display: block; margin-top: 3px; }
+/* ---------- 唯一折叠附录 ---------- */
+.appendix { border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--border); }
+.appendix > summary {
+  cursor: pointer; list-style: none; padding: 18px 0;
+  font-family: var(--font-display); font-size: 1.18rem; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after { content: "展开"; font-family: var(--font-body); font-size: 0.84rem; font-weight: 400; color: var(--accent); }
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 4px 0 28px; font-size: 0.9rem; line-height: 1.72; }
+.appendix-body h3 { font-size: 1rem; margin: 22px 0 8px; }
+.appendix-body ul { margin: 0 0 12px; padding-left: 20px; max-width: 64em; }
+.appendix-body code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface); padding: 1px 5px; }
+.atable { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.86rem; }
+.atable th, .atable td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+.foot { padding: 28px 0 46px; font-size: 0.84rem; color: var(--muted); }
 
-    .grid-table-wrap { overflow-x: auto; }
-    table.power-table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--surface); border-radius: 10px; overflow: hidden; }
-    table.power-table th, table.power-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; font-family: var(--mono); white-space: nowrap; }
-    table.power-table th { background: var(--surface-warm); font-family: var(--font); font-weight: 700; color: var(--ink); }
-    table.power-table td.bad { background: var(--accent-soft); color: #9E2E14; font-weight: 700; }
-    table.power-table td.ok { background: var(--safe-soft); color: #1E5A40; font-weight: 700; }
-
-    /* Verify */
-    .verify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .v-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .v-card h3 { margin: 0 0 8px; font-size: 24px; color: var(--safe); }
-    .v-card strong { display: block; margin-bottom: 4px; font-size: 15px; }
-    .v-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
-
-    /* Bonus grid */
-    .bonus-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .bonus-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 18px; }
-    .bonus-item strong { display: block; font-size: 14.8px; margin-bottom: 4px; color: var(--ink); }
-    .bonus-item p { margin: 0; font-size: 13.8px; color: var(--muted); }
-
-    details { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
-    summary { padding: 14px 18px; cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--info); background: var(--info-soft); user-select: none; }
-    .details-body { padding: 16px 20px; font-size: 14px; color: var(--muted); }
-    code { font-family: var(--mono); font-size: 12.8px; background: var(--surface-warm); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
-
-    .next-card {
-      background: var(--surface); border: 2px solid var(--info); border-radius: 22px;
-      padding: 26px 28px; box-shadow: 0 12px 32px rgba(59, 110, 165, 0.12);
-    }
-
-    footer { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); }
-
-    @media (max-width: 820px) {
-      .stats-grid, .story-flow { grid-template-columns: repeat(2, 1fr); }
-      .shelf-demo, .compare-grid, .verify-grid, .bonus-grid, .sim-controls, .sim-output { grid-template-columns: 1fr; }
-      .input-pair { grid-template-columns: 1fr; }
-      .vs-badge { display: none; }
-      .nav-links { display: none; }
-    }
-    @media (max-width: 520px) {
-      .stats-grid, .story-flow { grid-template-columns: 1fr; }
-    }
-  </style>
+@media (max-width: 820px) {
+  .hero-grid, .panels-grid, .lab-stage, .next-grid, .verdicts.is-split { grid-template-columns: 1fr; }
+  .qa-item { grid-template-columns: 1fr; gap: 6px; }
+  .hero-pair { grid-template-columns: 1fr; }
+  .live-status { margin-left: 0; width: 100%; }
+  .proof-table, .proof-table tbody, .proof-table tr { display: block; }
+  .proof-table tr { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .proof-table td, .proof-table th { display: block; width: auto !important; padding: 0 0 5px; border: 0; }
+}
+@media (max-width: 520px) {
+  .topbar-inner { gap: 12px; padding: 9px 16px; }
+  .nav-links { gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vbox.is-pulse { border-color: var(--ink); }
+}
+@media print {
+  .topbar, .toggle-row, .seg-group { display: none !important; }
+  .section { padding: 24px 0; break-inside: avoid; }
+  .panel-fig, .lab-stage { break-inside: avoid; }
+}
+</style>
 </head>
 <body>
-  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
 
-  <div class="container">
-    <nav class="topbar">
-      <div class="brand"><span class="brand-dot"></span>ComputeDown · 第五轮报告</div>
-      <div class="nav-links">
-        <a href="#story">一句话看懂</a>
-        <a href="#lab">版本对比实验室</a>
-        <a href="#details">顺手守住的细节</a>
-        <a href="#verify">实测成绩单</a>
-        <a href="#next">下一步</a>
-      </div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-no">R05</span>ComputeDown</a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="#about">真实用途</a>
+      <a href="#story-lab">四格分镜</a>
+      <a href="#shelf-lab">排号实验台</a>
+      <a href="#proof">体检单</a>
+      <a href="#appendix">工程附录</a>
     </nav>
-
-    <header class="hero">
-      <div class="eyebrow">第五轮行动报告 · 零基础互动版</div>
-      <h1>图书管理员按字典排章节，结果把“32.15”塞到了“32.9”前面。</h1>
-      <p class="hero-sub">
-        <strong>一句话总结：</strong>第五轮我们修复了个人开源项目 <code>rjmalves/cfinterface</code>（<strong>4 颗星</strong>，MIT 协议），它负责读取巴西电力系统里各种按年份更新的复杂数据表。旧代码把版本号当成<strong>英文字典里的词</strong>来比大小，结果看到 <code>32.15.1_coin</code> 时，竟然以为它比 <code>32.9</code> 还旧！这会导致一整张电力表格的<strong>每一列全部默默读错位置</strong>。我们教会它把版本号拆成“前缀 + 一串真正的数字”，现在连 <code>v1.10</code>、<code>rev2</code> 和带尾巴的 <code>32.15.1(L)</code> 都能排得明明白白。
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#lab">🔢 动手试试「版本对比器」</a>
-        <a class="btn btn-secondary" href="https://github.com/rjmalves/cfinterface/issues/36" target="_blank" rel="noopener">↗ 查看原问题 Issue #36</a>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-num accent">32.15 &lt; 32.9</div>
-          <div class="stat-label">旧版“字典序”闹的笑话</div>
-          <div class="stat-desc">因为第 4 个字符 '1' 比 '9' 小，整张表套错旧模板</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num safe">448 / 448</div>
-          <div class="stat-label">全套测试全部通过</div>
-          <div class="stat-desc">在原有 419 项基础上新增 29 项，零报错</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num info">100%</div>
-          <div class="stat-label">versioning.py 覆盖率</div>
-          <div class="stat-desc">49 行语句全覆盖，全库覆盖率升至 94.81%</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num safe">30 / 30</div>
-          <div class="stat-label">独立边界审计全绿</div>
-          <div class="stat-desc">mypy 0 问题 · ruff 0 警告 · 补丁逐字节一致</div>
-        </div>
-      </div>
-    </header>
-
-    <section id="story">
-      <div class="sec-tag">第一步 · 为什么程序会把 32.15 当成比 32.9 小？</div>
-      <h2>把找表格格式的工具，想象成一个死脑筋的图书管理员</h2>
-      <p class="sec-lead">
-        每当新版的巴西电力数据格式发布，程序要从书架上挑出“<strong>不晚于当前版本、而且最新</strong>”的那本格式说明书。可惜旧管理员是按<strong>查英文字典</strong>的方式排书的：
-      </p>
-
-      <div class="card">
-        <div class="story-flow">
-          <div class="story-node">
-            <span class="emoji">📚</span>
-            <strong>1. 书架上有 3 本旧书</strong>
-            <span><code>31.0.2</code>、<code>31.1.2</code>、<code>32.9</code></span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🧾</span>
-            <strong>2. 读者递来新版本</strong>
-            <span>比如 <code>32.15.1_coin</code>，本该拿 <code>32.9</code> 的新模板</span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🤪</span>
-            <strong>3. 管理员逐字查字典</strong>
-            <span><code>3</code>=<code>3</code>，<code>2</code>=<code>2</code>，<code>.</code>=<code>.</code>，然后看见 <strong><code>1 &lt; 9</code></strong>！</span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">💥</span>
-            <strong>4. 整张表格默默错位</strong>
-            <span>错拿 <code>31.1.2</code> 的旧模板，不报错但每一列全读歪（<code>idecomp#103</code>）</span>
-          </div>
-        </div>
-
-        <div class="shelf-demo">
-          <div class="shelf-box old">
-            <div class="shelf-title">🔴 修复前：按字典字符排（32.10 和 32.15 被塞在 32.9 前面！）</div>
-            <div class="books">
-              <span class="book">31.0.2</span>
-              <span class="book">31.1.2</span>
-              <span class="book wrong">32.10</span>
-              <span class="book wrong">32.15.1_coin</span>
-              <span class="book wrong">32.2</span>
-              <span class="book">32.9</span>
-            </div>
-          </div>
-          <div class="shelf-box new">
-            <div class="shelf-title">🟢 修复后：按“前缀 + 整数”排（符合人类直觉）</div>
-            <div class="books">
-              <span class="book">31.0.2</span>
-              <span class="book">31.1.2</span>
-              <span class="book right">32.2</span>
-              <span class="book right">32.9</span>
-              <span class="book right">32.10</span>
-              <span class="book right">32.15.1_coin</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="bonus-callout">
-          <strong>💡 反过来也会翻车！</strong>如果书架上有 <code>31.0</code> 和 <code>32.10</code>，你拿 <code>32.2</code> 来借书，旧管理员看见 <code>'2' &gt; '1'</code>，竟以为 <code>32.2</code> 比 <code>32.10</code> 还要新，直接把未来版本的模板提前塞给你！
-        </div>
-      </div>
-    </section>
-
-    <section id="lab">
-      <div class="sec-tag">第二步 · 互动实验室</div>
-      <h2>亲自输入任意版本号，看看“旧字典”和“新数字”谁对谁错</h2>
-      <p class="sec-lead">本页内置了和正式补丁 <code>_version_key</code> / <code>resolve_version</code> <strong>一模一样</strong>的比较逻辑（纯本地浏览器运行，零网络依赖）。点预设标签或自己改字就能实时看结果。</p>
-
-      <div class="lab">
-        <div class="preset-label">快选经典“翻车现场”：</div>
-        <div class="preset-row" id="presetRow"></div>
-
-        <div class="input-pair">
-          <div class="field">
-            <label for="verA">版本号 A</label>
-            <input type="text" id="verA" value="32.15.1_coin" maxlength="40" autocomplete="off" />
-          </div>
-          <div class="vs-badge">VS</div>
-          <div class="field">
-            <label for="verB">版本号 B</label>
-            <input type="text" id="verB" value="32.9" maxlength="40" autocomplete="off" />
-          </div>
-        </div>
-
-        <div class="compare-grid">
-          <div class="verdict-card before">
-            <div class="verdict-head">🔴 修复前：当成字典词逐字比</div>
-            <div class="verdict-result" id="oldCmpResult">32.15.1_coin &lt; 32.9</div>
-            <div class="char-diff" id="oldCharDiff"></div>
-            <div class="verdict-explain" id="oldExplain"></div>
-          </div>
-          <div class="verdict-card after">
-            <div class="verdict-head">🟢 修复后：拆成“前缀 + 数字串”比</div>
-            <div class="verdict-result" id="newCmpResult">32.15.1_coin &gt; 32.9</div>
-            <div class="verdict-explain" id="newExplain"></div>
-          </div>
-        </div>
-
-        <div class="diff-alert mismatch" id="diffAlert"></div>
-
-        <div class="sim-box">
-          <div class="sim-title">⚡ 巴西电力表“选模板”模拟（<code>resolve_version</code> 实时演示）</div>
-          <div class="sim-sub">试试输入 <code>32.15.1_coin</code>、<code>32.10</code>、<code>32.2</code> 或 <code>30.0</code>，看哪套列定义会被选中：</div>
-          <div class="sim-controls">
-            <div class="field">
-              <label for="simQuery">请求读取的文件版本</label>
-              <input type="text" id="simQuery" value="32.15.1_coin" maxlength="40" autocomplete="off" />
-            </div>
-            <div class="field">
-              <label for="simKeys">书架上的模板版本（逗号分隔，可自由增删）</label>
-              <input type="text" id="simKeys" value="31.0.2, 31.1.2, 32.9" maxlength="120" autocomplete="off" />
-            </div>
-          </div>
-          <div class="sim-output">
-            <div class="sim-pill old">
-              修复前选中的模板（字典序）
-              <strong id="simOldPick">31.1.2（错拿旧模板！）</strong>
-            </div>
-            <div class="sim-pill new">
-              修复后选中的模板（数字序）
-              <strong id="simNewPick">32.9（正确命中最新兼容模板）</strong>
-            </div>
-          </div>
-          <div class="grid-table-wrap" id="gridTableWrap"></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="details">
-      <div class="sec-tag">第三步 · 不止修好了数字</div>
-      <h2>我们顺手守住了 4 个容易踩坑的细节</h2>
-      <div class="bonus-grid">
-        <div class="bonus-item">
-          <strong>🏷️ 字母前缀也能照常工作</strong>
-          <p>像 <code>v1.2</code>、<code>v1.10</code>、<code>v2</code> 或 <code>rev2</code>、<code>rev10</code> 会先保留前缀 <code>"v"</code> / <code>"rev"</code>，再对后面的数字按数值排序，不再误把 <code>v1.10</code> 排到 <code>v1.2</code> 前面。</p>
-        </div>
-        <div class="bonus-item">
-          <strong>🧩 <code>_coin</code>、<code>(L)</code>、<code>-beta</code> 小尾巴不干扰大小</strong>
-          <p>每段只读取开头的整数，忽略非数字后缀。而且当字典里同时存在 <code>32.15.1</code> 与 <code>32.15.1_coin</code> 时，<strong>精确同名键优先命中自己</strong>！</p>
-        </div>
-        <div class="bonus-item">
-          <strong>🛡️ 混合奇葩键也不会崩溃</strong>
-          <p>就算同一个字典里混进了 <code>"1.0"</code>、<code>"v1"</code>、<code>"alpha"</code> 和空字符串 <code>""</code>，所有键都会变成统一的 <code>(前缀, 数字元组)</code>，绝不会报类型错误。</p>
-        </div>
-        <div class="bonus-item">
-          <strong>📐 守住“补丁号”与“尾零”秩序</strong>
-          <p><code>32.15.1_coin</code> 不会压过真正的补丁版 <code>32.15.1.1</code>；同时也保留 Python 元组习惯，<code>(32, 9) &lt; (32, 9, 0)</code>。</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="verify">
-      <div class="sec-tag">第四步 · 实测成绩单</div>
-      <h2>两位 AI 角色接力：一个动手修，一个独立挑刺</h2>
-      <p class="sec-lead">补丁写完后，我们让独立的复核员重新跑了全部检查和 30 种刁钻边界测试，并逐个检查了所有 3 个调用类（<code>BlockFile</code>、<code>SectionFile</code>、<code>RegisterFile</code>）。</p>
-
-      <div class="verify-grid">
-        <div class="v-card">
-          <h3>448 / 448</h3>
-          <strong>测试全过（+29 项新单测）</strong>
-          <p>基线 <code>419</code> 项 → 修复后 <code>448</code> 项全绿（22.80s），<code>cfinterface/versioning.py</code> 达到 <strong>100% 覆盖率</strong>。</p>
-        </div>
-        <div class="v-card">
-          <h3>0 报错</h3>
-          <strong>类型与代码规范全绿</strong>
-          <p><code>mypy</code>（43 个源文件）、<code>ruff check</code>、<code>ruff format --check</code> 全部一次性通过，退出码均为 0。</p>
-        </div>
-        <div class="v-card">
-          <h3>30 / 30</h3>
-          <strong>边界审计 &amp; 补丁校验</strong>
-          <p>补丁文件 <code>8,321</code> 字节与 <code>git diff</code> 逐字节一致，<code>git apply --reverse --check</code> 通过，0 阻塞问题。</p>
-        </div>
-      </div>
-
-      <details>
-        <summary>🔎 有没有顺带改文档里的旧说法？</summary>
-        <div class="details-body">
-          有 3 份老文档（<code>tutorial.rst</code>、<code>architecture.rst</code>、<code>faq.rst</code>）里还写着“lexicographic comparison（字典序比较）”。为了让这次 PR 足够克制、方便维护者快速审核，我们先保留没动，并在 PR 草稿里主动说明，维护者需要的话可以随时补上。
-        </div>
-      </details>
-
-      <details>
-        <summary>🔧 这次改动到底有多小？（透明清单）</summary>
-        <div class="details-body">
-          <ul>
-            <li>只改了 <strong>2 个文件</strong>（+179 / -7 行）：<code>cfinterface/versioning.py</code>（+47 行变动）与 <code>tests/test_versioning.py</code>（+139 行变动）。</li>
-            <li>所有修改与独立验证均在本地完成，并已通过 <strong>PR #39</strong> 提交至上游仓库。</li>
-          </ul>
-        </div>
-      </details>
-    </section>
-
-    <section id="next">
-      <div class="sec-tag">第五步 · 已经上线啦</div>
-      <h2>已自动提交正式 PR #39，等待作者审核合并！</h2>
-      <div class="next-card">
-        <p style="margin: 0 0 12px; font-size: 16px;">
-          分支 <code>fix/resolve-version-numeric</code>（提交 <code>b6779f5</code>）已通过独立复核（<strong>APPROVED — 0 blocking issues</strong>），并已自动完成 <strong>Fork → 推送 → 创建正式 PR</strong>！
-        </p>
-        <p style="margin: 0 0 12px; font-size: 15px;">
-          <a href="https://github.com/rjmalves/cfinterface/pull/39" target="_blank" rel="noopener" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#2A7B59;color:#fff;font-weight:700;text-decoration:none;">↗ 打开 GitHub 查看 PR #39</a>
-          &nbsp;
-          <a href="https://github.com/ChenDianPeter-1/cfinterface/tree/fix/resolve-version-numeric" target="_blank" rel="noopener" style="color:#3B6EA5;font-weight:600;text-decoration:none;">查看已上传分支 →</a>
-        </p>
-        <p style="margin: 0; font-size: 14px; color: var(--muted);">
-          技术报告：<code>02_技术报告与补丁/R05_cfinterface_技术报告.md</code> · 补丁文件：<code>02_技术报告与补丁/R05_cfinterface_issue36.patch</code>（8,321 字节）
-        </p>
-      </div>
-    </section>
-
-    <footer>
-      ComputeDown · 算力下乡行动 第五轮报告 · High Compute, Low Stars, Real Impact.
-    </footer>
   </div>
+</header>
 
-  <script>
-    (function () {
-      var bar = document.getElementById("progressBar");
-      window.addEventListener("scroll", function () {
-        var doc = document.documentElement;
-        var top = doc.scrollTop || document.body.scrollTop;
-        var max = (doc.scrollHeight - doc.clientHeight) || 1;
-        bar.style.width = Math.min(100, (top / max) * 100) + "%";
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker"><span class="num">05 / 10</span><span>开源公益修复第五站</span><span translate="no">rjmalves/cfinterface</span></p>
+        <h1>把排错顺序的版本书号，按真数字排好</h1>
+        <p class="lede"><strong>rjmalves/cfinterface</strong> 是巴西国家电力系统调度模型文件的 Python 解析框架，帮能源研究者与工程团队按对应版本自动读懂复杂的电力规划文本表格。本次修复解决了它以前把两位数的版本号悄悄排错顺序、配错读取表格的隐患。</p>
+        <div class="hero-pair">
+          <div class="pair-before">
+            <span class="hero-pair-k">修复前</span>
+            <p>逐字比大小，觉得 32.15 的“1”比 32.9 的“9”小；不报错，却安静地拿旧版表格来读新文件。</p>
+          </div>
+          <div class="pair-after">
+            <span class="hero-pair-k">修复后</span>
+            <p>先拆开头前缀和末尾备注，再把每一段当成完整数字比大小；新旧版本各归其位。</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="hero-aside" aria-label="本次修复概览">
+        <dl class="meta-list">
+          <div><dt>真实项目用途</dt><dd>帮能源研究者与工程团队按版本自动解析巴西国家电力系统调度模型文本表格</dd></div>
+          <div><dt>仓库与许可</dt><dd>rjmalves/cfinterface（4 星，MIT 开源许可）</dd></div>
+          <div><dt>目标问题编号</dt><dd>公开缺陷第 36 号（关联下游电力解析项目报错第 103 号）</dd></div>
+          <div><dt>当前进展</dt><dd>PR #39 已提交，等待维护者审核确认</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 01 真实用途与问答 -->
+  <section id="about" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2>先说清楚：这个项目到底干什么用</h2>
+      </div>
+      <div class="qa-layout">
+        <article class="qa-item">
+          <h3>它真实解决什么问题？</h3>
+          <div class="qa-answer">
+            <p>巴西国家电力系统在做发电与水火电调度规划时，会产生大量格式复杂、每一列都严格卡位的纯文本表格。而且模型每升级一次版本，表格里的列位置和字段规则往往都会微调。</p>
+            <p><strong>cfinterface</strong> 就像一套版本化的读表框架：使用者只要报出这份文件是哪个版本，框架就会自动挑出“不超过该版本的最新一套读表蓝图”，替能源研究者省下大量手工对齐的心力。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>这次修的错位是怎么来的？</h3>
+          <div class="qa-answer">
+            <p>打个比方，旧版排号规则就像一位<strong>只盯第一个字的图书管理员排书号</strong>：看到书脊上写着 32.15 和 32.9，他不是比较 15 和 9 谁大，而是只盯小数点后头一个字，觉得“1”比“9”小，于是把新出版的 32.15 当成旧册插在了 32.9 前面。
+              <label for="sn-1" class="sidenote-number" aria-label="展开旁注 1"></label>
+              <input type="checkbox" id="sn-1" class="margin-toggle" />
+              <span class="sidenote">“图书管理员排书号”只用来解释排序错位机制；现实后果是读取电力模型文件时悄悄套错表格，不会弹出任何报错提醒。</span>
+            </p>
+            <p>反向错位同样会发生：查 32.2 时，因为“2”比“1”大，他反而误以为 32.2 比 32.10 更新，把还没发布的未来模板错套到了旧文件头上。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>带尾巴或字母前缀怎么办？</h3>
+          <div class="qa-answer">
+            <p>真实的模型版本号常带着备注尾巴（比如 32.15.1_coin）或开头字母前缀（比如 v1.10）。新规矩会先拆出前缀，再只取每段开头的完整数字来比较，尾巴里的文字说明自然不干扰排号。</p>
+            <p>如果书架上本来就有和查询一模一样的版本名，会直接优先命中那一本；就算字典里混放了纯数字、带字母前缀和纯文字几种写法，新规矩也统一按同一种格式比，绝不会中途卡壳。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜（比喻：只盯第一个字的图书管理员排书号） -->
+  <section id="story-lab" class="section" data-state="before">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <h2>四格分镜：管理员是怎么把新书塞成旧册的</h2>
+      </div>
+      <p class="sec-intro">用“只盯第一个字的图书管理员排书号”来看清整个错位过程，点一下按钮切换修复前后。</p>
+      <div class="toggle-row" role="group" aria-label="分镜前后切换">
+        <button type="button" class="toggle-btn" id="btn-story-before" aria-pressed="true">翻看修复前（逐字乱排）</button>
+        <button type="button" class="toggle-btn" id="btn-story-after" aria-pressed="false">翻看修复后（按真数字排）</button>
+        <span class="live-status" id="story-status" aria-live="polite">当前画面：修复前，管理员只盯第一个字，两位数版本号悄悄错位</span>
+      </div>
+
+      <div class="panels-grid">
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">01</span><span class="panel-tag">新册进馆</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="电力模型版本书架上同时有 31.1.2、32.9 与新到的 32.15">
+            <rect class="fill-bg ln" x="18" y="14" width="284" height="92" />
+            <text class="tx-m" x="32" y="34">电力模型版本书架（待查询：32.15）</text>
+            <line class="ln" x1="32" y1="42" x2="288" y2="42" />
+            <rect class="fill-bg ln" x="34" y="54" width="72" height="40" />
+            <text class="tx-num" x="70" y="78" text-anchor="middle">31.1.2</text>
+            <rect class="fill-bg ln" x="122" y="54" width="72" height="40" />
+            <text class="tx-num" x="158" y="78" text-anchor="middle">32.9</text>
+            <rect class="fill-d ln-d" x="210" y="54" width="76" height="40" />
+            <text class="tx-d" x="248" y="72" text-anchor="middle">新来 32.15</text>
+            <text class="tx-m" x="248" y="86" text-anchor="middle">应配 32.9</text>
+          </svg>
+          <figcaption>馆里已有 31.1.2 和 32.9 两套表格蓝图。现在来了一份 32.15 的电力文件，按常识该找最接近它的 32.9。</figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">02</span><span class="panel-tag">逐字对比</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="对比修复前只看首位字符与修复后比较完整数字">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <g class="v-before">
+              <text class="tx-m" x="32" y="36">管理员只盯小数点后第一个字</text>
+              <rect class="fill-d ln-d" x="44" y="48" width="96" height="42" />
+              <text class="tx-num" x="92" y="67" text-anchor="middle">32.15</text>
+              <text class="tx-d" x="92" y="82" text-anchor="middle">只看 “1”</text>
+              <text class="tx-d" x="160" y="73" text-anchor="middle">&lt;</text>
+              <rect class="fill-bg ln" x="180" y="48" width="96" height="42" />
+              <text class="tx-num" x="228" y="67" text-anchor="middle">32.9</text>
+              <text class="tx-m" x="228" y="82" text-anchor="middle">只看 “9”</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-m" x="32" y="36">新规则把整段当成完整数字比较</text>
+              <rect class="fill-bg ln" x="44" y="48" width="96" height="42" />
+              <text class="tx-num" x="92" y="67" text-anchor="middle">32.9</text>
+              <text class="tx-m" x="92" y="82" text-anchor="middle">数值 9</text>
+              <text class="tx-ok" x="160" y="73" text-anchor="middle">&lt;</text>
+              <rect class="fill-ok ln-ok" x="180" y="48" width="96" height="42" />
+              <text class="tx-ok" x="228" y="67" text-anchor="middle">32.15</text>
+              <text class="tx-m" x="228" y="82" text-anchor="middle">数值 15</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">管理员忽略了“15”是一个整体，看到开头是“1”就断定它比“9”小，直接把新书甩到了 32.9 的左边。</span>
+            <span class="v-after">新规则老老实实比完整整数：9 小于 15，于是 32.15 稳稳排在了 32.9 的右边。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">03</span><span class="panel-tag">反向错位</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="反向错位示例 32.2 与 32.10 以及带前缀版本 v1.2 与 v1.10">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <g class="v-before">
+              <text class="tx-m" x="32" y="36">同样规则反过来，旧版也会排到新版后面</text>
+              <text class="tx-d" x="34" y="62">查 32.2：错排到 32.10 右边（“2”大）</text>
+              <text class="tx-d" x="34" y="84">查 v1.10：错排到 v1.2 左边（“1”小）</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-m" x="32" y="36">先比开头前缀，再逐段比完整整数</text>
+              <text class="tx-ok" x="34" y="62">查 32.2：2 小于 10，老实排在前面</text>
+              <text class="tx-ok" x="34" y="84">查 v1.10：前缀同为 v，10 大于 2</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">只要版本里出现两位数，无论带不带字母前缀，双向都可能排反顺序，让人防不胜防。</span>
+            <span class="v-after">现在无论查询方向是往大找还是往小找，带不带前缀与尾巴，顺序全部符合日常数字直觉。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">04</span><span class="panel-tag">读表结果</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="最终匹配到的读取表格前后对比">
+            <rect class="fill-bg ln" x="18" y="14" width="284" height="92" />
+            <text class="tx-m" x="32" y="34">最终套用的电力表格模板</text>
+            <line class="ln" x1="32" y1="42" x2="288" y2="42" />
+            <g class="v-before">
+              <rect class="fill-d ln-d" x="34" y="54" width="252" height="38" />
+              <text class="tx-d" x="160" y="71" text-anchor="middle">静默套错成 31.1.2 旧模板</text>
+              <text class="tx-m" x="160" y="85" text-anchor="middle">不弹窗报错，数据列悄悄读歪</text>
+            </g>
+            <g class="v-after">
+              <rect class="fill-ok ln-ok" x="34" y="54" width="252" height="38" />
+              <text class="tx-ok" x="160" y="71" text-anchor="middle">精准命中 32.9 对应模板</text>
+              <text class="tx-m" x="160" y="85" text-anchor="middle">每一列数字稳稳对号入座</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">最危险的不是程序崩溃，而是它毫无察觉地拿错模板把文件读完，下游的电力规划结果随之失真。</span>
+            <span class="v-after">现在每一份文件都能准确拿到最匹配的那一套模板，从源头杜绝静默错位。</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 原生互动实验台（默认同屏对照） -->
+  <section id="shelf-lab" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2>书架排号实验台：亲手试 4 种版本组合</h2>
+      </div>
+      <p class="sec-intro">默认开启“同屏对照”。点左边任意一种情况，右边的模拟输入条、书架排号图和前后判词会同步刷新。</p>
+
+      <div class="lab-stage" id="lab-stage">
+        <div class="case-list" role="tablist" aria-label="版本组合切换" aria-orientation="vertical">
+          <button type="button" class="case-btn" role="tab" aria-selected="true" data-case="v3215">
+            32.15 与 32.9
+            <span class="case-sub">“1”比“9”小，把新书当旧册</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="v3210">
+            32.10 与 32.2
+            <span class="case-sub">反向把旧版排到新版后面</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="suffix">
+            32.15.1_coin 与 32.9
+            <span class="case-sub">拆开尾巴再比数字</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="prefix">
+            v1.10 与 v1.2
+            <span class="case-sub">先看前缀，再按完整数字排</span>
+          </button>
+        </div>
+
+        <div class="lab-panel" role="tabpanel" aria-live="polite">
+          <div class="lab-top">
+            <div class="lab-title" id="lab-title">32.15 与 32.9</div>
+            <div class="seg-group" role="group" aria-label="视图切换">
+              <button type="button" class="seg-btn" data-view="before" aria-pressed="false">修复前</button>
+              <button type="button" class="seg-btn" data-view="after" aria-pressed="false">修复后</button>
+              <button type="button" class="seg-btn" data-view="split" aria-pressed="true">同屏对照</button>
+            </div>
+          </div>
+
+          <div class="input-strip">
+            <span class="input-strip-k">当前模拟书架与查询：</span>
+            <span class="input-strip-val" id="lab-input" translate="no"></span>
+          </div>
+
+          <svg class="shelf-svg" id="shelf-svg" viewBox="0 0 600 184" role="img" aria-label="版本书架排序与命中位置实时对比图"></svg>
+
+          <div class="verdicts is-split" id="verdicts">
+            <div class="vbox is-before" id="vbox-before">
+              <span class="vk">修复前结果</span>
+              <span class="vtitle" id="vb-title"></span>
+              <span class="vdesc" id="vb-desc"></span>
+            </div>
+            <div class="vbox is-after-ok" id="vbox-after">
+              <span class="vk">修复后结果</span>
+              <span class="vtitle" id="va-title"></span>
+              <span class="vdesc" id="va-desc"></span>
+            </div>
+          </div>
+
+          <p class="lab-why" id="lab-why"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 大白话体检单 -->
+  <section id="proof" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2>大白话体检单</h2>
+      </div>
+      <table class="proof-table">
+        <tbody>
+          <tr>
+            <td class="big-num">448 / 448</td>
+            <th scope="row">自动考题全部通过</th>
+            <td class="why">修复前 419 道通过；这次新添 29 道专门考正反双向比大小、非数字尾巴、字母前缀以及真实文件读取的考题，448 道一次性全部通过。</td>
+          </tr>
+          <tr>
+            <td class="big-num">100%</td>
+            <th scope="row">改动模块每一行均被测到</th>
+            <td class="why">负责排号挑版本的核心文件里，每一行都经过自动考题实测检查；整座项目的总测试覆盖面也从 94.77% 稳步升到 94.81%。</td>
+          </tr>
+          <tr>
+            <td class="big-num">30 / 30</td>
+            <th scope="row">边界组合核对无误</th>
+            <td class="why">额外抽查 30 种刁钻组合，包含混合风格版本名、空名称、乱序书目以及全部三类文件读取入口，结果全部符合预期且零崩溃。</td>
+          </tr>
+          <tr>
+            <td class="big-num">0</td>
+            <th scope="row">书写与格式检查零毛病</th>
+            <td class="why">全部 43 个源码文件的书写检查、规范检查与改动文件排版均零告警；整次修复只改 2 个文件，改动克制且能干净还原。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="honest-note">诚实补充：本机检查全套通过，改动模块每一行均被测到，30 种边界组合核对无误；上游最终合入与下游联动仍待维护者审核确认。</p>
+    </div>
+  </section>
+
+  <!-- 05 下一步 -->
+  <section class="section">
+    <div class="wrap next-grid">
+      <div>
+        <div class="sec-head">
+          <span class="sec-no">05</span>
+          <h2>现在轮到谁</h2>
+        </div>
+        <p>修复方案已经作为 <a href="https://github.com/rjmalves/cfinterface/pull/39">PR #39</a> 正式提交给上游仓库维护者，目前处于等待审核状态。为了把改动控制在最小范围，本次没有顺手修改说明文档里旧的排序措辞，方便维护者快速审阅。</p>
+        <p>一旦维护者核对并合入，下游依赖该框架解析巴西电力调度模型文件的项目就能顺利告别两位数版本静默错位的问题。</p>
+      </div>
+      <div class="stamp-box" aria-hidden="true">
+        <svg viewBox="0 0 210 112" fill="none">
+          <rect class="st-ln" x="6" y="6" width="198" height="100" />
+          <rect class="st-acc" x="14" y="14" width="182" height="84" />
+          <text class="st-tx-a" x="28" y="45" font-size="14" font-weight="600">PR #39 已提交</text>
+          <text class="st-tx" x="28" y="68" font-size="13">等待维护者审核</text>
+          <text class="st-tx" x="28" y="88" font-size="11" fill="#525252">ComputeDown R05 · 排号修复</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 唯一折叠附录 -->
+  <section id="appendix" class="wrap" style="padding: 28px 0 0;">
+    <details class="appendix">
+      <summary>给工程师看的附录（仓库标识、根因定位、验证原话与相对路径）</summary>
+      <div class="appendix-body">
+        <h3>一、仓库与 PR 标识</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>项目</th><th>值</th></tr></thead>
+            <tbody>
+              <tr><td>上游仓库</td><td><a href="https://github.com/rjmalves/cfinterface" translate="no">rjmalves/cfinterface</a>（4 星，MIT，个人 <code>User</code>）</td></tr>
+              <tr><td>目标 Issue</td><td><a href="https://github.com/rjmalves/cfinterface/issues/36">#36</a>（关联下游 <code>idecomp#103</code>）</td></tr>
+              <tr><td>上游 PR</td><td><a href="https://github.com/rjmalves/cfinterface/pull/39">PR #39</a>（待审核 / <code>OPEN</code>）</td></tr>
+              <tr><td>上游基线提交</td><td><code>7727b73</code>（<code>main</code> / tag <code>release/v1.10.4</code>）</td></tr>
+              <tr><td>修复分支与提交</td><td><code>fix/resolve-version-numeric</code>（<code>b6779f5d20dd7cd31b54f737658fdfd921a6e18e</code> / <code>b6779f5</code>）</td></tr>
+              <tr><td>补丁大小与校验</td><td><code>R05_cfinterface_issue36.patch</code>（<code>8,321</code> B，UTF-8 无 BOM，LF，<code>CR=0</code>，<code>LF=229</code>，<code>exact_match=True</code>，<code>git apply --reverse --check</code> 退出码 <code>0</code>）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>二、根因与改动文件</h3>
+        <ul>
+          <li><code>cfinterface/versioning.py</code>（47 行改动）：修复前使用 <code>sorted(versions.keys())</code> 与 <code>requested &gt;= ver</code> 做字符串字典序比较，导致 <code>'32.10' &lt; '32.9'</code>、<code>'32.15.1_coin' &lt; '32.9'</code>、<code>'32.2' &gt; '32.10'</code>。</li>
+          <li>新增 <code>_VERSION_PREFIX_RE = re.compile(r"^(\D*)(\d.*)$")</code>、<code>_LEADING_INT_RE = re.compile(r"\d+")</code> 及辅助函数 <code>_version_key(version: str) -&gt; tuple[str, tuple[int, ...]]</code>：分离非数字前缀与点分数字段并忽略后缀（如 <code>_coin</code>、<code>(L)</code>、<code>-beta</code>），无数字字符串统一回退为 <code>(version, ())</code> 避免混用 <code>TypeError</code>。</li>
+          <li><code>resolve_version()</code> 保留精确匹配短路（<code>if requested in versions: return versions[requested]</code>），单次筛选 <code>_version_key(ver) &lt;= requested_key</code> 后取 <code>max</code>；保留元组尾零语义（<code>(32, 9) &lt; (32, 9, 0)</code>）。</li>
+          <li><code>tests/test_versioning.py</code>（139 行改动）：更新 1 处旧字典序注释，新增 29 个测试用例（含 <code>BlockFile.read</code> / <code>validate</code> 集成测试）。整体 diff：<code>2 files changed, 179 insertions(+), 7 deletions(-)</code>。</li>
+        </ul>
+
+        <h3>三、本机验证原话与边界审计</h3>
+        <ul>
+          <li>环境：Python <code>3.13.5</code> 虚拟环境。</li>
+          <li>修复前基线：<code>pytest -m "not benchmark" ./tests</code> → <code>419 passed, 6 deselected</code>（覆盖率 <code>94.77%</code>），<code>mypy</code> 0 issues，<code>ruff</code> <code>All checks passed!</code>。</li>
+          <li><code>pytest -p no:cacheprovider -m "not benchmark" ./tests</code>：退出码 <code>0</code>，<code>448 passed, 6 deselected</code>（22.80s），总覆盖率 <code>94.81%</code>（<code>cfinterface/versioning.py</code>：49 stmts, 0 missed, <code>100%</code>）。</li>
+          <li><code>mypy --no-incremental ./cfinterface</code>：退出码 <code>0</code>，<code>Success: no issues found in 43 source files</code>。</li>
+          <li><code>ruff check --no-cache ./cfinterface ./tests</code>：退出码 <code>0</code>，<code>All checks passed!</code>。</li>
+          <li><code>ruff format --no-cache --check ./cfinterface/versioning.py ./tests/test_versioning.py</code>：退出码 <code>0</code>，<code>2 files already formatted</code>。</li>
+          <li>边界与调用方审计：<code>30/30</code> 全部通过（<code>edge_failures=0</code>）；全部 3 个文件类调用方（<code>blockfile.py</code>、<code>sectionfile.py</code>、<code>registerfile.py</code>）验证通过。</li>
+          <li>非阻塞说明：<code>docs/source/{getting_started/tutorial,guides/architecture,guides/faq}.rst</code> 仍保留 <code>"lexicographic comparison"</code> 表述，未在此 PR 改动以保持最小 diff；并列等价后缀键排序依赖字典插入顺序；包含换行符或前导负号等极端输入均不会崩溃。上游最终合入与下游联动仍待维护者审核确认。</li>
+        </ul>
+
+        <h3>四、本地关联文件（相对路径）</h3>
+        <ul>
+          <li>技术报告：<code>../02_技术报告与补丁/R05_cfinterface_技术报告.md</code></li>
+          <li>补丁文件：<code>../02_技术报告与补丁/R05_cfinterface_issue36.patch</code></li>
+          <li>旧版报告归档：<code>../99_历史归档/R01-R05_v1旧版小白指南/R05_cfinterface_小白指南.html</code></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  ComputeDown · 算力下乡行动第五站（R05 展馆重排版） · 零外部依赖离线单文件报告
+</footer>
+
+<script>
+(function () {
+  /* 四格分镜前后切换 */
+  var storyLab = document.getElementById("story-lab");
+  var btnStoryBefore = document.getElementById("btn-story-before");
+  var btnStoryAfter = document.getElementById("btn-story-after");
+  var storyStatus = document.getElementById("story-status");
+  function setStory(state) {
+    storyLab.setAttribute("data-state", state);
+    var isBefore = state === "before";
+    btnStoryBefore.setAttribute("aria-pressed", String(isBefore));
+    btnStoryAfter.setAttribute("aria-pressed", String(!isBefore));
+    storyStatus.textContent = isBefore
+      ? "当前画面：修复前，管理员只盯第一个字，两位数版本号悄悄错位"
+      : "当前画面：修复后，按前缀和完整数字排号，各版本各归其位";
+  }
+  btnStoryBefore.addEventListener("click", function () { setStory("before"); });
+  btnStoryAfter.addEventListener("click", function () { setStory("after"); });
+
+  /* 书架排号实验台数据（对应技术报告实测复现） */
+  var CASES = {
+    v3215: {
+      title: "32.15 与 32.9",
+      input: "书架已有 { 31.1.2, 32.9 }  ·  查询版本：32.15",
+      beforeShelf: [
+        { label: "31.1.2", sub: "误选旧册", role: "hit-bad" },
+        { label: "32.15", sub: "查询位置", role: "query-bad" },
+        { label: "32.9", sub: "被越过", role: "plain" }
+      ],
+      afterShelf: [
+        { label: "31.1.2", sub: "更早版本", role: "plain" },
+        { label: "32.9", sub: "正确命中", role: "hit-ok" },
+        { label: "32.15", sub: "查询位置", role: "query-ok" }
+      ],
+      beforeCap: "修复前（按文字）：把 “1” 当作比 “9” 小，32.15 插在中间，退回 31.1.2",
+      afterCap: "修复后（按数字）：9 小于 15，32.15 排在最后，精准命中 32.9",
+      vbTitle: "错配成旧模板 31.1.2",
+      vbDesc: "因为小数点后“1”比“9”小，管理员把新书 32.15 误当成比 32.9 更早的版本。",
+      vaTitle: "正确命中模板 32.9",
+      vaDesc: "完整数字 15 大于 9，稳稳选中不超过 32.15 的最新一套表格蓝图。",
+      why: "这就是最典型的“只盯第一个字”错位：数字一旦进位到两位数，逐字比较就会瞬间失灵，而且不会弹出任何警告。"
+    },
+    v3210: {
+      title: "32.10 与 32.2",
+      input: "书架已有 { 31.0, 32.10 }  ·  查询版本：32.2",
+      beforeShelf: [
+        { label: "31.0", sub: "更早版本", role: "plain" },
+        { label: "32.10", sub: "误选未来册", role: "hit-bad" },
+        { label: "32.2", sub: "查询位置", role: "query-bad" }
+      ],
+      afterShelf: [
+        { label: "31.0", sub: "正确命中", role: "hit-ok" },
+        { label: "32.2", sub: "查询位置", role: "query-ok" },
+        { label: "32.10", sub: "尚未发布", role: "plain" }
+      ],
+      beforeCap: "修复前（按文字）：觉得 “2” 比 “1” 大，反过来把旧册 32.2 排到 32.10 后边",
+      afterCap: "修复后（按数字）：2 小于 10，旧册 32.2 排在 32.10 前面，稳稳命中 31.0",
+      vbTitle: "错配成未来模板 32.10",
+      vbDesc: "因为 “2” 排在 “1” 后边，旧文件被误套上了更晚才改版的 32.10 表格。",
+      vaTitle: "正确命中模板 31.0",
+      vaDesc: "2 比 10 小，绝不提前偷用未来版本的规则，老老实实回到 31.0。",
+      why: "逐字排号不仅会把新版本往旧里挑，反过来也会把旧文件往未来模板上套，双向都会静默读错列。"
+    },
+    suffix: {
+      title: "32.15.1_coin 与 32.9",
+      input: "书架已有 { 31.1.2, 32.9 }  ·  查询版本：32.15.1_coin",
+      beforeShelf: [
+        { label: "31.1.2", sub: "误选旧册", role: "hit-bad" },
+        { label: "32.15.1_coin", sub: "查询位置", role: "query-bad" },
+        { label: "32.9", sub: "被越过", role: "plain" }
+      ],
+      afterShelf: [
+        { label: "31.1.2", sub: "更早版本", role: "plain" },
+        { label: "32.9", sub: "正确命中", role: "hit-ok" },
+        { label: "32.15.1_coin", sub: "查询位置", role: "query-ok" }
+      ],
+      beforeCap: "修复前（按文字）：整串连同尾巴逐字比，“1”小于“9”，错退回 31.1.2",
+      afterCap: "修复后（按数字）：忽略 _coin 备注尾巴，比 15 大于 9，正确命中 32.9",
+      vbTitle: "错配成旧模板 31.1.2",
+      vbDesc: "带着备注尾巴的版本号照样掉进陷阱，被管理员排到了 32.9 左边。",
+      vaTitle: "正确命中模板 32.9",
+      vaDesc: "每段只提取开头完整整数，尾巴上的说明文字不会再把顺序搅乱。",
+      why: "实际电力模型文件经常会在版本号后面追加环境或算法备注；拆掉尾巴再比数字，既保留了可读性又保证了准确排号。"
+    },
+    prefix: {
+      title: "v1.10 与 v1.2",
+      input: "书架已有 { v1.1, v1.2 }  ·  查询版本：v1.10",
+      beforeShelf: [
+        { label: "v1.1", sub: "误选旧册", role: "hit-bad" },
+        { label: "v1.10", sub: "查询位置", role: "query-bad" },
+        { label: "v1.2", sub: "被越过", role: "plain" }
+      ],
+      afterShelf: [
+        { label: "v1.1", sub: "更早版本", role: "plain" },
+        { label: "v1.2", sub: "正确命中", role: "hit-ok" },
+        { label: "v1.10", sub: "查询位置", role: "query-ok" }
+      ],
+      beforeCap: "修复前（按文字）：v1.10 里的 “1” 小于 v1.2 里的 “2”，跳过了 v1.2",
+      afterCap: "修复后（按数字）：前缀同为 v，再比 10 大于 2，正确命中 v1.2",
+      vbTitle: "错配成更旧的 v1.1",
+      vbDesc: "管理员看到 v1.10 开头是 “1”，以为它还比不上 v1.2，退回了更老的 v1.1。",
+      vaTitle: "正确命中模板 v1.2",
+      vaDesc: "先把字母前缀 v 摘出来对照，再比后面的完整整数 10 与 2，结果一目了然。",
+      why: "不只是纯数字版本号，只要带了字母前缀且遇到两位数，旧规则都会出错；新规则同时管住了前缀和数字两头。"
+    }
+  };
+
+  var currentCase = "v3215";
+  var currentView = "split";
+  var caseBtns = document.querySelectorAll(".case-btn");
+  var segBtns = document.querySelectorAll(".seg-btn");
+  var labTitle = document.getElementById("lab-title");
+  var labInput = document.getElementById("lab-input");
+  var shelfSvg = document.getElementById("shelf-svg");
+  var verdicts = document.getElementById("verdicts");
+  var vboxBefore = document.getElementById("vbox-before");
+  var vboxAfter = document.getElementById("vbox-after");
+  var vbTitle = document.getElementById("vb-title");
+  var vbDesc = document.getElementById("vb-desc");
+  var vaTitle = document.getElementById("va-title");
+  var vaDesc = document.getElementById("va-desc");
+  var labWhy = document.getElementById("lab-why");
+
+  function esc(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function drawShelfTrack(items, caption, yTop, isBadTrack) {
+    var out = "";
+    var accentStroke = isBadTrack ? "var(--danger)" : "var(--ok)";
+    var capColor = isBadTrack ? "var(--danger)" : "var(--ok)";
+    out += '<text x="16" y="' + (yTop + 15) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" font-weight="600" fill="' + capColor + '">' + esc(caption) + '</text>';
+    out += '<line x1="16" y1="' + (yTop + 72) + '" x2="584" y2="' + (yTop + 72) + '" stroke="#0D0D0D" stroke-width="1.5"/>';
+
+    var cardW = 152;
+    var gap = 42;
+    var startX = 30;
+    items.forEach(function (item, idx) {
+      var x = startX + idx * (cardW + gap);
+      var fill = "#FFFFFF";
+      var stroke = "#D9D9D4";
+      var dash = "";
+      var labelColor = "#0D0D0D";
+      var subColor = "#525252";
+      if (item.role === "hit-bad") {
+        fill = "var(--danger-soft)";
+        stroke = "var(--danger)";
+        labelColor = "var(--danger)";
+        subColor = "var(--danger)";
+      } else if (item.role === "hit-ok") {
+        fill = "var(--ok-soft)";
+        stroke = "var(--ok)";
+        labelColor = "var(--ok)";
+        subColor = "var(--ok)";
+      } else if (item.role === "query-bad" || item.role === "query-ok") {
+        fill = "#F7F7F5";
+        stroke = accentStroke;
+        dash = ' stroke-dasharray="4 3"';
+        labelColor = "#0D0D0D";
+        subColor = accentStroke;
+      }
+
+      out += '<rect x="' + x + '" y="' + (yTop + 26) + '" width="' + cardW + '" height="44" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.4"' + dash + '/>';
+      out += '<text x="' + (x + cardW / 2) + '" y="' + (yTop + 45) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="12" font-weight="600" fill="' + labelColor + '">' + esc(item.label) + '</text>';
+      out += '<text x="' + (x + cardW / 2) + '" y="' + (yTop + 61) + '" text-anchor="middle" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10.2" fill="' + subColor + '">' + esc(item.sub) + '</text>';
+
+      if (idx < items.length - 1) {
+        var midX = x + cardW + gap / 2;
+        out += '<text x="' + midX + '" y="' + (yTop + 52) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="13" fill="#525252">&lt;</text>';
+      }
+    });
+    return out;
+  }
+
+  function renderSvg(data, view) {
+    var htmlSvg = "";
+    if (view === "split") {
+      shelfSvg.setAttribute("viewBox", "0 0 600 184");
+      htmlSvg += '<rect x="1" y="1" width="598" height="182" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+      htmlSvg += drawShelfTrack(data.beforeShelf, data.beforeCap, 8, true);
+      htmlSvg += '<line x1="16" y1="92" x2="584" y2="92" stroke="#EFEFEA" stroke-width="1"/>';
+      htmlSvg += drawShelfTrack(data.afterShelf, data.afterCap, 99, false);
+    } else if (view === "before") {
+      shelfSvg.setAttribute("viewBox", "0 0 600 100");
+      htmlSvg += '<rect x="1" y="1" width="598" height="98" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+      htmlSvg += drawShelfTrack(data.beforeShelf, data.beforeCap, 10, true);
+    } else {
+      shelfSvg.setAttribute("viewBox", "0 0 600 100");
+      htmlSvg += '<rect x="1" y="1" width="598" height="98" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+      htmlSvg += drawShelfTrack(data.afterShelf, data.afterCap, 10, false);
+    }
+    shelfSvg.innerHTML = htmlSvg;
+  }
+
+  function renderLab(pulse) {
+    var data = CASES[currentCase];
+    labTitle.textContent = data.title;
+    labInput.textContent = data.input;
+    vbTitle.textContent = data.vbTitle;
+    vbDesc.textContent = data.vbDesc;
+    vaTitle.textContent = data.vaTitle;
+    vaDesc.textContent = data.vaDesc;
+    labWhy.textContent = data.why;
+    verdicts.classList.toggle("is-split", currentView === "split");
+    vboxBefore.style.display = currentView === "after" ? "none" : "block";
+    vboxAfter.style.display = currentView === "before" ? "none" : "block";
+    renderSvg(data, currentView);
+    if (pulse) {
+      [vboxBefore, vboxAfter].forEach(function (el) {
+        el.classList.remove("is-pulse");
+        void el.offsetWidth;
+        el.classList.add("is-pulse");
+        setTimeout(function () { el.classList.remove("is-pulse"); }, 220);
       });
+    }
+  }
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;")
-          .replace(/'/g, "&#39;");
+  caseBtns.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      currentCase = btn.getAttribute("data-case");
+      caseBtns.forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+      renderLab(true);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var next = (idx + (e.key === "ArrowDown" ? 1 : -1) + caseBtns.length) % caseBtns.length;
+        caseBtns[next].focus();
+        caseBtns[next].click();
       }
+    });
+  });
 
-      // Mirror cfinterface/versioning.py _version_key exactly (no DOTALL, matching Python re.compile)
-      var VERSION_PREFIX_RE = /^(\D*)(\d.*)$/;
-      var LEADING_INT_RE = /^\d+/;
+  segBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentView = btn.getAttribute("data-view");
+      segBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+      renderLab(true);
+    });
+  });
 
-      function versionKey(version) {
-        var match = VERSION_PREFIX_RE.exec(version);
-        if (!match) {
-          return { prefix: version, parts: [] };
-        }
-        var prefix = match[1];
-        var numericPart = match[2];
-        var rawParts = numericPart.split(".");
-        var parts = [];
-        for (var i = 0; i < rawParts.length; i++) {
-          var m = LEADING_INT_RE.exec(rawParts[i]);
-          parts.push(m ? parseInt(m[0], 10) : 0);
-        }
-        return { prefix: prefix, parts: parts };
-      }
-
-      function compareStrings(a, b) {
-        if (a === b) return 0;
-        return a < b ? -1 : 1;
-      }
-
-      function compareVersionKeys(ka, kb) {
-        var pCmp = compareStrings(ka.prefix, kb.prefix);
-        if (pCmp !== 0) return pCmp;
-        var minLen = Math.min(ka.parts.length, kb.parts.length);
-        for (var i = 0; i < minLen; i++) {
-          if (ka.parts[i] < kb.parts[i]) return -1;
-          if (ka.parts[i] > kb.parts[i]) return 1;
-        }
-        if (ka.parts.length < kb.parts.length) return -1;
-        if (ka.parts.length > kb.parts.length) return 1;
-        return 0;
-      }
-
-      function formatKeyTuple(k) {
-        var nums = k.parts.length === 1
-          ? "(" + k.parts[0] + ",)"
-          : "(" + k.parts.join(", ") + ")";
-        return '("' + k.prefix + '", ' + nums + ")";
-      }
-
-      function cmpSymbol(c) {
-        if (c < 0) return "<";
-        if (c > 0) return ">";
-        return "=";
-      }
-
-      function findFirstDiff(a, b) {
-        var len = Math.max(a.length, b.length);
-        for (var i = 0; i < len; i++) {
-          if (a[i] !== b[i]) return i;
-        }
-        return -1;
-      }
-
-      function resolveOld(requested, keys) {
-        var sorted = keys.slice().sort(compareStrings);
-        var best = null;
-        for (var i = 0; i < sorted.length; i++) {
-          if (compareStrings(requested, sorted[i]) >= 0) {
-            best = sorted[i];
-          }
-        }
-        return best;
-      }
-
-      function resolveNew(requested, keys) {
-        for (var i = 0; i < keys.length; i++) {
-          if (keys[i] === requested) return keys[i];
-        }
-        var reqKey = versionKey(requested);
-        var bestKey = null;
-        var bestVer = null;
-        for (var j = 0; j < keys.length; j++) {
-          var k = versionKey(keys[j]);
-          if (compareVersionKeys(k, reqKey) <= 0) {
-            if (bestKey === null || compareVersionKeys(k, bestKey) > 0) {
-              bestKey = k;
-              bestVer = keys[j];
-            }
-          }
-        }
-        return bestVer;
-      }
-
-      var presets = [
-        { label: "32.15.1_coin vs 32.9", a: "32.15.1_coin", b: "32.9" },
-        { label: "32.10 vs 32.9", a: "32.10", b: "32.9" },
-        { label: "32.2 vs 32.10", a: "32.2", b: "32.10" },
-        { label: "v1.10 vs v1.2", a: "v1.10", b: "v1.2" },
-        { label: "rev10 vs rev2", a: "rev10", b: "rev2" },
-        { label: "32.15.1_coin vs 32.15.1.1", a: "32.15.1_coin", b: "32.15.1.1" },
-        { label: "1.0 vs 1.0.0", a: "1.0", b: "1.0.0" },
-        { label: "alpha vs beta", a: "alpha", b: "beta" }
-      ];
-
-      var presetRow = document.getElementById("presetRow");
-      var verA = document.getElementById("verA");
-      var verB = document.getElementById("verB");
-      var oldCmpResult = document.getElementById("oldCmpResult");
-      var oldCharDiff = document.getElementById("oldCharDiff");
-      var oldExplain = document.getElementById("oldExplain");
-      var newCmpResult = document.getElementById("newCmpResult");
-      var newExplain = document.getElementById("newExplain");
-      var diffAlert = document.getElementById("diffAlert");
-      var simQuery = document.getElementById("simQuery");
-      var simKeys = document.getElementById("simKeys");
-      var simOldPick = document.getElementById("simOldPick");
-      var simNewPick = document.getElementById("simNewPick");
-      var gridTableWrap = document.getElementById("gridTableWrap");
-
-      function renderPresets() {
-        presetRow.innerHTML = "";
-        var curA = verA.value;
-        var curB = verB.value;
-        presets.forEach(function (p) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "preset-btn" + (curA === p.a && curB === p.b ? " active" : "");
-          btn.textContent = p.label;
-          btn.addEventListener("click", function () {
-            verA.value = p.a;
-            verB.value = p.b;
-            renderPresets();
-            renderCompare();
-          });
-          presetRow.appendChild(btn);
-        });
-      }
-
-      function renderCharRow(str, idx) {
-        var html = "";
-        var showLen = Math.max(str.length, idx + 1);
-        for (var i = 0; i < showLen; i++) {
-          if (i < str.length) {
-            html += '<span class="ch' + (i === idx ? " hit" : "") + '">' + escapeHtml(str[i]) + "</span>";
-          } else {
-            html += '<span class="ch empty' + (i === idx ? " hit" : "") + '">结束</span>';
-          }
-        }
-        return html;
-      }
-
-      function renderCompare() {
-        var a = verA.value;
-        var b = verB.value;
-        var oldC = compareStrings(a, b);
-        var ka = versionKey(a);
-        var kb = versionKey(b);
-        var newC = compareVersionKeys(ka, kb);
-
-        oldCmpResult.textContent = a + "  " + cmpSymbol(oldC) + "  " + b;
-        var idx = findFirstDiff(a, b);
-        if (idx === -1) {
-          oldCharDiff.innerHTML = '<span style="color:#5A635E;">两个字符串逐字完全一致。</span>';
-          oldExplain.textContent = "没有任何字符差异，两者相等。";
-        } else {
-          oldCharDiff.innerHTML =
-            '<div style="width:100%;display:flex;gap:4px;flex-wrap:wrap;align-items:center;"><strong style="width:20px;font-size:12px;">A</strong>' + renderCharRow(a, idx) + "</div>" +
-            '<div style="width:100%;display:flex;gap:4px;flex-wrap:wrap;align-items:center;"><strong style="width:20px;font-size:12px;">B</strong>' + renderCharRow(b, idx) + "</div>";
-          var ca = idx < a.length ? "'" + a[idx] + "'" : "字符串结束";
-          var cb = idx < b.length ? "'" + b[idx] + "'" : "字符串结束";
-          var codeNote = (idx < a.length && idx < b.length)
-            ? "（字符编码 " + a.charCodeAt(idx) + " vs " + b.charCodeAt(idx) + "）"
-            : "";
-          oldExplain.innerHTML = "在第 <strong>" + (idx + 1) + "</strong> 位就停下来拍板：<code>" + escapeHtml(ca) + "</code> " + cmpSymbol(oldC) + " <code>" + escapeHtml(cb) + "</code> " + escapeHtml(codeNote) + "，根本不管后面的数字有几位！";
-        }
-
-        newCmpResult.textContent = a + "  " + cmpSymbol(newC) + "  " + b;
-        var noteTail = "";
-        if (newC === 0 && a !== b) {
-          noteTail = "<br><strong>提示：</strong>两者键相同（后缀被忽略），若字典里同时存在这两个键，精确同名键会优先命中自己！";
-        } else if (ka.parts.length === 0 && kb.parts.length === 0) {
-          noteTail = "<br>不含数字，安全回退为字母顺序比较，不会报错。";
-        } else if (ka.prefix !== kb.prefix) {
-          noteTail = "<br>先比较前缀 <code>" + escapeHtml(ka.prefix) + "</code> 与 <code>" + escapeHtml(kb.prefix) + "</code>，互不混淆。";
-        } else {
-          noteTail = "<br>前缀相同，逐段比较整数元组即可得到符合直觉的顺序。";
-        }
-        newExplain.innerHTML =
-          'A → <span class="key-pill">' + escapeHtml(formatKeyTuple(ka)) + "</span><br>" +
-          'B → <span class="key-pill">' + escapeHtml(formatKeyTuple(kb)) + "</span>" +
-          noteTail;
-
-        if (oldC !== newC) {
-          diffAlert.className = "diff-alert mismatch";
-          diffAlert.textContent = "⚠️ 抓到分歧！旧版按字典排和新版按数字排给出的结论完全相反——这就是导致表格错位的元凶。";
-        } else {
-          diffAlert.className = "diff-alert match";
-          diffAlert.textContent = "✅ 这组比较中，旧版和新版结论一致。试试点上面高亮的 32.15.1_coin vs 32.9 或 v1.10 vs v1.2 看分歧！";
-        }
-      }
-
-      function renderSimulator() {
-        var q = simQuery.value.trim();
-        var raw = simKeys.value.split(",");
-        var keys = [];
-        for (var i = 0; i < raw.length; i++) {
-          var t = raw[i].trim();
-          if (t.length > 0 && keys.indexOf(t) === -1) keys.push(t);
-        }
-
-        var oldPick = resolveOld(q, keys);
-        var newPick = resolveNew(q, keys);
-        var wrong = oldPick !== newPick;
-
-        simOldPick.textContent = oldPick === null
-          ? "None（未找到兼容模板）"
-          : oldPick + (wrong ? "（错位！与数字序不一致）" : "（与数字序一致）");
-        simNewPick.textContent = newPick === null
-          ? "None（请求版本早于所有已知模板）"
-          : newPick + (keys.indexOf(q) !== -1 && newPick === q ? "（精确命中！）" : "（正确命中最新兼容模板）");
-
-        var isIssue36Table = (keys.indexOf("31.1.2") !== -1 && keys.indexOf("32.9") !== -1 && q === "32.15.1_coin");
-        if (isIssue36Table) {
-          gridTableWrap.innerHTML =
-            '<table class="power-table">' +
-            '<thead><tr><th>读取方式</th><th>第 1 列（机组编号）</th><th>第 2 列（新表新增字段）</th><th>第 3 列（发电容量 MW）</th></tr></thead>' +
-            '<tbody>' +
-            '<tr><td><strong>修复前（误用 31.1.2）</strong></td><td class="bad">104</td><td class="bad">（漏掉该列，直接把容量读进来）1250.0</td><td class="bad">（整列左移错位！）</td></tr>' +
-            '<tr><td><strong>修复后（正确用 32.9）</strong></td><td class="ok">104</td><td class="ok">HYD_SE</td><td class="ok">1250.0</td></tr>' +
-            '</tbody></table>';
-        } else {
-          var sortedNew = keys.slice().sort(function (x, y) {
-            return compareVersionKeys(versionKey(x), versionKey(y));
-          });
-          var badges = sortedNew.map(function (k) {
-            var cls = (k === newPick) ? "book right" : (wrong && k === oldPick ? "book wrong" : "book");
-            return '<span class="' + cls + '">' + escapeHtml(k) + "</span>";
-          }).join("");
-          gridTableWrap.innerHTML =
-            '<div style="font-size:12.5px;color:#5A635E;margin-bottom:6px;">书架按数字序排列（绿色为新版选中' + (wrong ? "，橙红为旧版错选" : "") + '）：</div>' +
-            '<div class="books">' + (badges || '<span style="color:#5A635E;font-size:13px;">请至少输入一个模板版本号</span>') + "</div>";
-        }
-      }
-
-      verA.addEventListener("input", function () { renderPresets(); renderCompare(); });
-      verB.addEventListener("input", function () { renderPresets(); renderCompare(); });
-      simQuery.addEventListener("input", renderSimulator);
-      simKeys.addEventListener("input", renderSimulator);
-
-      renderPresets();
-      renderCompare();
-      renderSimulator();
-    })();
-  </script>
+  renderLab(false);
+})();
+</script>
 </body>
 </html>

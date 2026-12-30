@@ -1,650 +1,936 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ComputeDown 第四轮成果报告｜治好“死循环校对员”的正则表达式</title>
-  <style>
-    :root {
-      --bg: #FAF8F4;
-      --surface: #FFFFFF;
-      --surface-warm: #F3EFE6;
-      --ink: #1F2421;
-      --muted: #5A635E;
-      --line: #E3DDD0;
-      --accent: #D95D39;
-      --accent-soft: #FDF0EC;
-      --safe: #2A7B59;
-      --safe-soft: #EAF5F0;
-      --info: #3B6EA5;
-      --info-soft: #EDF3F9;
-      --shadow: 0 10px 30px rgba(31, 36, 33, 0.06);
-      --radius: 18px;
-      --radius-sm: 12px;
-      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第四号展品：melexis/warnings-plugin 是汽车芯片公司 Melexis 开源的编译与静态扫描告警统计工具。本次修复让 6,000 字无匹配长行从卡住 1.4 秒以上降到不到 1 毫秒，并顺手修好盘符裁丢、分类抢错与汇总行误报。" />
+<title>melexis/warnings-plugin 告别死磕长行卡顿 | ComputeDown R04 小白指南</title>
+<style>
+/* 标准展馆·略增留白（B 白底标准 + F2 杂志衬线配黑体 + 0px 直角） */
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --surface-tint: #F0F0EC;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --danger: #0047FF;
+  --danger-soft: #EBF0FF;
+  --ok: #1D6145;
+  --ok-soft: #E6F2EC;
+  --border: #D9D9D4;
+  --rule-strong: #0D0D0D;
+  --on-accent: #FFFFFF;
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.72; }
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 10% 0%, rgba(217, 93, 57, 0.06), transparent 36%),
-        radial-gradient(circle at 90% 8%, rgba(42, 123, 89, 0.07), transparent 34%),
-        var(--bg);
-    }
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
 
-    .progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 4px; background: rgba(31, 36, 33, 0.06); z-index: 100; }
-    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--safe)); transition: width 0.1s linear; }
+  --display-weight: 600;
+  --display-tracking: 0.015em;
 
-    .container { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+  --body-size: 17.5px;
+  --body-lh: 1.92;
+  --measure: 40em;
+  --stage-max: 1120px;
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(66px, 8.8vw, 112px);
+  --ease: 180ms ease;
+}
 
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-size: 14px; color: var(--muted); }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
-    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 0 4px var(--safe-soft); }
-    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
-    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; }
-    .nav-links a:hover { color: var(--safe); }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--body-size); line-height: var(--body-lh);
+  caret-color: var(--accent); overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 0.95em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking); line-height: 1.24; margin: 0;
+  text-wrap: balance; scroll-margin-top: 76px;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: var(--stage-max); margin: 0 auto; padding: 0 var(--pad-x); }
 
-    .hero { padding: 38px 0 34px; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px; background: var(--surface);
-      border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--safe); margin-bottom: 18px;
-    }
-    h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.24; margin: 0 0 18px; letter-spacing: -0.025em; font-weight: 800; }
-    .hero-sub { font-size: clamp(16.5px, 2vw, 19.5px); color: var(--muted); max-width: 780px; margin: 0 0 28px; }
-    .hero-sub strong { color: var(--ink); }
+/* ---------- 顶部阅读导航 ---------- */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--ink); }
+.topbar-inner {
+  max-width: var(--stage-max); margin: 0 auto; padding: 12px var(--pad-x);
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+  letter-spacing: 0.02em; display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--ink); text-decoration: none; font-size: 0.875rem; white-space: nowrap;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease); touch-action: manipulation;
+}
+.nav-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
-    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 34px; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
-      font-size: 15px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer;
-    }
-    .btn-primary { background: var(--safe); color: #fff; box-shadow: 0 8px 20px rgba(42, 123, 89, 0.24); }
-    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+/* ---------- 首屏（直述项目真实用途） ---------- */
+.hero { padding: clamp(44px, 6.8vw, 82px) 0 clamp(34px, 5vw, 56px); border-bottom: 1px solid var(--border); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.78fr); gap: clamp(28px, 4.8vw, 60px); align-items: start; }
+.kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 600; flex-wrap: wrap; }
+.kicker .num { border-bottom: 1.5px solid var(--accent); padding-bottom: 1px; font-size: 0.82rem; }
+h1 { font-size: clamp(2rem, 3.9vw, 3.05rem); margin-bottom: 18px; }
+.lede { font-size: clamp(1.02rem, 1.3vw, 1.13rem); line-height: var(--body-lh); margin-bottom: 22px; }
+.hero-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 18px; border-top: 1px solid var(--rule-strong); }
+.hero-pair-k { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
+.pair-before .hero-pair-k { color: var(--danger); }
+.pair-after .hero-pair-k { color: var(--ok); }
+.hero-pair p { font-size: 0.94rem; line-height: 1.68; margin: 0; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .stat-num { font-size: 31px; font-weight: 800; line-height: 1.1; margin-bottom: 6px; letter-spacing: -0.02em; }
-    .stat-num.accent { color: var(--accent); }
-    .stat-num.safe { color: var(--safe); }
-    .stat-num.info { color: var(--info); }
-    .stat-label { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-    .stat-desc { font-size: 13px; color: var(--muted); line-height: 1.45; }
+.hero-aside { border-top: 2px solid var(--rule-strong); padding-top: 14px; }
+.meta-list { margin: 0; }
+.meta-list div { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.meta-list dt { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.meta-list dd { margin: 0; font-size: 0.93rem; line-height: 1.52; }
 
-    section { margin-top: 62px; scroll-margin-top: 28px; }
-    .sec-tag { font-size: 13px; font-weight: 700; color: var(--info); letter-spacing: 0.08em; margin-bottom: 8px; }
-    h2 { font-size: clamp(24px, 3vw, 31px); line-height: 1.3; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .sec-lead { font-size: 16.5px; color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+/* ---------- 通用章节 ---------- */
+.section { padding: var(--section-y) 0; border-bottom: 1px solid var(--border); }
+.sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+.sec-no { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); flex: 0 0 auto; }
+.sec-head h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+.sec-intro { color: var(--muted); font-size: 0.96rem; margin: -10px 0 22px; max-width: 46em; }
 
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; box-shadow: var(--shadow); }
+/* ---------- 01 真实用途与问答 + 纯 CSS Tufte 旁注 ---------- */
+.qa-layout { position: relative; max-width: 690px; counter-reset: sn; }
+.qa-item { display: grid; grid-template-columns: minmax(150px, 195px) minmax(0, 1fr); gap: 20px; padding: 20px 0; border-top: 1px solid var(--border); }
+.qa-item:first-child { border-top: 1px solid var(--rule-strong); }
+.qa-item h3 { font-size: 1.08rem; line-height: 1.45; }
+.qa-answer p:last-child { margin-bottom: 0; }
 
-    /* Story analogy */
-    .story-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
-    .story-node { background: var(--surface-warm); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
-    .story-node .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
-    .story-node strong { display: block; font-size: 15px; margin-bottom: 4px; }
-    .story-node span { font-size: 13px; color: var(--muted); }
+.margin-toggle { display: none; }
+.sidenote-number { counter-increment: sn; cursor: pointer; color: var(--accent); font-family: var(--font-mono); }
+.sidenote-number::after { content: counter(sn); font-size: 0.72em; position: relative; top: -0.45em; padding: 0 2px; font-weight: 600; }
+.sidenote {
+  float: right; clear: right; margin-right: -330px; width: 270px;
+  font-size: 0.85rem; line-height: 1.58; color: var(--muted);
+  border-left: 2px solid var(--border); padding-left: 14px; margin-top: 4px;
+}
+.sidenote::before { content: counter(sn) "  "; color: var(--accent); font-family: var(--font-mono); font-size: 0.8em; font-weight: 600; }
+@media (max-width: 1120px) {
+  .sidenote { float: none; display: none; width: auto; margin: 10px 0 4px; padding: 8px 12px; background: var(--surface); border-left: 2px solid var(--accent); }
+  .margin-toggle:checked + .sidenote { display: block; }
+  .sidenote-number { text-decoration: underline dotted; }
+}
 
-    .bonus-callout {
-      margin-top: 18px; padding: 16px 20px; border-radius: var(--radius-sm);
-      background: var(--info-soft); border: 1px solid rgba(59, 110, 165, 0.25); font-size: 14.5px; color: var(--ink);
-    }
-    .bonus-callout strong { color: var(--info); }
+/* ---------- 控件 ---------- */
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+.toggle-btn {
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 8px 15px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.toggle-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.toggle-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.live-status { font-size: 0.84rem; color: var(--muted); margin-left: auto; }
 
-    /* Interactive ReDoS Lab */
-    .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
-    .case-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
-    .case-tab {
-      border: 1.5px solid var(--line); background: var(--surface-warm); border-radius: var(--radius-sm);
-      padding: 12px 14px; font-size: 13.8px; font-weight: 700; cursor: pointer; text-align: left;
-      color: var(--muted); font-family: var(--font); transition: all 0.2s;
-    }
-    .case-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-    .case-tab small { display: block; font-weight: 400; font-size: 12px; opacity: 0.85; margin-top: 3px; }
+/* ---------- 02 四格分镜（比喻：找不到关键词就从头死磕的日志校对员） ---------- */
+.panels-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 24px); }
+.panel-fig { margin: 0; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 18px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.panel-step { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+.panel-tag { font-size: 0.78rem; color: var(--muted); }
+.panel-svg { display: block; width: 100%; height: auto; margin-bottom: 10px; }
+.panel-svg .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-d { stroke: var(--danger); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-ok { stroke: var(--ok); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .fill-bg { fill: var(--bg); }
+.panel-svg .fill-d { fill: var(--danger-soft); }
+.panel-svg .fill-ok { fill: var(--ok-soft); }
+.panel-svg .tx { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink); }
+.panel-svg .tx-m { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.panel-svg .tx-d { font-family: var(--font-mono); font-size: 10.5px; fill: var(--danger); font-weight: 600; }
+.panel-svg .tx-ok { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ok); font-weight: 600; }
+.panel-fig figcaption { font-size: 0.92rem; line-height: 1.65; }
+#story-lab[data-state="before"] .v-after,
+#story-lab[data-state="after"] .v-before { display: none; }
 
-    .slider-panel {
-      background: #FCFBF8; border: 1px solid var(--line); border-radius: var(--radius-sm);
-      padding: 16px 20px; margin-bottom: 18px;
-    }
-    .slider-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
-    .slider-label { font-size: 14.5px; font-weight: 700; }
-    .slider-badge {
-      display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px;
-      background: var(--info-soft); color: var(--info); font-size: 13.5px; font-weight: 700; font-family: var(--mono);
-    }
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
-    .step-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .step-pill {
-      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
-      border-radius: 999px; padding: 4px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: var(--mono);
-    }
-    .step-pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* ---------- 03 互动日志检验台（默认同屏对照） ---------- */
+.lab-stage {
+  background: var(--surface); border: 1px solid var(--ink);
+  padding: clamp(18px, 2.8vw, 30px);
+  display: grid; grid-template-columns: minmax(220px, 270px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 34px);
+}
+.case-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule-strong); }
+.case-btn {
+  text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border);
+  padding: 13px 10px 13px 26px; cursor: pointer;
+  color: var(--ink); font-family: var(--font-body); font-size: 0.92rem; position: relative;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.case-btn::before { content: ""; position: absolute; left: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border: 1.5px solid var(--muted); background: transparent; }
+.case-btn:hover { background: var(--surface-tint); }
+.case-btn[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.case-btn[aria-selected="true"]::before { background: var(--accent); border-color: var(--accent); }
+.case-sub { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
 
-    .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
-    .meter-card { border-radius: var(--radius-sm); padding: 18px 20px; border: 1.5px solid var(--line); }
-    .meter-card.before { background: var(--accent-soft); border-color: rgba(217, 93, 57, 0.4); }
-    .meter-card.after { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.4); }
-    .meter-head { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
-    .meter-card.before .meter-head { color: #9E2E14; }
-    .meter-card.after .meter-head { color: #1E5A40; }
-    .meter-num { font-size: 30px; font-weight: 800; font-family: var(--mono); line-height: 1.15; margin-bottom: 8px; }
-    .meter-card.before .meter-num { color: var(--accent); }
-    .meter-card.after .meter-num { color: var(--safe); }
-    .bar-track { height: 14px; background: rgba(255, 255, 255, 0.85); border-radius: 999px; overflow: hidden; border: 1px solid rgba(31, 36, 33, 0.08); }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
-    .bar-fill.before { background: linear-gradient(90deg, #E58163, var(--accent)); }
-    .bar-fill.after { background: linear-gradient(90deg, #4B9F7C, var(--safe)); }
-    .meter-sub { font-size: 13px; color: var(--ink); margin-top: 8px; line-height: 1.5; }
+.lab-panel { min-width: 0; }
+.lab-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 14px; }
+.lab-title { font-family: var(--font-display); font-size: 1.24rem; font-weight: 600; }
+.seg-group { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+.seg-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: transparent; border: 0; border-right: 1px solid var(--border);
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
-    .speedup-banner {
-      background: var(--surface-warm); border: 1px solid var(--line); border-radius: var(--radius-sm);
-      padding: 13px 18px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-      font-size: 14.5px; margin-bottom: 18px;
-    }
-    .speedup-banner strong { color: var(--safe); font-size: 17px; font-family: var(--mono); }
+.input-strip {
+  background: var(--surface-tint); border-left: 3px solid var(--accent);
+  padding: 9px 14px; margin-bottom: 12px; font-size: 0.86rem;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.input-strip-k { color: var(--muted); white-space: nowrap; }
+.input-strip-val { font-family: var(--font-mono); color: var(--ink); font-size: 0.84rem; word-break: break-word; }
 
-    .chart-box {
-      background: #FCFBF8; border: 1px solid var(--line); border-radius: var(--radius-sm);
-      padding: 16px 18px 12px;
-    }
-    .chart-title { font-size: 13.5px; font-weight: 700; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-    .legend { display: inline-flex; gap: 14px; font-size: 12.5px; }
-    .legend span { display: inline-flex; align-items: center; gap: 6px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-    .dot.before { background: var(--accent); }
-    .dot.after { background: var(--safe); }
-    svg.curve-svg { width: 100%; height: auto; display: block; }
-    .note-tiny { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.lab-svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+.verdicts { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+.verdicts.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vbox {
+  background: var(--bg); border: 1px solid var(--border); padding: 13px 15px;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+.vbox.is-before { border-color: var(--danger); background: var(--danger-soft); }
+.vbox.is-after-ok { border-color: var(--ok); background: var(--ok-soft); }
+.vbox.is-pulse { border-color: var(--ink); }
+.vk { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.vtitle { font-weight: 600; font-size: 0.96rem; display: block; margin-bottom: 4px; }
+.vdesc { font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
+.lab-why { margin: 0; font-size: 0.93rem; line-height: 1.66; }
 
-    /* Verify */
-    .verify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .v-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .v-card h3 { margin: 0 0 8px; font-size: 24px; color: var(--safe); }
-    .v-card strong { display: block; margin-bottom: 4px; font-size: 15px; }
-    .v-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+/* ---------- 04 大白话体检单 ---------- */
+.proof-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong); }
+.proof-table td, .proof-table th { text-align: left; vertical-align: baseline; padding: 18px 14px 18px 0; border-bottom: 1px solid var(--border); }
+.proof-table td.big-num { width: 25%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(1.18rem, 1.9vw, 1.52rem); font-weight: 600; color: var(--accent); white-space: nowrap; }
+.proof-table th[scope="row"] { width: 26%; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.proof-table td.why { font-size: 0.93rem; color: var(--muted); line-height: 1.68; padding-right: 0; }
+.honest-note { margin-top: 18px; font-size: 0.9rem; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 14px; max-width: 52em; }
 
-    /* Bonus fixes grid */
-    .bonus-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .bonus-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 18px; }
-    .bonus-item strong { display: block; font-size: 14.8px; margin-bottom: 4px; color: var(--ink); }
-    .bonus-item p { margin: 0; font-size: 13.8px; color: var(--muted); }
+/* ---------- 05 下一步 ---------- */
+.next-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) 220px; gap: clamp(24px, 4vw, 52px); align-items: center; }
+.stamp-box svg { display: block; width: 100%; max-width: 210px; height: auto; }
+.stamp-box .st-ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.stamp-box .st-acc { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.stamp-box .st-tx { font-family: var(--font-display); fill: var(--ink); }
+.stamp-box .st-tx-a { font-family: var(--font-display); fill: var(--accent); }
 
-    details { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
-    summary { padding: 14px 18px; cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--info); background: var(--info-soft); user-select: none; }
-    .details-body { padding: 16px 20px; font-size: 14px; color: var(--muted); }
-    code { font-family: var(--mono); font-size: 12.8px; background: var(--surface-warm); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
+/* ---------- 唯一折叠附录 ---------- */
+.appendix { border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--border); }
+.appendix > summary {
+  cursor: pointer; list-style: none; padding: 18px 0;
+  font-family: var(--font-display); font-size: 1.18rem; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after { content: "展开"; font-family: var(--font-body); font-size: 0.84rem; font-weight: 400; color: var(--accent); }
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 4px 0 26px; font-size: 0.9rem; line-height: 1.7; }
+.appendix-body h3 { font-size: 1rem; margin: 20px 0 8px; }
+.appendix-body ul { margin: 0 0 12px; padding-left: 20px; max-width: 64em; }
+.appendix-body code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface); padding: 1px 5px; }
+.atable { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.86rem; }
+.atable th, .atable td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+.foot { padding: 26px 0 42px; font-size: 0.84rem; color: var(--muted); }
 
-    .next-card {
-      background: var(--surface); border: 2px solid var(--info); border-radius: 22px;
-      padding: 26px 28px; box-shadow: 0 12px 32px rgba(59, 110, 165, 0.12);
-    }
-
-    footer { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); }
-
-    @media (max-width: 820px) {
-      .stats-grid, .story-flow { grid-template-columns: repeat(2, 1fr); }
-      .case-tabs, .compare-grid, .verify-grid, .bonus-grid { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
-    }
-    @media (max-width: 520px) {
-      .stats-grid, .story-flow { grid-template-columns: 1fr; }
-    }
-  </style>
+@media (max-width: 820px) {
+  .hero-grid, .panels-grid, .lab-stage, .next-grid, .verdicts.is-split { grid-template-columns: 1fr; }
+  .qa-item { grid-template-columns: 1fr; gap: 6px; }
+  .hero-pair { grid-template-columns: 1fr; }
+  .live-status { margin-left: 0; width: 100%; }
+  .proof-table, .proof-table tbody, .proof-table tr { display: block; }
+  .proof-table tr { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .proof-table td, .proof-table th { display: block; width: auto !important; padding: 0 0 5px; border: 0; white-space: normal; }
+}
+@media (max-width: 520px) {
+  .topbar-inner { gap: 12px; padding: 10px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-links a, .toggle-btn, .case-btn, .seg-btn, .vbox { transition-duration: 0ms; }
+}
+@media print {
+  .topbar, .toggle-row, .seg-group { display: none !important; }
+  .section { padding: 24px 0; break-inside: avoid; }
+  .panel-fig, .lab-stage { break-inside: avoid; }
+}
+</style>
 </head>
 <body>
-  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
 
-  <div class="container">
-    <nav class="topbar">
-      <div class="brand"><span class="brand-dot"></span>ComputeDown · 第四轮报告</div>
-      <div class="nav-links">
-        <a href="#story">一句话看懂</a>
-        <a href="#lab">快慢互动滑块</a>
-        <a href="#bonus">顺手修好的坑</a>
-        <a href="#verify">实测成绩单</a>
-        <a href="#next">下一步</a>
-      </div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-no">R04</span>ComputeDown</a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="#about">真实用途</a>
+      <a href="#story-lab">四格分镜</a>
+      <a href="#scanner-lab">日志检验台</a>
+      <a href="#proof">体检单</a>
+      <a href="#appendix">工程附录</a>
     </nav>
-
-    <header class="hero">
-      <div class="eyebrow">第四轮行动报告 · 零基础互动版</div>
-      <h1>校对员找不到冒号，竟把同一句话换着法子重读了几百万遍。</h1>
-      <p class="hero-sub">
-        <strong>一句话总结：</strong>第四轮我们修复了只有 <strong>8 颗星</strong>、在自动检查流水线里广泛使用的开源插件 <code>melexis/warnings-plugin</code>。它的 Coverity 告警匹配规则存在“<strong>灾难性回头重读（ReDoS）</strong>”：遇到一行 6,000 字的无害长文字，旧版竟然要卡住将近 <strong>1.5 秒</strong>！我们换上了“<strong>从行头一口气读到底</strong>”的新规则，同样长度瞬间缩到 <strong>0.64 毫秒</strong>（快了 <strong>2,200 多倍</strong>），就算加长到 <strong>50,000 字</strong>也只要 <strong>7 毫秒</strong>。
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#lab">🎚️ 拖动滑块亲测「快慢差距」</a>
-        <a class="btn btn-secondary" href="https://github.com/melexis/warnings-plugin/issues/162" target="_blank" rel="noopener">↗ 查看原问题 Issue #162</a>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-num accent">1,434 ms</div>
-          <div class="stat-label">旧版读 6,000 字耗时</div>
-          <div class="stat-desc">纯字母无 CID 长行，字数变 6 倍耗时暴涨 37 倍</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num safe">0.64 ms</div>
-          <div class="stat-label">新版读 6,000 字耗时</div>
-          <div class="stat-desc">同一行文字，速度直接快了约 2,238 倍</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num info">7.14 ms</div>
-          <div class="stat-label">50,000 字极限最慢</div>
-          <div class="stat-desc">独立复核员压测 21 种刁钻长行，全部线性起飞</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num safe">11 / 11</div>
-          <div class="stat-label">Coverity 单测全过</div>
-          <p class="stat-desc" style="margin:0;">+11 个子测试与 flake8 代码体检全绿</p>
-        </div>
-      </div>
-    </header>
-
-    <section id="story">
-      <div class="sec-tag">第一步 · 什么是“正则回溯慢到卡死（ReDoS）”？</div>
-      <h2>把找告警的程序，想象成一个特别死板的校对员</h2>
-      <p class="sec-lead">
-        这个工具的工作，是在成千上万行编译日志里挑出 Coverity 报出的代码缺陷。旧规则有个要命的毛病：<strong>它没规定必须从行头开始找</strong>。
-      </p>
-
-      <div class="card">
-        <div class="story-flow">
-          <div class="story-node">
-            <span class="emoji">📜</span>
-            <strong>1. 递来一行超长文字</strong>
-            <span>比如 6,000 个字母，里面根本没有 <code>CID</code></span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🧐</span>
-            <strong>2. 旧校对员从第 1 个字查</strong>
-            <span>一路扫到末尾，发现没有 <code>CID</code>，宣告失败</span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🔁</span>
-            <strong>3. 退回第 2 个字重新查！</strong>
-            <span>第 2 个、第 3 个、第 4 个……傻傻重复几百万次比对</span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">⚡</span>
-            <strong>4. 新校对员钉死行头</strong>
-            <span>一口气读完没撞上就立刻翻篇，绝不回头反复嚼</span>
-          </div>
-        </div>
-        <div class="bonus-callout">
-          <strong>💡 一句话记住平方级 vs 线性：</strong>句子变长 <strong>10 倍</strong>，老办法的工作量会变成 <strong>100 倍</strong>（<code>10 × 10</code>）；新办法只变成 <strong>10 倍</strong>。如果日志里混进一行 50,000 字的异常输出，老办法能直接把整条自动化流水线卡到超时！
-        </div>
-      </div>
-    </section>
-
-    <section id="lab">
-      <div class="sec-tag">第二步 · 互动实验室</div>
-      <h2>拖动滑块，亲眼看“老办法飙上天”和“新办法贴地飞”</h2>
-      <p class="sec-lead">所有基准点均来自 Python 3.14.3 实测数据（修复前/后对比）。先选一种让旧版崩溃的长文字，再切换或拖动文字长度 <code>n</code>。</p>
-
-      <div class="lab">
-        <div class="case-tabs" id="caseTabs"></div>
-
-        <div class="slider-panel">
-          <div class="slider-top">
-            <span class="slider-label">拖动文字长度 n（单位：字符）</span>
-            <span class="slider-badge" id="lenBadge">n = 6,000 字符</span>
-          </div>
-          <input type="range" id="lenSlider" min="1000" max="6000" step="100" value="6000" />
-          <div class="step-pills" id="stepPills">
-            <button class="step-pill" data-n="1000" type="button">n=1,000（实测）</button>
-            <button class="step-pill" data-n="3000" type="button">n=3,000（实测）</button>
-            <button class="step-pill active" data-n="6000" type="button">n=6,000（实测）</button>
-          </div>
-        </div>
-
-        <div class="compare-grid">
-          <div class="meter-card before">
-            <div class="meter-head">🔴 修复前（死循环回头重读）</div>
-            <div class="meter-num" id="beforeVal">1,434.60 ms</div>
-            <div class="bar-track"><div class="bar-fill before" id="beforeBar" style="width: 100%;"></div></div>
-            <div class="meter-sub" id="beforeSub">字数拉长到 6,000 后，耗时像坐火箭一样往上窜</div>
-          </div>
-          <div class="meter-card after">
-            <div class="meter-head">🟢 修复后（钉死行头一遍读完）</div>
-            <div class="meter-num" id="afterVal">0.64 ms</div>
-            <div class="bar-track"><div class="bar-fill after" id="afterBar" style="width: 1%;"></div></div>
-            <div class="meter-sub" id="afterSub">几乎瞬间完成！即便拉长到 20,000 字也仅 2.12 ms</div>
-          </div>
-        </div>
-
-        <div class="speedup-banner">
-          <span id="speedupLabel">在当前长度 <strong>n = 6,000</strong> 下，新规则比旧规则快了：</span>
-          <strong id="speedupNum">2,238×</strong>
-        </div>
-
-        <div class="chart-box">
-          <div class="chart-title">
-            <span>增长曲线对比（毫秒 ms · 越平越快）</span>
-            <span class="legend">
-              <span><i class="dot before"></i>修复前 O(n²)</span>
-              <span><i class="dot after"></i>修复后 O(n)</span>
-            </span>
-          </div>
-          <svg class="curve-svg" id="curveSvg" viewBox="0 0 680 220" role="img" aria-label="修复前平方级耗时与修复后线性耗时曲线对比"></svg>
-          <div class="note-tiny" id="chartNote">实心圆点为 Python 3.14.3 真实测得数据（n=1,000 / 3,000 / 6,000）；中间滑块数值按分段曲线估算。</div>
-        </div>
-      </div>
-    </section>
-
-    <section id="bonus">
-      <div class="sec-tag">第三步 · 顺手修好的 5 个隐藏小坑</div>
-      <h2>不光跑得快，认得也更准了</h2>
-      <div class="bonus-grid">
-        <div class="bonus-item">
-          <strong>🪟 Windows 盘符不再被“咬掉”</strong>
-          <p>以前遇到 <code>C:\Program Files (x86)\My App\main.c</code>，旧规则会悄悄丢掉 <code>C:</code>，还不认识括号、加号；现在完整认出来！</p>
-        </div>
-        <div class="bonus-item">
-          <strong>📝 描述里的冒号不再捣乱</strong>
-          <p>如果告警描述末尾写了 <code>note: foo bar, baz</code>，旧规则会把分类名抓错导致漏报；现在改用非贪婪匹配，准确区分检查器与分类。</p>
-        </div>
-        <div class="bonus-item">
-          <strong>🧹 汇总表行不再“假装是告警”</strong>
-          <p>旧规则没锁行头，导致汇总表 <code>cov_out.txt</code> 里 11 行普通表格全被误判成新缺陷（路径前面还多了一个空格），修复后归零。</p>
-        </div>
-        <div class="bonus-item">
-          <strong>📖 补上 <code>oneline</code> 使用说明</strong>
-          <p>按 Issue #162 要求，在 <code>README.rst</code>（文档页同步引用）明确注明运行 <code>cov-run-desktop</code> 时必须加上 <code>--text-output-style=oneline</code>。</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="verify">
-      <div class="sec-tag">第四步 · 实测成绩单</div>
-      <h2>独立复核员压测了 21 种“毒舌输入”，全部通过</h2>
-      <p class="sec-lead">为了确保没漏掉任何一个隐蔽的慢速死角，复核员专门写了一套严苛的对抗测试，一路测到 20 万字符：</p>
-
-      <div class="verify-grid">
-        <div class="v-card">
-          <h3>200,000 字</h3>
-          <strong>翻倍长，耗时只翻约 2 倍</strong>
-          <p>从 10 万字加倍到 20 万字：<code>9.94 → 20.45 ms</code>（2.06×）、<code>10.44 → 19.93 ms</code>（1.91×），妥妥的真·线性速度。</p>
-        </div>
-        <div class="v-card">
-          <h3>11 / 11</h3>
-          <strong>Coverity 单测 & 夹具等价</strong>
-          <p>原有真实日志夹具结果完全一致（<code>coverity_full.txt</code> 11 条、<code>coverity_single_defect.txt</code> 2 条、<code>mixed_warnings.txt</code> 2 条）。</p>
-        </div>
-        <div class="v-card">
-          <h3>0 问题</h3>
-          <strong>代码规范与审核全绿</strong>
-          <p><code>flake8 src tests</code> 零报错，全库 152 条通过（16 项失败均为既有 Windows 路径斜杠与 Linux 命令差异）。</p>
-        </div>
-      </div>
-
-      <details>
-        <summary>🔎 为什么不用 Python 新语法 <code>(?>...)</code>？</summary>
-        <div class="details-body">
-          因为这个项目明确支持 <strong>Python 3.10 及以上</strong>，而原子组语法要 Python 3.11 才有。我们直接靠“锚定行首 + 字符集互不重叠”就从数学上消除了回溯，兼容老版本又干净利落！
-        </div>
-      </details>
-
-      <details>
-        <summary>🔧 这次改动到底有多克制？（透明清单）</summary>
-        <div class="details-body">
-          <ul>
-            <li>只动了 <strong>3 个文件</strong>（+171 / -1 行）：<code>src/mlx/warnings/regex_checker.py</code>（+9/-1）、<code>README.rst</code>（+5）、<code>tests/test_coverity.py</code>（+157）。</li>
-            <li>所有修改与独立复核均在本地完成，尚未向 GitHub 发起任何写操作或 PR。</li>
-          </ul>
-        </div>
-      </details>
-    </section>
-
-    <section id="next">
-      <div class="sec-tag">第五步 · 已经上线啦</div>
-      <h2>已自动提交正式 PR #193，等待维护者审核合并！</h2>
-      <div class="next-card">
-        <p style="margin: 0 0 12px; font-size: 16px;">
-          提交哈希 <code>63ad1c6</code>（分支 <code>fix/coverity-regex-redos</code>）已通过独立复核（<strong>0 阻塞问题</strong>），并已自动完成 <strong>Fork → 推送 → 创建正式 PR</strong>！
-        </p>
-        <p style="margin: 0 0 12px; font-size: 15px;">
-          <a href="https://github.com/melexis/warnings-plugin/pull/193" target="_blank" rel="noopener" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#2A7B59;color:#fff;font-weight:700;text-decoration:none;">↗ 打开 GitHub 查看 PR #193</a>
-          &nbsp;
-          <a href="https://github.com/ChenDianPeter-1/warnings-plugin/tree/fix/coverity-regex-redos" target="_blank" rel="noopener" style="color:#3B6EA5;font-weight:600;text-decoration:none;">查看已上传分支 →</a>
-        </p>
-        <p style="margin: 0; font-size: 14px; color: var(--muted);">
-          技术报告：<code>02_技术报告与补丁/R04_warnings-plugin_技术报告.md</code> · 补丁文件：<code>02_技术报告与补丁/R04_warnings-plugin_issue162.patch</code>（9,281 字节）
-        </p>
-      </div>
-    </section>
-
-    <footer>
-      ComputeDown · 算力下乡行动 第四轮报告 · High Compute, Low Stars, Real Impact.
-    </footer>
   </div>
+</header>
 
-  <script>
-    (function () {
-      var bar = document.getElementById("progressBar");
-      window.addEventListener("scroll", function () {
-        var doc = document.documentElement;
-        var top = doc.scrollTop || document.body.scrollTop;
-        var max = (doc.scrollHeight - doc.clientHeight) || 1;
-        bar.style.width = Math.min(100, (top / max) * 100) + "%";
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker"><span class="num">04 / 10</span><span>开源公益修复第四站（重制版）</span><span translate="no">melexis/warnings-plugin</span></p>
+        <h1>别再让日志校对员从头死磕每一行</h1>
+        <p class="lede"><strong>warnings-plugin</strong> 是汽车芯片公司 Melexis 开源的编译与静态扫描告警统计工具，帮嵌入式与芯片研发团队自动清点构建日志里的缺陷提示，并决定是否拦下有问题的版本。本次修复消除了它在遇到超长无匹配文本时的严重卡顿，同时修好了 4 处漏看与误算。</p>
+        <div class="hero-pair">
+          <div class="pair-before">
+            <span class="hero-pair-k">修复前</span>
+            <p>碰到 6,000 字的无匹配长行会反复从头重读，单行卡住超过 1.4 秒；还会裁丢盘符、抢错分类名、把汇总行误算成真缺陷。</p>
+          </div>
+          <div class="pair-after">
+            <span class="hero-pair-k">修复后</span>
+            <p>先盯紧行首再往下核对，6,000 字只需 0.64 毫秒，20,000 字也仅 2.12 毫秒；盘符、括号路径、分类与汇总行全部认准。</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="hero-aside" aria-label="本次修复概览">
+        <dl class="meta-list">
+          <div><dt>真实项目用途</dt><dd>自动清点芯片构建与静态扫描日志中的告警，充当版本发布的质量门禁</dd></div>
+          <div><dt>仓库规模与协议</dt><dd>8 星，Apache-2.0，汽车芯片企业官方维护</dd></div>
+          <div><dt>实测提速效果</dt><dd>6,000 字无匹配长行：1,434.6 毫秒降到 0.64 毫秒</dd></div>
+          <div><dt>当前进展</dt><dd>公开问题第 162 号，已提交修复方案 <a href="https://github.com/melexis/warnings-plugin/pull/193">PR #193</a> 待审核</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 01 真实用途与问答 -->
+  <section id="about" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2>先说清楚：这个项目到底干什么用</h2>
+      </div>
+      <div class="qa-layout">
+        <article class="qa-item">
+          <h3>它真实解决什么问题？</h3>
+          <div class="qa-answer">
+            <p>每次打包汽车芯片软件时，编译器和静态扫描工具会吐出几千到几万行日志。靠人工肉眼数出到底有几条缺陷提示，既慢又容易漏掉致命问题。</p>
+            <p><strong>warnings-plugin</strong> 就像研发流水线里的自动计数员：它按规定读完日志、清点各类告警总数，超过设定阈值就自动拦下这次版本发布。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>这次修的毛病是怎么回事？</h3>
+          <div class="qa-answer">
+            <p>打个比方，旧版像一位<strong>「找不到关键词就从头死磕的日志校对员」</strong>：读到一行 6,000 字却没有缺陷编号的普通记录，他不肯翻篇，而是退回第 2 个字重读一遍、退回第 3 个字再重读一遍……白白耗掉一秒多钟。
+              <label for="sn-1" class="sidenote-number" aria-label="展开旁注 1"></label>
+              <input type="checkbox" id="sn-1" class="margin-toggle" />
+              <span class="sidenote">这个比喻只用来解释卡顿机制；现实中是日志匹配规则没有锁住行首，导致电脑在每个字的位置反复重新扫描剩余整行。</span>
+            </p>
+            <p>更麻烦的是，这位校对员顺手还犯了几个小迷糊：遇到带盘符和括号的文件路径会裁丢盘符头，说明文字自带冒号和逗号时会抢错后面的分类名，甚至会把日志末尾的汇总行也算成一条真缺陷。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>修法会不会影响正常日志？</h3>
+          <div class="qa-answer">
+            <p>不会。新版改用“先盯紧行首、各段各司其职”的读法：每一段只认自己该认的符号，不互相越界抢字，也不跨行乱吞末尾的隐藏回车符。</p>
+            <p>在 3 份真实缺陷样例文件里，修复前后的命中结果一字不差（11 条、2 条、2 条）；只有原本错算了 11 条假缺陷的汇总文件恢复成了清爽的 0 条。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜（比喻：找不到关键词就从头死磕的日志校对员） -->
+  <section id="story-lab" class="section" data-state="before">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <h2>四格分镜：校对员为什么会卡死又算错</h2>
+      </div>
+      <p class="sec-intro">用「日志校对员」看懂整个问题，点一下按钮，左右对照修复前后的工作方式。</p>
+      <div class="toggle-row" role="group" aria-label="分镜前后切换">
+        <button type="button" class="toggle-btn" id="btn-story-before" aria-pressed="true">翻看修复前（反复死磕）</button>
+        <button type="button" class="toggle-btn" id="btn-story-after" aria-pressed="false">翻看修复后（一眼翻篇）</button>
+        <span class="live-status" id="story-status" aria-live="polite">当前画面：修复前，遇上无匹配长行会从每个字重头读到尾</span>
+      </div>
+
+      <div class="panels-grid">
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">01</span><span class="panel-tag">长行进门</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="一条 6,000 字的无匹配普通日志进入检查">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <text class="tx-m" x="32" y="38">输入：一条普通构建日志（无缺陷编号）</text>
+            <line class="ln" x1="32" y1="45" x2="288" y2="45" />
+            <rect class="fill-d ln" x="32" y="58" width="256" height="22" />
+            <text class="tx" x="42" y="73">aaaaaaaaaaaa …… 连续 6,000 个字</text>
+          </svg>
+          <figcaption>构建日志里常常混着几千字的长记录，里面压根没有缺陷编号，正常情况下应该扫一眼就放行。</figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">02</span><span class="panel-tag">扫描方式</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="旧版反复回头重读，新版盯紧行首只读一次">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="39">第 1 字起读到尾……没找到！退回</text>
+              <line class="ln-d" x1="32" y1="50" x2="276" y2="50" />
+              <line class="ln-d" x1="58" y1="64" x2="276" y2="64" />
+              <line class="ln-d" x1="84" y1="78" x2="276" y2="78" />
+              <text class="tx-m" x="32" y="95">退回第 2、3、4……6,000 字反复死磕</text>
+            </g>
+            <g class="v-after">
+              <rect class="fill-ok ln-ok" x="32" y="34" width="20" height="46" />
+              <line class="ln-ok" x1="58" y1="57" x2="276" y2="57" />
+              <text class="tx-ok" x="62" y="48">锁死行首，只顺读一遍</text>
+              <text class="tx-m" x="62" y="76">发现没有缺陷编号，立刻翻篇</text>
+              <text class="tx-ok" x="32" y="96">耗时不到 1 毫秒（0.64 ms）</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">旧校对员没锁住行首，每退一个字就要重新扫完剩下的整条长行，长度翻倍、时间就翻四倍。</span>
+            <span class="v-after">新校对员先钉在行首顺读一遍，各段符号互不重叠，长度翻倍、时间只跟着温柔翻倍。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">03</span><span class="panel-tag">认字细节</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="盘符括号路径、带冒号说明与汇总行的识别差异">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="43">盘符头被裁丢：C: 不翼而飞</text>
+              <text class="tx-d" x="32" y="65">冒号说明越界：抢错真正分类名</text>
+              <text class="tx-d" x="32" y="87">汇总行被误算：平白多出 11 条</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="43">完整保留盘符与括号、加号路径</text>
+              <text class="tx-ok" x="32" y="65">说明里的冒号逗号不抢分类名</text>
+              <text class="tx-ok" x="32" y="87">行首核对拦截汇总行，零误算</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">因为规则太松散又没锚定行首，遇到真实项目里常见的复杂路径、带标点说明或汇总行就会接连认错。</span>
+            <span class="v-after">补齐路径字符、收紧贪婪读取并锁死行首后，这几类真实日志边界一次性全部理顺。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">04</span><span class="panel-tag">放行账本</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="修复前后耗时与准确度总结">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <text class="tx-m" x="32" y="37">最终交付给流水线的账本</text>
+            <line class="ln" x1="32" y1="44" x2="288" y2="44" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="68">6,000 字单行卡顿：1,434.6 ms</text>
+              <text class="tx-m" x="32" y="90">汇总文件误报 11 条，计数失真</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="68">6,000 字单行仅需：0.64 ms</text>
+              <text class="tx-m" x="32" y="90">汇总文件归零，真缺陷一条不漏</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">遇到异常长行会拖慢甚至卡住构建检查，而误报的汇总行又会让团队白花时间排查假缺陷。</span>
+            <span class="v-after">现在既飞快又准确，哪怕把压测拉到 50,000 字，最慢的一种极端输入也只需 7.14 毫秒。</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 原生互动实验台（默认同屏对照） -->
+  <section id="scanner-lab" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2>日志检验台：亲手点看 4 组实测变化</h2>
+      </div>
+      <p class="sec-intro">默认开启“同屏对照”。点左边任意一种情况，右边的模拟输入、状态图解和前后判词会立刻同步刷新。</p>
+
+      <div class="lab-stage" id="lab-stage">
+        <div class="case-list" role="tablist" aria-label="日志场景切换" aria-orientation="vertical">
+          <button type="button" class="case-btn" role="tab" aria-selected="true" data-case="latency">
+            6,000 字无匹配长行
+            <span class="case-sub">1,434.6 毫秒降到 0.64 毫秒</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="winpath">
+            带盘符与括号的路径
+            <span class="case-sub">不再把盘符头裁丢</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="colon">
+            说明里自带冒号和逗号
+            <span class="case-sub">不再抢错后面的分类名</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="summary">
+            摘要汇总行
+            <span class="case-sub">不再把汇总行误算成真缺陷</span>
+          </button>
+        </div>
+
+        <div class="lab-panel" role="tabpanel" aria-live="polite">
+          <div class="lab-top">
+            <div class="lab-title" id="lab-title">6,000 字无匹配长行</div>
+            <div class="seg-group" role="group" aria-label="视图切换">
+              <button type="button" class="seg-btn" data-view="before" aria-pressed="false">修复前</button>
+              <button type="button" class="seg-btn" data-view="after" aria-pressed="false">修复后</button>
+              <button type="button" class="seg-btn" data-view="split" aria-pressed="true">同屏对照</button>
+            </div>
+          </div>
+
+          <div class="input-strip">
+            <span class="input-strip-k">当前模拟日志：</span>
+            <span class="input-strip-val" id="lab-input" translate="no"></span>
+          </div>
+
+          <svg class="lab-svg" id="lab-svg" viewBox="0 0 600 186" role="img" aria-label="实测耗时与日志拆解实时状态图"></svg>
+
+          <div class="verdicts is-split" id="verdicts">
+            <div class="vbox is-before" id="vbox-before">
+              <span class="vk">修复前结果</span>
+              <span class="vtitle" id="vb-title"></span>
+              <span class="vdesc" id="vb-desc"></span>
+            </div>
+            <div class="vbox is-after-ok" id="vbox-after">
+              <span class="vk">修复后结果</span>
+              <span class="vtitle" id="va-title"></span>
+              <span class="vdesc" id="va-desc"></span>
+            </div>
+          </div>
+
+          <p class="lab-why" id="lab-why"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 大白话体检单 -->
+  <section id="proof" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2>大白话体检单</h2>
+      </div>
+      <table class="proof-table">
+        <tbody>
+          <tr>
+            <td class="big-num">1,434.6 → 0.64 ms</td>
+            <th scope="row">超长无匹配行不再卡顿</th>
+            <td class="why">6,000 字普通长行提速逾 2,200 倍；拉长到 20,000 字仅需 2.12 毫秒。独立复核用 21 类极端长文本压测到 50,000 字，最慢也只有 7.14 毫秒。</td>
+          </tr>
+          <tr>
+            <td class="big-num">11 → 0 条</td>
+            <th scope="row">汇总误报清零、真缺陷不变</th>
+            <td class="why">3 份真实缺陷样例文件的统计结果与修复前完全一致（11 条、2 条、2 条），而汇总日志里原本混入的 11 条假缺陷被干净拦下。</td>
+          </tr>
+          <tr>
+            <td class="big-num">11 / 11</td>
+            <th scope="row">专项考题与风格检查全绿</th>
+            <td class="why">新增 6 个测试方法（含 11 项子检查），覆盖各类路径、标点说明、换行、汇总行与长文本回归；全库代码书写与排版规范检查零告警。</td>
+          </tr>
+          <tr>
+            <td class="big-num">152 过 / 16 旧差</td>
+            <th scope="row">全套回归无新增失败</th>
+            <td class="why">修复前全库基线为 146 项通过、16 项既有平台差异；修复后新增的 6 项全部通过，既有差异一项未增加。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="honest-note">诚实补充：本机 Windows 环境下全套测试有 16 项既有的跨平台差异（全部来自未改动模块的路径分隔符与命令行工具差异），且上游安全告警平台详情不可公开读取。本次修复基于实测复杂度分析与全面边界测试完成，完整数据与命令原话已如实收纳在下方折叠附录。</p>
+    </div>
+  </section>
+
+  <!-- 05 下一步 -->
+  <section class="section">
+    <div class="wrap next-grid">
+      <div>
+        <div class="sec-head">
+          <span class="sec-no">05</span>
+          <h2>现在轮到谁</h2>
+        </div>
+        <p>修复方案与说明文档补充已经打包递交给上游仓库维护者，状态为 <strong><a href="https://github.com/melexis/warnings-plugin/pull/193">PR #193 待审核</a></strong>。独立复核已确认没有阻塞问题，改动克制且补丁可干净还原。</p>
+        <p>接下来只需等待 Melexis 维护者审阅并合并；合并后，他们原本在 Linux 上的自动流水线会接手验证全部跨平台测试。</p>
+      </div>
+      <div class="stamp-box" aria-hidden="true">
+        <svg viewBox="0 0 210 112" fill="none">
+          <rect class="st-ln" x="6" y="6" width="198" height="100" />
+          <rect class="st-acc" x="14" y="14" width="182" height="84" />
+          <text class="st-tx-a" x="28" y="45" font-size="14" font-weight="600">PR #193 已提交</text>
+          <text class="st-tx" x="28" y="68" font-size="13">等待维护者审核</text>
+          <text class="st-tx" x="28" y="88" font-size="11" fill="#525252">ComputeDown R04 · 重制版</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 唯一折叠附录 -->
+  <section id="appendix" class="wrap" style="padding: 28px 0 0;">
+    <details class="appendix">
+      <summary>给工程师看的附录（仓库标识、根因定位、基准表、测试原话与限制）</summary>
+      <div class="appendix-body">
+        <h3>一、仓库与 PR 标识</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>项目</th><th>值</th></tr></thead>
+            <tbody>
+              <tr><td>上游仓库</td><td><a href="https://github.com/melexis/warnings-plugin" translate="no">melexis/warnings-plugin</a>（8 星，Apache-2.0，PyPI <code>mlx.warnings</code>）</td></tr>
+              <tr><td>目标 Issue</td><td><a href="https://github.com/melexis/warnings-plugin/issues/162">#162 — Fix Coverity Regex</a>（追踪 <code>security/code-scanning/1</code> 与 <code>oneline</code> 输出文档）</td></tr>
+              <tr><td>上游 PR</td><td><a href="https://github.com/melexis/warnings-plugin/pull/193">PR #193</a>（<code>OPEN</code>，待审核）</td></tr>
+              <tr><td>基线与提交</td><td>基线 <code>571d43a</code> · 分支 <code>fix/coverity-regex-redos</code> · 提交 <code>63ad1c680a5f54747a4bfaeeac7f06c7816918da</code></td></tr>
+              <tr><td>改动与补丁</td><td><code>3 files changed, 171 insertions(+), 1 deletion(-)</code> · <code>R04_warnings-plugin_issue162.patch</code>（<code>9,281</code> B，UTF-8，LF，<code>bytes_equal: True</code>）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>二、根因与改动文件</h3>
+        <ul>
+          <li><code>src/mlx/warnings/regex_checker.py</code>（<code>+9 / -1</code>）：旧 <code>COVERITY_WARNING_REGEX</code> 未锚定行首且含重叠量词，导致缺少 <code>: ?CID </code> 时产生典型 O(n²) 多项式 ReDoS 回溯；同时存在 Windows 盘符截断、缺失 <code>+</code>/<code>(</code>/<code>)</code>、贪婪 <code>checker</code> 吞入描述里 <code>: foo, bar</code>、CRLF 尾部吞 <code>\r</code> 及摘要行误匹配缺陷。</li>
+          <li>新正则兼容 Python <code>&gt;= 3.10</code>（不使用 3.11+ 原子组）：以 <code>(?m)^[ \t]*</code> 锚定行首，可选盘符 <code>(?:[A-Za-z]:[\\/])?</code> 并禁首尾空格与额外冒号；<code>(?P&lt;checker&gt;[^\r\n]+?)</code> 非贪婪不跨行；<code>[\w ]</code> 不含 <code>:</code>，使各位置分类扫描两两不相交，严格保证 O(n)。</li>
+          <li><code>README.rst</code>（<code>+5</code>）：在 <code>cov-run-desktop --text-output-style=oneline</code> 示例下新增 <code>.. note::</code> 说明（<code>docs/readme.rst</code> 同步引用）。</li>
+          <li><code>tests/test_coverity.py</code>（<code>+157</code>）：新增 6 个测试方法（含 11 个子测试），覆盖 Windows/Unix/UNC/空格/括号/C++ 路径、检查器与描述含冒号、CRLF 换行、摘要行非匹配、未识别分类告警日志及 <code>n=20,000</code> 的 8 类对抗输入线性时间回归（阈值 <code>&lt; 0.25s</code>）。</li>
+          <li>非阻塞权衡：若极罕见假想检查器名本身包含 <code>: Word, </code> 后再接真分类，非贪婪 <code>checker</code> 会提前停止；若路径含 <code>@</code> 或 <code>[</code>/<code>]</code>，新正则会干净返回 <code>None</code> 而非截断尾部。</li>
+        </ul>
+
+        <h3>三、实测耗时基准（Python 3.14.3，<code>coverity_pattern.search</code>）</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>测试输入</th><th>n=1,000（旧 → 新）</th><th>n=3,000（旧 → 新）</th><th>n=6,000（旧 → 新）</th><th>n=20,000（新）</th></tr></thead>
+            <tbody>
+              <tr><td><code>path_chars_no_cid</code></td><td>38.291 → 0.109 ms</td><td>411.850 → 0.324 ms</td><td>1,434.597 → 0.641 ms</td><td>2.116 ms</td></tr>
+              <tr><td><code>after_cid_long_classification_no_comma</code></td><td>32.628 → 0.073 ms</td><td>338.162 → 0.222 ms</td><td>1,326.975 → 0.426 ms</td><td>1.727 ms</td></tr>
+              <tr><td><code>checker_colons+tail</code></td><td>8.995 → 0.120 ms</td><td>80.578 → 0.295 ms</td><td>305.094 → 0.591 ms</td><td>1.989 ms</td></tr>
+              <tr><td><code>path_with_colons_no_cid</code></td><td>0.239 → 0.016 ms</td><td>0.694 → 0.040 ms</td><td>1.216 → 0.083 ms</td><td>0.255 ms</td></tr>
+              <tr><td><code>after_cid_repeated_colons</code></td><td>0.444 → 0.070 ms</td><td>1.164 → 0.187 ms</td><td>2.259 → 0.372 ms</td><td>1.240 ms</td></tr>
+              <tr><td><code>win_drive_long_no_cid</code></td><td>— → 0.150 ms</td><td>— → 0.448 ms</td><td>— → 0.898 ms</td><td>2.914 ms</td></tr>
+              <tr><td><code>leading_spaces_only</code></td><td>— → 0.153 ms</td><td>— → 0.457 ms</td><td>— → 0.915 ms</td><td>2.980 ms</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>独立 21 类对抗审计：旧正则在 <code>n=6,000</code> 最慢达 <code>1,879.338 ms</code>（<code>cid_with_spaces_then_no_match</code>）；新正则在 <code>n=50,000</code> 全部 21 类中最慢仅 <code>7.136 ms</code>（<code>long_win_path_spaces</code>）。</li>
+          <li><code>n=100,000 → 200,000</code> 线性缩放：<code>cid_with_spaces_then_no_match</code> 为 <code>9.94 → 20.45 ms</code>（2.06×），<code>repeated_colon_space_in_checker</code> 为 <code>5.83 → 12.03 ms</code>（2.06×），<code>path_chars_only</code> 为 <code>10.44 → 19.93 ms</code>（1.91×）。</li>
+          <li>注：CodeQL 告警 <code>security/code-scanning/1</code> 详情不可公开读取，修复基于实测复杂度分析与全量边界用例验证。</li>
+        </ul>
+
+        <h3>四、验证原话与跨平台限制</h3>
+        <ul>
+          <li>夹具等价性：<code>coverity_full.txt</code>（11）、<code>coverity_single_defect.txt</code>（2）、<code>mixed_warnings.txt</code>（2）完全一致；<code>cov_out.txt</code> 由 11 条误匹配（带前导空格）修复为 0 条。</li>
+          <li><code>flake8 src tests</code>：退出码 <code>0</code>（0 issues）。</li>
+          <li><code>pytest -vv tests/test_coverity.py -k "not code_quality"</code>：<code>11 passed, 3 deselected, 11 subtests passed in 0.29s</code>（修复者实测 <code>0.28s</code>）。</li>
+          <li>全库 <code>pytest</code>：基线 <code>146 passed, 16 failed</code> → 修复后 <code>152 passed, 11 subtests passed, 16 failed in 1.27s</code>（0 warnings）。</li>
+          <li>16 项既有 Windows 差异核查：9 处 CodeQuality/Polyspace JSON 反斜杠与正斜杠及对应 fingerprint hash 差异（如 <code>some/path/boot.c</code> vs 反斜杠分隔路径）、6 处 POSIX 命令（<code>cat</code>/<code>false</code>）触发 <code>WinError 2</code>、1 处 POSIX <code>abspath</code> 差异，均与本次改动无关。</li>
+        </ul>
+
+        <h3>五、本地关联文件</h3>
+        <ul>
+          <li>技术报告：<code>../02_技术报告与补丁/R04_warnings-plugin_技术报告.md</code></li>
+          <li>补丁文件：<code>../02_技术报告与补丁/R04_warnings-plugin_issue162.patch</code></li>
+          <li>旧版归档：<code>../99_历史归档/R01-R05_v1旧版小白指南/R04_warnings-plugin_小白指南.html</code></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  ComputeDown · 算力下乡行动第四站（R04 重制版） · 零外部依赖离线单文件报告
+</footer>
+
+<script>
+(function () {
+  /* 四格分镜前后切换 */
+  var storyLab = document.getElementById("story-lab");
+  var btnStoryBefore = document.getElementById("btn-story-before");
+  var btnStoryAfter = document.getElementById("btn-story-after");
+  var storyStatus = document.getElementById("story-status");
+  function setStory(state) {
+    storyLab.setAttribute("data-state", state);
+    var isBefore = state === "before";
+    btnStoryBefore.setAttribute("aria-pressed", String(isBefore));
+    btnStoryAfter.setAttribute("aria-pressed", String(!isBefore));
+    storyStatus.textContent = isBefore
+      ? "当前画面：修复前，遇上无匹配长行会从每个字重头读到尾"
+      : "当前画面：修复后，盯紧行首只读一遍，不到 1 毫秒清爽放行";
+  }
+  btnStoryBefore.addEventListener("click", function () { setStory("before"); });
+  btnStoryAfter.addEventListener("click", function () { setStory("after"); });
+
+  /* 日志检验台实测数据 */
+  var LATENCY_ROWS = [
+    { label: "1,000 字", before: 38.291, after: 0.109, beforeText: "38.29 ms", afterText: "0.11 ms" },
+    { label: "3,000 字", before: 411.850, after: 0.324, beforeText: "411.85 ms", afterText: "0.32 ms" },
+    { label: "6,000 字", before: 1434.597, after: 0.641, beforeText: "1,434.60 ms", afterText: "0.64 ms" },
+    { label: "20,000 字", before: null, after: 2.116, beforeText: "旧版未测（防卡死）", afterText: "2.12 ms" }
+  ];
+
+  var CASES = {
+    latency: {
+      title: "6,000 字无匹配长行",
+      input: "aaaa…（连续 1,000 / 3,000 / 6,000 / 20,000 个普通字符，无缺陷编号）",
+      vbTitle: "6,000 字卡住 1,434.6 毫秒",
+      vbDesc: "长度从 1,000 翻到 3,000 再到 6,000，耗时从 38.3 毫秒飙升到 411.9 毫秒、1,434.6 毫秒，呈平方级暴涨。",
+      vaTitle: "6,000 字仅 0.64 毫秒，20,000 字仅 2.12 毫秒",
+      vaDesc: "点上方“修复后”可切到 0–2.5 毫秒放大刻度，直观看见耗时只随字数温和直线增长。",
+      why: "这就像把校对员的脚钉在行首：没有缺陷编号时顺读一遍立刻翻篇，再也不会从第 2、3、4 个字反复回头死磕。"
+    },
+    winpath: {
+      title: "带盘符与括号的路径",
+      input: "C:/work (v2)/demo.c:12: 缺陷 104 (#1 of 2): 规则A: 未分类, 详情",
+      vbTitle: "盘符头被裁丢，甚至整行漏认",
+      vbDesc: "旧规则不认识盘符冒号，遇到括号也会半路断掉，结果路径变成残缺的半截文字。",
+      vaTitle: "完整认出 C:/work (v2)/demo.c（第 12 行）",
+      vaDesc: "兼容可选盘符、空格、括号与加号，同时严禁路径首尾混进多余空格。",
+      why: "真实研发机器里常见的路径往往带有盘符、版本号括号和空格，把这些字符写清楚才能一条不漏地记录准确位置。"
+    },
+    colon: {
+      title: "说明里自带冒号和逗号",
+      input: "src/app.c:8: 缺陷 207 (#1 of 1): 检查器X: 未分类, 说明: 样例, 补充",
+      vbTitle: "贪婪吞过头，抢错分类名",
+      vbDesc: "旧校对员一路吃到最后一对冒号，把真正分类“未分类”吞掉，误把说明里的“样例”当成分类。",
+      vaTitle: "稳稳停在真正分类「未分类」",
+      vaDesc: "遇到第一个符合规则的分类段就及时刹车，后面说明里的冒号和逗号互不干扰。",
+      why: "静态扫描说明里经常拿冒号和逗号举例，收紧“贪婪吞字”后，真正用来统计和拦版本的分类名就不会再张冠李戴。"
+    },
+    summary: {
+      title: "摘要汇总行",
+      input: "汇总: 未分类   | some/path/boot.c:45: 缺陷 301 (#1 of 1): 检查器Y: 待核, 摘要",
+      vbTitle: "误算成真缺陷（真实汇总文件错报 11 条）",
+      vbDesc: "旧校对员没盯紧行首，直接跳过开头的汇总字样，从中间半截截取路径，并在开头多吞空格。",
+      vaTitle: "当场识别为非明细行（误报 11 条降为 0 条）",
+      vaDesc: "一盯紧行首就发现这行不是标准明细开头，干脆跳过，统计账本立刻干净准确。",
+      why: "汇总日志和明细日志长得有几分相似，只有锁死行首规矩，才不会把同一批问题重复算成双倍。"
+    }
+  };
+
+  var currentCase = "latency";
+  var currentView = "split";
+  var caseBtns = document.querySelectorAll(".case-btn");
+  var segBtns = document.querySelectorAll(".seg-btn");
+  var labTitle = document.getElementById("lab-title");
+  var labInput = document.getElementById("lab-input");
+  var labSvg = document.getElementById("lab-svg");
+  var verdicts = document.getElementById("verdicts");
+  var vboxBefore = document.getElementById("vbox-before");
+  var vboxAfter = document.getElementById("vbox-after");
+  var vbTitle = document.getElementById("vb-title");
+  var vbDesc = document.getElementById("vb-desc");
+  var vaTitle = document.getElementById("va-title");
+  var vaDesc = document.getElementById("va-desc");
+  var labWhy = document.getElementById("lab-why");
+
+  function renderLatencySvg(view) {
+    var s = "";
+    var isZoomAfter = view === "after";
+    var maxMs = isZoomAfter ? 2.5 : 1500;
+    var barX = 112;
+    var maxW = 320;
+    var scaleTitle = isZoomAfter
+      ? "实测耗时缩放（修复后放大刻度 0–2.5 ms，温和直线增长）"
+      : view === "before"
+        ? "实测耗时（修复前刻度 0–1,500 ms，长度翻倍时间暴涨）"
+        : "实测耗时对照（统一刻度 0–1,500 ms，绿点为不到 3 毫秒）";
+
+    s += '<rect x="1" y="1" width="598" height="184" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    s += '<text x="16" y="23" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="#525252">' + scaleTitle + '</text>';
+
+    LATENCY_ROWS.forEach(function (row, idx) {
+      var y = 44 + idx * 32;
+      s += '<line x1="16" y1="' + (y - 7) + '" x2="584" y2="' + (y - 7) + '" stroke="#EFEFEA" stroke-width="1"/>';
+      s += '<text x="16" y="' + (y + 11) + '" font-family="Cascadia Mono, monospace" font-size="11.5" fill="#0D0D0D">' + row.label + '</text>';
+
+      if (view === "split") {
+        s += '<rect x="' + barX + '" y="' + (y - 2) + '" width="' + maxW + '" height="9" fill="#F7F7F5"/>';
+        if (row.before !== null) {
+          var bw = Math.max(6, (row.before / maxMs) * maxW);
+          s += '<rect x="' + barX + '" y="' + (y - 2) + '" width="' + bw.toFixed(1) + '" height="9" fill="var(--danger)"/>';
+          s += '<text x="' + (barX + maxW + 10) + '" y="' + (y + 6) + '" font-family="Cascadia Mono, monospace" font-size="10.5" fill="var(--danger)">前 ' + row.beforeText + '</text>';
+        } else {
+          s += '<text x="' + (barX + 6) + '" y="' + (y + 6) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10" fill="#525252">旧版未测（防卡死）</text>';
+        }
+        var aw = Math.max(4, (row.after / maxMs) * maxW);
+        s += '<rect x="' + barX + '" y="' + (y + 10) + '" width="' + maxW + '" height="8" fill="#F7F7F5"/>';
+        s += '<rect x="' + barX + '" y="' + (y + 10) + '" width="' + aw.toFixed(1) + '" height="8" fill="var(--ok)"/>';
+        s += '<text x="' + (barX + maxW + 10) + '" y="' + (y + 18) + '" font-family="Cascadia Mono, monospace" font-size="10.5" fill="var(--ok)">后 ' + row.afterText + '</text>';
+      } else if (view === "before") {
+        s += '<rect x="' + barX + '" y="' + (y + 1) + '" width="' + maxW + '" height="14" fill="#F7F7F5"/>';
+        if (row.before !== null) {
+          var bw2 = Math.max(6, (row.before / maxMs) * maxW);
+          s += '<rect x="' + barX + '" y="' + (y + 1) + '" width="' + bw2.toFixed(1) + '" height="14" fill="var(--danger)"/>';
+          s += '<text x="' + (barX + maxW + 10) + '" y="' + (y + 12) + '" font-family="Cascadia Mono, monospace" font-size="11" fill="var(--danger)">' + row.beforeText + '</text>';
+        } else {
+          s += '<text x="' + (barX + 8) + '" y="' + (y + 12) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10.5" fill="#525252">旧版未测（预计超 15 秒，防卡死跳过）</text>';
+        }
+      } else {
+        s += '<rect x="' + barX + '" y="' + (y + 1) + '" width="' + maxW + '" height="14" fill="#F7F7F5"/>';
+        var aw2 = Math.max(4, (row.after / maxMs) * maxW);
+        s += '<rect x="' + barX + '" y="' + (y + 1) + '" width="' + aw2.toFixed(1) + '" height="14" fill="var(--ok)"/>';
+        s += '<text x="' + (barX + maxW + 10) + '" y="' + (y + 12) + '" font-family="Cascadia Mono, monospace" font-size="11" fill="var(--ok)">' + row.afterText + '</text>';
+      }
+    });
+
+    s += '<line x1="' + barX + '" y1="168" x2="' + (barX + maxW) + '" y2="168" stroke="#D9D9D4" stroke-width="1"/>';
+    s += '<text x="' + barX + '" y="179" font-family="Cascadia Mono, monospace" font-size="9.5" fill="#525252">0</text>';
+    s += '<text x="' + (barX + maxW / 2) + '" y="179" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="9.5" fill="#525252">' + (isZoomAfter ? "1.25 ms" : "750 ms") + '</text>';
+    s += '<text x="' + (barX + maxW) + '" y="179" text-anchor="end" font-family="Cascadia Mono, monospace" font-size="9.5" fill="#525252">' + (isZoomAfter ? "2.5 ms" : "1,500 ms") + '</text>';
+    return s;
+  }
+
+  function renderWinpathSvg(view) {
+    var s = '<rect x="1" y="1" width="598" height="184" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    s += '<text x="16" y="24" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="#525252">路径截取范围对照（重点看开头盘符与中间括号）</text>';
+    if (view === "before" || view === "split") {
+      var by = view === "split" ? 48 : 74;
+      s += '<text x="16" y="' + (by + 16) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="var(--danger)">修复前</text>';
+      s += '<rect x="78" y="' + by + '" width="44" height="28" fill="#F7F7F5" stroke="#D9D9D4" stroke-dasharray="3 2"/>';
+      s += '<text x="100" y="' + (by + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11.5" fill="#8A8A8A">C:/</text>';
+      s += '<rect x="126" y="' + by + '" width="224" height="28" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.2"/>';
+      s += '<text x="238" y="' + (by + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11.5" fill="var(--danger)">work (v2)/demo.c</text>';
+      s += '<text x="364" y="' + (by + 18) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="var(--danger)">裁丢盘符头，遇括号易断裂</text>';
+    }
+    if (view === "after" || view === "split") {
+      var ay = view === "split" ? 106 : 74;
+      s += '<text x="16" y="' + (ay + 16) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="var(--ok)">修复后</text>';
+      s += '<rect x="78" y="' + ay + '" width="272" height="28" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.4"/>';
+      s += '<text x="214" y="' + (ay + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11.5" fill="var(--ok)">C:/work (v2)/demo.c</text>';
+      s += '<text x="364" y="' + (ay + 18) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="var(--ok)">完整捕获，并定位到第 12 行</text>';
+    }
+    s += '<text x="16" y="168" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10.5" fill="#525252">同时支持带加号与空格的目录名，且不会把行首多余空格误算进路径。</text>';
+    return s;
+  }
+
+  function renderColonSvg(view) {
+    var s = '<rect x="1" y="1" width="598" height="184" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    s += '<text x="16" y="24" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="#525252">切分落点对照（检查器名称 vs 真正缺陷分类）</text>';
+    if (view === "before" || view === "split") {
+      var by = view === "split" ? 48 : 74;
+      s += '<text x="16" y="' + (by + 16) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="var(--danger)">修复前</text>';
+      s += '<rect x="78" y="' + by + '" width="252" height="28" fill="#F7F7F5" stroke="#D9D9D4"/>';
+      s += '<text x="204" y="' + (by + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="10.5" fill="#525252">检查器X: 未分类, 说明（被吞）</text>';
+      s += '<rect x="336" y="' + by + '" width="88" height="28" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.2"/>';
+      s += '<text x="380" y="' + (by + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11" fill="var(--danger)">分类：样例</text>';
+      s += '<text x="436" y="' + (by + 18) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10.5" fill="var(--danger)">抓错目标！</text>';
+    }
+    if (view === "after" || view === "split") {
+      var ay = view === "split" ? 106 : 74;
+      s += '<text x="16" y="' + (ay + 16) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="var(--ok)">修复后</text>';
+      s += '<rect x="78" y="' + ay + '" width="122" height="28" fill="#F7F7F5" stroke="#0D0D0D"/>';
+      s += '<text x="139" y="' + (ay + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11" fill="#0D0D0D">检查器X</text>';
+      s += '<rect x="206" y="' + ay + '" width="110" height="28" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.4"/>';
+      s += '<text x="261" y="' + (ay + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11" fill="var(--ok)">分类：未分类</text>';
+      s += '<rect x="322" y="' + ay + '" width="102" height="28" fill="#F7F7F5" stroke="#D9D9D4"/>';
+      s += '<text x="373" y="' + (ay + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="10.5" fill="#525252">说明: 样例…</text>';
+      s += '<text x="436" y="' + (ay + 18) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10.5" fill="var(--ok)">位置精准</text>';
+    }
+    s += '<text x="16" y="168" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10.5" fill="#525252">既不让尾部说明抢走分类名，也保留检查器名称本身合法的冒号。</text>';
+    return s;
+  }
+
+  function renderSummarySvg(view) {
+    var s = '<rect x="1" y="1" width="598" height="184" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    s += '<text x="16" y="24" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="#525252">行首核对闸门（真实汇总文件 11 行对比）</text>';
+    if (view === "before" || view === "split") {
+      var by = view === "split" ? 48 : 74;
+      s += '<text x="16" y="' + (by + 16) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="var(--danger)">修复前</text>';
+      s += '<rect x="78" y="' + by + '" width="144" height="28" fill="#F7F7F5" stroke="#D9D9D4" stroke-dasharray="3 2"/>';
+      s += '<text x="150" y="' + (by + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="10.5" fill="#8A8A8A">跳过：汇总: 未分类 |</text>';
+      s += '<rect x="228" y="' + by + '" width="228" height="28" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1.2"/>';
+      s += '<text x="342" y="' + (by + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="10.5" fill="var(--danger)">误算：“ some/path/boot.c”</text>';
+      s += '<text x="468" y="' + (by + 18) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="var(--danger)">多算 11 条</text>';
+    }
+    if (view === "after" || view === "split") {
+      var ay = view === "split" ? 106 : 74;
+      s += '<text x="16" y="' + (ay + 16) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11.5" fill="var(--ok)">修复后</text>';
+      s += '<rect x="78" y="' + ay + '" width="26" height="28" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1.6"/>';
+      s += '<text x="91" y="' + (ay + 18) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11" fill="var(--ok)">首</text>';
+      s += '<rect x="110" y="' + ay + '" width="346" height="28" fill="#F7F7F5" stroke="#D9D9D4"/>';
+      s += '<text x="283" y="' + (ay + 18) + '" text-anchor="middle" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="#525252">开头含汇总分隔符，不符合标准明细行，直接拦截跳过</text>';
+      s += '<text x="468" y="' + (ay + 18) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="var(--ok)">误报归零</text>';
+    }
+    s += '<text x="16" y="168" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="10.5" fill="#525252">其他 3 份真实缺陷明细样例结果不变（11、2、2 条全部一致）。</text>';
+    return s;
+  }
+
+  function renderLab(pulse) {
+    var data = CASES[currentCase];
+    labTitle.textContent = data.title;
+    labInput.textContent = data.input;
+    vbTitle.textContent = data.vbTitle;
+    vbDesc.textContent = data.vbDesc;
+    vaTitle.textContent = data.vaTitle;
+    vaDesc.textContent = data.vaDesc;
+    labWhy.textContent = data.why;
+    verdicts.classList.toggle("is-split", currentView === "split");
+    vboxBefore.style.display = currentView === "after" ? "none" : "block";
+    vboxAfter.style.display = currentView === "before" ? "none" : "block";
+
+    if (currentCase === "latency") {
+      labSvg.innerHTML = renderLatencySvg(currentView);
+    } else if (currentCase === "winpath") {
+      labSvg.innerHTML = renderWinpathSvg(currentView);
+    } else if (currentCase === "colon") {
+      labSvg.innerHTML = renderColonSvg(currentView);
+    } else {
+      labSvg.innerHTML = renderSummarySvg(currentView);
+    }
+
+    if (pulse) {
+      [vboxBefore, vboxAfter].forEach(function (el) {
+        el.classList.remove("is-pulse");
+        void el.offsetWidth;
+        el.classList.add("is-pulse");
+        setTimeout(function () { el.classList.remove("is-pulse"); }, 220);
       });
+    }
+  }
 
-      var cases = [
-        {
-          id: "path_chars_no_cid",
-          title: "1. 纯长字母无 CID",
-          sub: "\"a\" × n，没有冒号和 CID",
-          points: [
-            { n: 1000, b: 38.291, a: 0.109 },
-            { n: 3000, b: 411.850, a: 0.324 },
-            { n: 6000, b: 1434.597, a: 0.641 }
-          ],
-          a20k: 2.116,
-          note: "在 n=6,000 时，旧版耗时 1,434.597 ms（约 1.43 秒），新版仅 0.641 ms；n=20,000 时新版实测仅 2.116 ms。"
-        },
-        {
-          id: "after_cid_long_classification_no_comma",
-          title: "2. 分类超长却漏掉逗号",
-          sub: "有 CID，但分类后一直没出现逗号",
-          points: [
-            { n: 1000, b: 32.628, a: 0.073 },
-            { n: 3000, b: 338.162, a: 0.222 },
-            { n: 6000, b: 1326.975, a: 0.426 }
-          ],
-          a20k: 1.727,
-          note: "在 n=6,000 时，旧版耗时 1,326.975 ms，新版仅 0.426 ms；n=20,000 时新版实测仅 1.727 ms。"
-        },
-        {
-          id: "checker_colons",
-          title: "3. 检查器里满是冒号",
-          sub: "大量 \": \" 加一段失败尾巴",
-          points: [
-            { n: 1000, b: 8.995, a: 0.120 },
-            { n: 3000, b: 80.578, a: 0.295 },
-            { n: 6000, b: 305.094, a: 0.591 }
-          ],
-          a20k: 1.989,
-          note: "在 n=6,000 时，旧版耗时 305.094 ms，新版仅 0.591 ms；n=20,000 时新版实测仅 1.989 ms。"
-        }
-      ];
-
-      var activeIdx = 0;
-      var currentN = 6000;
-
-      var tabsEl = document.getElementById("caseTabs");
-      var lenSlider = document.getElementById("lenSlider");
-      var lenBadge = document.getElementById("lenBadge");
-      var stepPills = Array.prototype.slice.call(document.querySelectorAll(".step-pill"));
-      var beforeVal = document.getElementById("beforeVal");
-      var afterVal = document.getElementById("afterVal");
-      var beforeBar = document.getElementById("beforeBar");
-      var afterBar = document.getElementById("afterBar");
-      var beforeSub = document.getElementById("beforeSub");
-      var afterSub = document.getElementById("afterSub");
-      var speedupLabel = document.getElementById("speedupLabel");
-      var speedupNum = document.getElementById("speedupNum");
-      var curveSvg = document.getElementById("curveSvg");
-      var chartNote = document.getElementById("chartNote");
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+  caseBtns.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      currentCase = btn.getAttribute("data-case");
+      caseBtns.forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+      renderLab(true);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var next = (idx + (e.key === "ArrowDown" ? 1 : -1) + caseBtns.length) % caseBtns.length;
+        caseBtns[next].focus();
+        caseBtns[next].click();
       }
+    });
+  });
 
-      function interpolate(pts, n, key) {
-        if (n <= pts[0].n) return pts[0][key];
-        for (var i = 0; i < pts.length - 1; i++) {
-          var p0 = pts[i];
-          var p1 = pts[i + 1];
-          if (n <= p1.n) {
-            var t = (n - p0.n) / (p1.n - p0.n);
-            if (key === "b") {
-              // Quadratic curve interpolation between measured points
-              var x0 = p0.n / 1000;
-              var x1 = p1.n / 1000;
-              var x = n / 1000;
-              var ratio = (x * x - x0 * x0) / (x1 * x1 - x0 * x0);
-              return p0.b + (p1.b - p0.b) * ratio;
-            }
-            return p0[key] + (p1[key] - p0[key]) * t;
-          }
-        }
-        return pts[pts.length - 1][key];
-      }
+  segBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentView = btn.getAttribute("data-view");
+      segBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+      renderLab(true);
+    });
+  });
 
-      function isMeasured(n) {
-        return n === 1000 || n === 3000 || n === 6000;
-      }
-
-      function fmtMs(v) {
-        if (v >= 1000) return v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " ms";
-        if (v >= 10) return v.toFixed(1) + " ms";
-        return v.toFixed(3) + " ms";
-      }
-
-      function renderTabs() {
-        tabsEl.innerHTML = "";
-        cases.forEach(function (c, i) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "case-tab" + (i === activeIdx ? " active" : "");
-          btn.innerHTML = escapeHtml(c.title) + "<small>" + escapeHtml(c.sub) + "</small>";
-          btn.addEventListener("click", function () {
-            activeIdx = i;
-            renderTabs();
-            renderAll();
-          });
-          tabsEl.appendChild(btn);
-        });
-      }
-
-      function renderChart(c, bNow, aNow) {
-        var W = 680;
-        var H = 220;
-        var padL = 62;
-        var padR = 24;
-        var padT = 18;
-        var padB = 34;
-        var plotW = W - padL - padR;
-        var plotH = H - padT - padB;
-        var maxY = Math.ceil((c.points[2].b * 1.1) / 50) * 50;
-        if (maxY < 100) maxY = 100;
-
-        function sx(n) { return padL + ((n - 1000) / 5000) * plotW; }
-        function sy(ms) { return padT + plotH - (ms / maxY) * plotH; }
-
-        var parts = [];
-        // Grid lines
-        for (var g = 0; g <= 4; g++) {
-          var gyVal = (maxY / 4) * g;
-          var gy = sy(gyVal);
-          parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#E3DDD0" stroke-dasharray="4 4" />');
-          parts.push('<text x="' + (padL - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" font-size="11" fill="#5A635E" font-family="ui-monospace, monospace">' + Math.round(gyVal) + 'ms</text>');
-        }
-        // X axis labels
-        [1000, 2000, 3000, 4000, 5000, 6000].forEach(function (xv) {
-          var x = sx(xv);
-          parts.push('<text x="' + x.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="11" fill="#5A635E" font-family="ui-monospace, monospace">' + xv.toLocaleString("en-US") + '</text>');
-        });
-
-        // Smooth polyline for BEFORE & AFTER
-        var bPath = [];
-        var aPath = [];
-        for (var n = 1000; n <= 6000; n += 200) {
-          var bv = interpolate(c.points, n, "b");
-          var av = interpolate(c.points, n, "a");
-          bPath.push((n === 1000 ? "M" : "L") + sx(n).toFixed(1) + " " + sy(bv).toFixed(1));
-          aPath.push((n === 1000 ? "M" : "L") + sx(n).toFixed(1) + " " + sy(av).toFixed(1));
-        }
-        parts.push('<path d="' + bPath.join(" ") + '" fill="none" stroke="#D95D39" stroke-width="3" stroke-linecap="round" />');
-        parts.push('<path d="' + aPath.join(" ") + '" fill="none" stroke="#2A7B59" stroke-width="3" stroke-linecap="round" />');
-
-        // Measured data points
-        c.points.forEach(function (p) {
-          parts.push('<circle cx="' + sx(p.n).toFixed(1) + '" cy="' + sy(p.b).toFixed(1) + '" r="4.5" fill="#D95D39" stroke="#FFFFFF" stroke-width="1.5" />');
-          parts.push('<circle cx="' + sx(p.n).toFixed(1) + '" cy="' + sy(p.a).toFixed(1) + '" r="4.5" fill="#2A7B59" stroke="#FFFFFF" stroke-width="1.5" />');
-        });
-
-        // Active vertical guide
-        var cx = sx(currentN);
-        parts.push('<line x1="' + cx.toFixed(1) + '" y1="' + padT + '" x2="' + cx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#3B6EA5" stroke-width="1.5" stroke-dasharray="3 3" />');
-        parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + sy(bNow).toFixed(1) + '" r="6.5" fill="#FFFFFF" stroke="#D95D39" stroke-width="3" />');
-        parts.push('<circle cx="' + cx.toFixed(1) + '" cy="' + sy(aNow).toFixed(1) + '" r="6.5" fill="#FFFFFF" stroke="#2A7B59" stroke-width="3" />');
-
-        curveSvg.innerHTML = parts.join("");
-      }
-
-      function renderAll() {
-        var c = cases[activeIdx];
-        var bVal = interpolate(c.points, currentN, "b");
-        var aVal = interpolate(c.points, currentN, "a");
-        var ratio = Math.round(bVal / aVal);
-        var measured = isMeasured(currentN);
-
-        lenBadge.textContent = "n = " + currentN.toLocaleString("en-US") + " 字符" + (measured ? " · 实测" : " · 估算");
-        beforeVal.textContent = fmtMs(bVal);
-        afterVal.textContent = fmtMs(aVal);
-
-        var maxRef = c.points[2].b;
-        beforeBar.style.width = Math.max(2, (bVal / maxRef) * 100).toFixed(2) + "%";
-        afterBar.style.width = Math.max(0.8, (aVal / maxRef) * 100).toFixed(2) + "%";
-
-        beforeSub.textContent = "字数从 1,000 翻到 " + (currentN / 1000).toFixed(1) + " 倍时，旧版耗时翻了 " + (bVal / c.points[0].b).toFixed(1) + " 倍。";
-        afterSub.textContent = "字数翻到 " + (currentN / 1000).toFixed(1) + " 倍时，新版耗时仅 " + (aVal / c.points[0].a).toFixed(1) + " 倍（n=20,000 实测仅 " + c.a20k.toFixed(3) + " ms）。";
-
-        speedupLabel.innerHTML = "在 <strong>n = " + currentN.toLocaleString("en-US") + "</strong>" + (measured ? "（实测点）" : "（估算点）") + " 下，新规则比旧规则快了：";
-        speedupNum.textContent = ratio.toLocaleString("en-US") + "×";
-
-        stepPills.forEach(function (pill) {
-          pill.classList.toggle("active", Number(pill.getAttribute("data-n")) === currentN);
-        });
-
-        chartNote.textContent = c.note + " 实心圆点为 Python 3.14.3 真实测得数据；滑块其余位置按平方/线性分段估算。";
-        renderChart(c, bVal, aVal);
-      }
-
-      lenSlider.addEventListener("input", function () {
-        currentN = Number(lenSlider.value);
-        renderAll();
-      });
-
-      stepPills.forEach(function (pill) {
-        pill.addEventListener("click", function () {
-          currentN = Number(pill.getAttribute("data-n"));
-          lenSlider.value = String(currentN);
-          renderAll();
-        });
-      });
-
-      renderTabs();
-      renderAll();
-    })();
-  </script>
+  renderLab(false);
+})();
+</script>
 </body>
 </html>

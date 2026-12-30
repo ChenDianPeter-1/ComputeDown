@@ -1,547 +1,816 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ComputeDown 第三轮成果报告｜不再硬拆“限流空信封”</title>
-  <style>
-    :root {
-      --bg: #FAF8F4;
-      --surface: #FFFFFF;
-      --surface-warm: #F3EFE6;
-      --ink: #1F2421;
-      --muted: #5A635E;
-      --line: #E3DDD0;
-      --accent: #D95D39;
-      --accent-soft: #FDF0EC;
-      --safe: #2A7B59;
-      --safe-soft: #EAF5F0;
-      --info: #3B6EA5;
-      --info-soft: #EDF3F9;
-      --shadow: 0 10px 30px rgba(31, 36, 33, 0.06);
-      --radius: 18px;
-      --radius-sm: 12px;
-      --font: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Noto Sans SC", "Segoe UI", sans-serif;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第三号展品：BugSplat-Git/bugsplat-js-api-client 是软件崩溃报警服务 BugSplat 的官方 JavaScript / TypeScript 接口客户端。本次修复解决了限流空信封和报错网页被硬拆导致真正原因丢失的问题。" />
+<title>BugSplat-Git/bugsplat-js-api-client 先看便条再拆信 | ComputeDown R03 小白指南</title>
+<style>
+/* 标准展馆·略增留白（B 白底标准 #FFFFFF / #F7F7F5 + #0047FF 钴蓝 + 0px 直角 + F2 杂志衬线配黑体） */
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --surface-tint: #F0F0EC;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --danger: #0047FF;
+  --danger-soft: #EBF0FF;
+  --ok: #1D6145;
+  --ok-soft: #E6F2EC;
+  --border: #D9D9D4;
+  --rule-strong: #0D0D0D;
+  --on-accent: #FFFFFF;
 
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; font-family: var(--font); color: var(--ink); background: var(--bg); line-height: 1.72; }
-    body {
-      margin: 0;
-      background:
-        radial-gradient(circle at 10% 0%, rgba(59, 110, 165, 0.07), transparent 36%),
-        radial-gradient(circle at 90% 8%, rgba(42, 123, 89, 0.07), transparent 34%),
-        var(--bg);
-    }
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
 
-    .progress-wrap { position: fixed; top: 0; left: 0; width: 100%; height: 4px; background: rgba(31, 36, 33, 0.06); z-index: 100; }
-    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--info), var(--safe)); transition: width 0.1s linear; }
+  --display-weight: 600;
+  --display-tracking: 0.015em;
+  --body-size: 17.5px;
+  --body-lh: 1.92;
+  --measure: 40em;
+  --stage-max: 1120px;
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(66px, 8.8vw, 112px);
+  --ease: 180ms ease;
+}
 
-    .container { max-width: 980px; margin: 0 auto; padding: 0 24px 80px; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--body-size); line-height: var(--body-lh);
+  caret-color: var(--accent); overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 0.95em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking); line-height: 1.24; margin: 0;
+  text-wrap: balance; scroll-margin-top: 76px;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.wrap { max-width: var(--stage-max); margin: 0 auto; padding: 0 var(--pad-x); }
 
-    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-size: 14px; color: var(--muted); }
-    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); }
-    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--safe); box-shadow: 0 0 0 4px var(--safe-soft); }
-    .nav-links { display: flex; gap: 18px; flex-wrap: wrap; }
-    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; }
-    .nav-links a:hover { color: var(--safe); }
+/* ---------- 简洁阅读顶栏 ---------- */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--ink); }
+.topbar-inner {
+  max-width: var(--stage-max); margin: 0 auto; padding: 12px var(--pad-x);
+  display: flex; align-items: center; justify-content: space-between; gap: 20px;
+}
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap; flex: 0 0 auto;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+  letter-spacing: 0.02em; display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; gap: 18px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--ink); text-decoration: none; font-size: 0.875rem; white-space: nowrap;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease); touch-action: manipulation;
+}
+.nav-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
 
-    .hero { padding: 38px 0 34px; }
-    .eyebrow {
-      display: inline-flex; align-items: center; gap: 8px;
-      padding: 6px 14px; border-radius: 999px; background: var(--surface);
-      border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--safe); margin-bottom: 18px;
-    }
-    h1 { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.24; margin: 0 0 18px; letter-spacing: -0.025em; font-weight: 800; }
-    .hero-sub { font-size: clamp(16.5px, 2vw, 19.5px); color: var(--muted); max-width: 780px; margin: 0 0 28px; }
-    .hero-sub strong { color: var(--ink); }
+/* ---------- 首屏（直说仓库真实用途） ---------- */
+.hero { padding: clamp(42px, 6.4vw, 78px) 0 clamp(32px, 4.6vw, 54px); border-bottom: 1px solid var(--border); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.78fr); gap: clamp(28px, 4.8vw, 60px); align-items: start; }
+.kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 600; flex-wrap: wrap; }
+.kicker .num { border-bottom: 1.5px solid var(--accent); padding-bottom: 1px; font-size: 0.82rem; }
+h1 { font-size: clamp(2rem, 3.9vw, 3.05rem); margin-bottom: 18px; }
+.lede { font-size: clamp(1.02rem, 1.28vw, 1.12rem); line-height: var(--body-lh); margin-bottom: 22px; }
+.hero-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 18px; border-top: 1px solid var(--rule-strong); }
+.hero-pair-k { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
+.pair-before .hero-pair-k { color: var(--danger); }
+.pair-after .hero-pair-k { color: var(--ok); }
+.hero-pair p { font-size: 0.94rem; line-height: 1.68; margin: 0; }
 
-    .hero-actions { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 34px; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 999px;
-      font-size: 15px; font-weight: 700; text-decoration: none; border: 1px solid transparent; cursor: pointer;
-    }
-    .btn-primary { background: var(--safe); color: #fff; box-shadow: 0 8px 20px rgba(42, 123, 89, 0.24); }
-    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.hero-aside { border-top: 2px solid var(--rule-strong); padding-top: 14px; }
+.meta-list { margin: 0; }
+.meta-list div { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.meta-list dt { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.meta-list dd { margin: 0; font-size: 0.93rem; line-height: 1.52; }
 
-    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
-    .stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .stat-num { font-size: 31px; font-weight: 800; line-height: 1.1; margin-bottom: 6px; letter-spacing: -0.02em; }
-    .stat-num.accent { color: var(--accent); }
-    .stat-num.safe { color: var(--safe); }
-    .stat-num.info { color: var(--info); }
-    .stat-label { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-    .stat-desc { font-size: 13px; color: var(--muted); line-height: 1.45; }
+/* ---------- 通用章节 ---------- */
+.section { padding: var(--section-y) 0; border-bottom: 1px solid var(--border); }
+.sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+.sec-no { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); flex: 0 0 auto; }
+.sec-head h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+.sec-intro { color: var(--muted); font-size: 0.96rem; margin: -10px 0 22px; max-width: 46em; }
 
-    section { margin-top: 62px; scroll-margin-top: 28px; }
-    .sec-tag { font-size: 13px; font-weight: 700; color: var(--info); letter-spacing: 0.08em; margin-bottom: 8px; }
-    h2 { font-size: clamp(24px, 3vw, 31px); line-height: 1.3; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .sec-lead { font-size: 16.5px; color: var(--muted); margin: 0 0 24px; max-width: 760px; }
+/* ---------- 01 真实用途与问答 + 纯 CSS Tufte 旁注 ---------- */
+.qa-layout { position: relative; max-width: 690px; counter-reset: sn; }
+.qa-item { display: grid; grid-template-columns: minmax(150px, 195px) minmax(0, 1fr); gap: 20px; padding: 20px 0; border-top: 1px solid var(--border); }
+.qa-item:first-child { border-top: 1px solid var(--rule-strong); }
+.qa-item h3 { font-size: 1.08rem; line-height: 1.45; }
+.qa-answer p:last-child { margin-bottom: 0; }
 
-    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px 28px; box-shadow: var(--shadow); }
+.margin-toggle { display: none; }
+.sidenote-number { counter-increment: sn; cursor: pointer; color: var(--accent); font-family: var(--font-mono); }
+.sidenote-number::after { content: counter(sn); font-size: 0.72em; position: relative; top: -0.45em; padding: 0 2px; font-weight: 600; }
+.sidenote {
+  float: right; clear: right; margin-right: -330px; width: 270px;
+  font-size: 0.85rem; line-height: 1.58; color: var(--muted);
+  border-left: 2px solid var(--border); padding-left: 14px; margin-top: 4px;
+}
+.sidenote::before { content: counter(sn) "  "; color: var(--accent); font-family: var(--font-mono); font-size: 0.8em; font-weight: 600; }
+@media (max-width: 1120px) {
+  .sidenote { float: none; display: none; width: auto; margin: 10px 0 4px; padding: 8px 12px; background: var(--surface); border-left: 2px solid var(--accent); }
+  .margin-toggle:checked + .sidenote { display: block; }
+  .sidenote-number { text-decoration: underline dotted; }
+}
 
-    /* Story analogy */
-    .story-flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
-    .story-node { background: var(--surface-warm); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px; text-align: center; }
-    .story-node .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
-    .story-node strong { display: block; font-size: 15px; margin-bottom: 4px; }
-    .story-node span { font-size: 13px; color: var(--muted); }
+/* ---------- 控件 ---------- */
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+.toggle-btn {
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 8px 15px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.toggle-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.toggle-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.live-status { font-size: 0.84rem; color: var(--muted); margin-left: auto; }
 
-    .bonus-callout {
-      margin-top: 18px; padding: 16px 20px; border-radius: var(--radius-sm);
-      background: var(--info-soft); border: 1px solid rgba(59, 110, 165, 0.25); font-size: 14.5px; color: var(--ink);
-    }
-    .bonus-callout strong { color: var(--info); }
+/* ---------- 02 四格分镜 ---------- */
+.panels-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 24px); }
+.panel-fig { margin: 0; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 18px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.panel-step { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+.panel-tag { font-size: 0.78rem; color: var(--muted); }
+.panel-svg { display: block; width: 100%; height: auto; margin-bottom: 10px; }
+.panel-svg .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-d { stroke: var(--danger); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-ok { stroke: var(--ok); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .fill-bg { fill: var(--bg); }
+.panel-svg .fill-d { fill: var(--danger-soft); }
+.panel-svg .fill-ok { fill: var(--ok-soft); }
+.panel-svg .tx { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink); }
+.panel-svg .tx-m { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.panel-svg .tx-d { font-family: var(--font-mono); font-size: 10.5px; fill: var(--danger); font-weight: 600; }
+.panel-svg .tx-ok { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ok); font-weight: 600; }
+.panel-fig figcaption { font-size: 0.92rem; line-height: 1.65; }
+#story-lab[data-state="before"] .v-after,
+#story-lab[data-state="after"] .v-before { display: none; }
 
-    /* Screening */
-    .skip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
-    .skip-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 18px; }
-    .skip-item.picked { border-color: var(--safe); background: linear-gradient(180deg, var(--safe-soft), #fff 55%); }
-    .skip-item.reserve { border-color: var(--info); background: linear-gradient(180deg, var(--info-soft), #fff 55%); }
-    .skip-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; margin-bottom: 6px; }
-    .pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; white-space: nowrap; }
-    .pill-safe { background: var(--safe-soft); color: var(--safe); }
-    .pill-info { background: var(--info-soft); color: var(--info); }
-    .pill-skip { background: var(--surface-warm); color: var(--muted); }
-    .skip-item p { margin: 0; font-size: 13.8px; color: var(--muted); }
+/* ---------- 03 互动取件台（默认同屏对照） ---------- */
+.lab-stage {
+  background: var(--surface); border: 1px solid var(--ink);
+  padding: clamp(18px, 2.8vw, 30px);
+  display: grid; grid-template-columns: minmax(220px, 275px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 34px);
+}
+.case-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule-strong); }
+.case-btn {
+  text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border);
+  padding: 12px 10px 12px 26px; cursor: pointer;
+  color: var(--ink); font-family: var(--font-body); font-size: 0.92rem; line-height: 1.45; position: relative;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.case-btn::before { content: ""; position: absolute; left: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border: 1.5px solid var(--muted); background: transparent; }
+.case-btn:hover { background: var(--surface-tint); }
+.case-btn[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.case-btn[aria-selected="true"]::before { background: var(--accent); border-color: var(--accent); }
+.case-sub { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-top: 3px; }
 
-    /* Interactive courier simulator */
-    .lab { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; padding: 26px; box-shadow: var(--shadow); }
-    .case-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
-    .case-tab {
-      border: 1.5px solid var(--line); background: var(--surface-warm); border-radius: var(--radius-sm);
-      padding: 11px 12px; font-size: 13.5px; font-weight: 700; cursor: pointer; text-align: left;
-      color: var(--muted); font-family: var(--font); transition: all 0.2s;
-    }
-    .case-tab.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-    .case-tab small { display: block; font-weight: 400; font-size: 12px; opacity: 0.85; margin-top: 2px; }
+.lab-panel { min-width: 0; }
+.lab-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 14px; }
+.lab-title { font-family: var(--font-display); font-size: 1.24rem; font-weight: 600; }
+.seg-group { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+.seg-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: transparent; border: 0; border-right: 1px solid var(--border);
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
-    .mode-switch { display: inline-flex; background: var(--surface-warm); border-radius: 999px; padding: 4px; border: 1px solid var(--line); margin-bottom: 18px; }
-    .mode-btn {
-      border: 0; background: transparent; padding: 8px 18px; border-radius: 999px;
-      font-size: 14px; font-weight: 700; cursor: pointer; color: var(--muted); font-family: var(--font);
-    }
-    .mode-btn.active.before { background: var(--accent); color: #fff; }
-    .mode-btn.active.after { background: var(--safe); color: #fff; }
+.input-strip {
+  background: var(--surface-tint); border-left: 3px solid var(--accent);
+  padding: 9px 14px; margin-bottom: 12px; font-size: 0.86rem;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.input-strip-k { color: var(--muted); white-space: nowrap; }
+.input-strip-val { font-family: var(--font-body); color: var(--ink); font-size: 0.88rem; word-break: break-word; }
 
-    .lab-stage { background: #FCFBF8; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
-    .parcel-row { display: grid; grid-template-columns: 1fr 1.2fr; gap: 14px; margin: 12px 0 18px; }
-    .parcel-card {
-      background: var(--surface); border: 1.5px dashed var(--line); border-radius: var(--radius-sm);
-      padding: 14px 16px; font-size: 13.5px;
-    }
-    .parcel-card strong { display: block; margin-bottom: 6px; font-size: 13px; color: var(--info); }
-    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag {
-      display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 12.5px;
-      font-family: var(--mono); background: var(--surface-warm); border: 1px solid var(--line); color: var(--ink);
-    }
-    .tag.warn { background: var(--accent-soft); border-color: rgba(217, 93, 57, 0.35); color: #9E2E14; }
-    .tag.ok { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.35); color: var(--safe); }
+.desk-svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+.verdicts { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+.verdicts.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vbox {
+  background: var(--bg); border: 1px solid var(--border); padding: 13px 15px;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+.vbox.is-before { border-color: var(--danger); background: var(--danger-soft); }
+.vbox.is-after-ok { border-color: var(--ok); background: var(--ok-soft); }
+.vbox.is-pulse { border-color: var(--ink); }
+.vk { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.vtitle { font-weight: 600; font-size: 0.96rem; display: block; margin-bottom: 4px; }
+.vdesc { font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
+.lab-why { margin: 0; font-size: 0.93rem; line-height: 1.66; }
 
-    .result-box {
-      border-radius: var(--radius-sm); padding: 16px 18px; border: 1.5px solid var(--line);
-      font-size: 14.5px; transition: all 0.2s;
-    }
-    .result-box.before { background: var(--accent-soft); border-color: rgba(217, 93, 57, 0.4); }
-    .result-box.after { background: var(--safe-soft); border-color: rgba(42, 123, 89, 0.4); }
-    .result-title { font-weight: 800; font-size: 16px; margin-bottom: 8px; }
-    .raw-msg {
-      background: #FFFFFF; border: 1px solid var(--line); border-radius: 8px;
-      padding: 10px 12px; font-family: var(--mono); font-size: 12.8px; color: var(--ink);
-      margin: 10px 0; overflow-x: auto; white-space: pre-wrap; word-break: break-word;
-    }
-    .raw-msg.bad { border-color: rgba(217, 93, 57, 0.45); color: #9E2E14; }
-    .raw-msg.good { border-color: rgba(42, 123, 89, 0.45); color: #1E5A40; }
+/* ---------- 04 大白话体检单 ---------- */
+.proof-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong); }
+.proof-table td, .proof-table th { text-align: left; vertical-align: baseline; padding: 18px 14px 18px 0; border-bottom: 1px solid var(--border); }
+.proof-table td.big-num { width: 22%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(1.3rem, 2.1vw, 1.7rem); font-weight: 600; color: var(--accent); }
+.proof-table th[scope="row"] { width: 28%; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.proof-table td.why { font-size: 0.93rem; color: var(--muted); line-height: 1.68; padding-right: 0; }
+.honest-note { margin-top: 18px; font-size: 0.9rem; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 14px; max-width: 52em; }
 
-    /* Verify */
-    .verify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-    .v-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
-    .v-card h3 { margin: 0 0 8px; font-size: 24px; color: var(--safe); }
-    .v-card strong { display: block; margin-bottom: 4px; font-size: 15px; }
-    .v-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+/* ---------- 05 下一步 ---------- */
+.next-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) 220px; gap: clamp(24px, 4vw, 52px); align-items: center; }
+.stamp-box svg { display: block; width: 100%; max-width: 210px; height: auto; }
+.stamp-box .st-ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.stamp-box .st-acc { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.stamp-box .st-tx { font-family: var(--font-display); fill: var(--ink); }
+.stamp-box .st-tx-a { font-family: var(--font-display); fill: var(--accent); }
 
-    details { margin-top: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
-    summary { padding: 14px 18px; cursor: pointer; font-weight: 700; font-size: 14.5px; color: var(--info); background: var(--info-soft); user-select: none; }
-    .details-body { padding: 16px 20px; font-size: 14px; color: var(--muted); }
-    code { font-family: var(--mono); font-size: 12.8px; background: var(--surface-warm); padding: 2px 6px; border-radius: 6px; color: var(--ink); }
+/* ---------- 唯一折叠附录 ---------- */
+.appendix { border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--border); }
+.appendix > summary {
+  cursor: pointer; list-style: none; padding: 18px 0;
+  font-family: var(--font-display); font-size: 1.18rem; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after { content: "展开"; font-family: var(--font-body); font-size: 0.84rem; font-weight: 400; color: var(--accent); }
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 4px 0 26px; font-size: 0.9rem; line-height: 1.7; }
+.appendix-body h3 { font-size: 1rem; margin: 20px 0 8px; }
+.appendix-body ul { margin: 0 0 12px; padding-left: 20px; max-width: 64em; }
+.appendix-body code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface); padding: 1px 5px; word-break: break-word; }
+.atable { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.86rem; }
+.atable th, .atable td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+.foot { padding: 26px 0 42px; font-size: 0.84rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline; }
+.foot a { color: var(--muted); }
+.foot a:hover { color: var(--accent); }
 
-    .next-card {
-      background: var(--surface); border: 2px solid var(--info); border-radius: 22px;
-      padding: 26px 28px; box-shadow: 0 12px 32px rgba(59, 110, 165, 0.12);
-    }
-
-    footer { text-align: center; color: var(--muted); font-size: 13.5px; margin-top: 56px; padding-top: 22px; border-top: 1px solid var(--line); }
-
-    @media (max-width: 820px) {
-      .stats-grid, .story-flow, .case-tabs { grid-template-columns: repeat(2, 1fr); }
-      .skip-grid, .verify-grid, .parcel-row { grid-template-columns: 1fr; }
-      .nav-links { display: none; }
-    }
-    @media (max-width: 520px) {
-      .stats-grid, .story-flow, .case-tabs { grid-template-columns: 1fr; }
-    }
-  </style>
+@media (max-width: 820px) {
+  .hero-grid, .panels-grid, .lab-stage, .next-grid, .verdicts.is-split { grid-template-columns: 1fr; }
+  .qa-item { grid-template-columns: 1fr; gap: 6px; }
+  .hero-pair { grid-template-columns: 1fr; }
+  .live-status { margin-left: 0; width: 100%; }
+  .proof-table, .proof-table tbody, .proof-table tr { display: block; }
+  .proof-table tr { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .proof-table td, .proof-table th { display: block; width: auto !important; padding: 0 0 5px; border: 0; }
+}
+@media (max-width: 520px) {
+  .topbar-inner { gap: 12px; padding: 10px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vbox.is-pulse { border-color: var(--ink); }
+}
+@media print {
+  .topbar, .toggle-row, .seg-group { display: none !important; }
+  .section { padding: 24px 0; break-inside: avoid; }
+  .panel-fig, .lab-stage { break-inside: avoid; }
+}
+</style>
 </head>
 <body>
-  <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
 
-  <div class="container">
-    <nav class="topbar">
-      <div class="brand"><span class="brand-dot"></span>ComputeDown · 第三轮报告</div>
-      <div class="nav-links">
-        <a href="#story">一句话看懂</a>
-        <a href="#lab">取件员互动模拟</a>
-        <a href="#verify">实测成绩单</a>
-        <a href="#next">下一步</a>
-      </div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top"><span class="brand-no">R03</span>ComputeDown</a>
+    <nav class="nav-links" aria-label="章节导航">
+      <a href="#about">真实用途</a>
+      <a href="#story-lab">四格分镜</a>
+      <a href="#desk-lab">互动取件台</a>
+      <a href="#proof">体检单</a>
+      <a href="#appendix">工程附录</a>
     </nav>
-
-    <header class="hero">
-      <div class="eyebrow">第三轮行动报告 · 零基础互动版</div>
-      <h1>保安只贴了张「限流请稍等」的空便签，老取件员却硬拆空信封，当场摔跤。</h1>
-      <p class="hero-sub">
-        <strong>一句话总结：</strong>第三轮我们在 GitHub 找到了一个只有 <strong>9 颗星</strong>、帮开发者自动查询软件崩溃记录的工具（<code>BugSplat-Git/bugsplat-js-api-client</code>）。线上客户一遇到服务器“人太多限流”，程序就会报一句让人摸不着头脑的乱码错误。我们给全仓库的取件员统一换上了“<strong>先看便签、再拆信封</strong>”的新规矩，还顺手找回了一个被扔掉的“等待秒数”小纸条！
-      </p>
-      <div class="hero-actions">
-        <a class="btn btn-primary" href="#lab">🧪 点这里玩「取件员模拟器」</a>
-        <a class="btn btn-secondary" href="https://github.com/BugSplat-Git/bugsplat-js-api-client/issues/179" target="_blank" rel="noopener">↗ 查看原问题 Issue #179</a>
-      </div>
-
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-num accent">9 ★</div>
-          <div class="stat-label">目标项目获赞数</div>
-          <div class="stat-desc">2021 年发布至今的正式 npm 工具包</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num info">1 + 12</div>
-          <div class="stat-label">统一升级的地方</div>
-          <div class="stat-desc">1 个共享工具 + 12 个接口客户端（含传输层修复）</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num safe">311 / 311</div>
-          <div class="stat-label">自动测试全通过</div>
-          <div class="stat-desc">比修复前新增 36 项验证，0 失败</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-num safe">0</div>
-          <div class="stat-label">审核阻塞问题</div>
-          <div class="stat-desc">已通过独立代码复核与真实请求实测</div>
-        </div>
-      </div>
-    </header>
-
-    <section id="story">
-      <div class="sec-tag">第一步 · 这个 Bug 到底长什么样？</div>
-      <h2>把“调接口拿数据”，想象成派取件员去前台领快递</h2>
-      <p class="sec-lead">
-        平时程序向服务器要崩溃报告，就像派取件员去大楼前台领一个装满表格的信封（JSON 表格）。绝大多数时候一切正常，但服务器忙不过来时，事情就会变得很离谱：
-      </p>
-
-      <div class="card">
-        <div class="story-flow">
-          <div class="story-node">
-            <span class="emoji">🧑‍💼</span>
-            <strong>1. 前台保安挡了一下</strong>
-            <span>贴上便签：<code>429 限流请稍等</code>，但信封里是空的</span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🏃</span>
-            <strong>2. 老取件员不看便签</strong>
-            <span>闷头硬拆空信封，非要在里面找一张 JSON 表格</span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">🤸</span>
-            <strong>3. 当场踩空摔一跤</strong>
-            <span>只喊一句“表格格式坏了”，把“429 限流”全忘了</span>
-          </div>
-          <div class="story-node">
-            <span class="emoji">✅</span>
-            <strong>4. 换上新规矩之后</strong>
-            <span>先看门牌号，再拆信封；拆不开也把原话抄回来</span>
-          </div>
-        </div>
-        <div class="bonus-callout">
-          <strong>🎁 顺手捡回来的隐藏 Bug：</strong>排查时我们还发现，另一位常用“门禁卡（Cookie）”进大楼的取件员（<code>BugSplatApiClient.fetch()</code>），拿到回执单后顺手把信封背面写着<strong>“请过 30 秒再来（Retry-After）”</strong>的小纸条给扔了！这次一并帮他留住了。
-        </div>
-      </div>
-    </section>
-
-    <section id="screening">
-      <div class="sec-tag">第二步 · 宁缺毋滥</div>
-      <h2>这次挑中了最值得修的，也给下一轮存好了“好苗子”</h2>
-      <div class="skip-grid">
-        <div class="skip-item picked">
-          <div class="skip-top"><strong>bugsplat-js-api-client #179</strong><span class="pill pill-safe">✓ 本轮选定</span></div>
-          <p>9 星 · MIT · 线上客户真踩到的限流报错问题，维护者刚发完局部补丁还没推开到全库，没人抢修，本地 Windows 直接跑通全套检查。</p>
-        </div>
-        <div class="skip-item reserve">
-          <div class="skip-top"><strong>melexis/warnings-plugin #162</strong><span class="pill pill-info">★ 留给 R04</span></div>
-          <p>8 星 · Apache-2.0 · 非常欢迎外部贡献的 Python 工具。它的正则匹配实测会越跑越慢（字符串变长 6 倍，耗时暴涨约 34.3 倍），已存为第四轮强候选！</p>
-        </div>
-        <div class="skip-item">
-          <div class="skip-top"><strong>logger-ts / JASALI / pineko 等</strong><span class="pill pill-skip">✕ 已修/已有 PR</span></div>
-          <p>比如 <code>xpack/logger-ts</code> 已在提交中修复，<code>JASALI</code>、<code>gitsheets #389</code>、<code>pineko</code>、<code>emout</code> 都已经有其他贡献者提交了 PR。</p>
-        </div>
-        <div class="skip-item">
-          <div class="skip-top"><strong>asimov / converters / neurobooth</strong><span class="pill pill-skip">✕ 环境不兼容</span></div>
-          <p>有的依赖缺少 Windows 安装包，有的强行锁定旧版 Python（3.8 或 3.12），不适合在本地可靠验证，直接跳过。</p>
-        </div>
-      </div>
-    </section>
-
-    <section id="lab">
-      <div class="sec-tag">第三步 · 互动实验室</div>
-      <h2>亲手点一下，看新旧两位取件员怎么处理 4 种信封</h2>
-      <p class="sec-lead">先选一种服务器回来的“快递信封”，再切换「修复前」和「修复后」，看看最终传回给开发者的提示差有多大。</p>
-
-      <div class="lab">
-        <div class="case-tabs" id="caseTabs"></div>
-
-        <div class="mode-switch">
-          <button class="mode-btn before active" id="modeBefore" type="button">🔴 修复前（老取件员）</button>
-          <button class="mode-btn after" id="modeAfter" type="button">🟢 修复后（新取件员）</button>
-        </div>
-
-        <div class="lab-stage" id="labStage"></div>
-      </div>
-    </section>
-
-    <section id="verify">
-      <div class="sec-tag">第四步 · 实测成绩单</div>
-      <h2>不是靠猜，是把编译、体检、单测、真信封全跑了一遍</h2>
-      <p class="sec-lead">独立复核员重新跑了所有检查，确认改动干净、没有破坏原有登录功能，也没有漏网的“硬拆信封”代码。</p>
-
-      <div class="verify-grid">
-        <div class="v-card">
-          <h3>311 / 311</h3>
-          <strong>自动测试全部通过</strong>
-          <p>原有 275 项全部继续通过，新增 36 项专门考验空限流、网页报错、空响应与等待时间。</p>
-        </div>
-        <div class="v-card">
-          <h3>0 错误</h3>
-          <strong>编译与代码规范全绿</strong>
-          <p>两套打包格式（CJS 与 ESM）以及 ESLint 代码体检全部零报错通过。</p>
-        </div>
-        <div class="v-card">
-          <h3>5 / 5</h3>
-          <strong>真信封冒烟测试全过</strong>
-          <p>用真实 Node <code>Response</code> 对象逐一实测空 429、HTML 502、空 200、空 204 与正常 JSON。</p>
-        </div>
-      </div>
-
-      <details>
-        <summary>🔎 如果遇到“空 200 / 空 204”或者超长网页报错，新取件员怎么处理？</summary>
-        <div class="details-body">
-          <ul>
-            <li><strong>空 200 / 空 204</strong>：即使门口写着“成功（200/204）”，只要信封是空的、解析不出表格，也会明确告诉你状态码和 <code>the response body was empty</code>，不再抛令人困惑的 <code>SyntaxError</code>。</li>
-            <li><strong>超长 HTML 报错页</strong>：只截取前 200 个字符（去掉首尾空白），既让你看清是不是代理网关报错，也不会把整页代码甩你脸上。</li>
-            <li><strong>向后兼容</strong>：如果服务器老老实实返回了正常 JSON 格式的报错（非 429），继续保持原有的普通 <code>Error</code> 类型，不惊动已经写好处理逻辑的老用户。</li>
-          </ul>
-        </div>
-      </details>
-
-      <details>
-        <summary>🔧 本次到底改了什么？（极简透明清单）</summary>
-        <div class="details-body">
-          <ul>
-            <li>新建共用工具 <code>readJson</code> 与 <code>parseRetryAfter</code>（放在 <code>src/common/client/read-json.ts</code>），把原本只给登录接口用的好习惯升级成全库通用。</li>
-            <li>修补 <code>BugSplatApiClient.fetch()</code>，补上被丢掉的 <code>headers: response.headers</code>。</li>
-            <li>把其余客户端接口全部迁到新工具上，全库共改动 31 个文件（含测试文件，+540 / -85 行）。</li>
-            <li>留给维护者的小贴士：仓库里另外 4 处原本就识别 429 的老地方还没顺手读取 <code>Retry-After</code>，本着最小改动原则这次先没碰，已在报告和 PR 草稿里诚实说明。</li>
-          </ul>
-        </div>
-      </details>
-    </section>
-
-    <section id="next">
-      <div class="sec-tag">第五步 · 最后一步（10 秒交卷）</div>
-      <h2>代码已上传到你的 GitHub，差你点一下提交 PR！</h2>
-      <div class="next-card">
-        <p style="margin: 0 0 12px; font-size: 16px;">
-          我们已经把修好的代码 <strong>Fork 并推送到你的账号</strong>（<code>ChenDianPeter-1/bugsplat-js-api-client:fix/empty-429-syntax-error</code>，提交 <code>85afe20</code>）。唯一没自动完成的是最后按一下“提交 PR”，因为 <code>BugSplat-Git</code> 组织也开启了第三方 OAuth 安全锁（和第一轮 <code>ec-jrc</code> 一样，我们遵守规则没有绕过）。
-        </p>
-        <p style="margin: 0 0 14px; font-size: 15px;">
-          <a href="https://github.com/BugSplat-Git/bugsplat-js-api-client/compare/main...ChenDianPeter-1:bugsplat-js-api-client:fix/empty-429-syntax-error?expand=1" target="_blank" rel="noopener" style="display:inline-block;padding:10px 20px;border-radius:999px;background:#2A7B59;color:#fff;font-weight:700;text-decoration:none;">↗ 打开 GitHub 一键提交 PR 页面</a>
-          &nbsp;
-          <a href="https://github.com/ChenDianPeter-1/bugsplat-js-api-client/tree/fix/empty-429-syntax-error" target="_blank" rel="noopener" style="color:#3B6EA5;font-weight:600;text-decoration:none;">查看已上传分支 →</a>
-        </p>
-        <p style="margin: 0; font-size: 14px; color: var(--muted);">
-          技术报告：<code>02_技术报告与补丁/R03_bugsplat_技术报告.md</code> · 补丁文件：<code>02_技术报告与补丁/R03_bugsplat_issue179.patch</code>（PR 标题和正文可直接从技术报告第五节复制）
-        </p>
-      </div>
-    </section>
-
-    <footer>
-      ComputeDown · 算力下乡行动 第三轮报告 · High Compute, Low Stars, Real Impact.
-    </footer>
   </div>
+</header>
 
-  <script>
-    (function () {
-      var bar = document.getElementById("progressBar");
-      window.addEventListener("scroll", function () {
-        var doc = document.documentElement;
-        var top = doc.scrollTop || document.body.scrollTop;
-        var max = (doc.scrollHeight - doc.clientHeight) || 1;
-        bar.style.width = Math.min(100, (top / max) * 100) + "%";
-      });
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker"><span class="num">03 / 10</span><span>开源公益修复第三站</span><span translate="no">BugSplat-Git/bugsplat-js-api-client</span></p>
+        <h1>先看封口便条，别对着空信封硬拆罢工</h1>
+        <p class="lede"><strong>bugsplat-js-api-client</strong> 是软件崩溃报警服务 BugSplat 的官方 JavaScript / TypeScript 接口客户端，用来帮研发团队在网页或脚本里自动查询崩溃报告、统计错误和上传版本符号。本次修复解决了一个线上真实毛病：当服务器贴了“稍后再来”的空信封或塞进报错网页时，客户端不再直接拆崩，而是清楚报出真实原因和等待秒数。</p>
+        <div class="hero-pair">
+          <div class="pair-before">
+            <span class="hero-pair-k">修复前</span>
+            <p>大多数取件口不先看封口便条就硬拆，遇到空信封或报错网页只甩出一句“信封拆不开”，把“请稍等”和等待时间全弄丢了。</p>
+          </div>
+          <div class="pair-after">
+            <span class="hero-pair-k">修复后</span>
+            <p>所有取件口共用一套先检规则：限流时立刻告诉你要等多久，遇到空信封或报错网页也会如实报出状态和原纸开头摘要。</p>
+          </div>
+        </div>
+      </div>
 
-      var cases = [
-        {
-          id: "empty429",
-          title: "1. 空 429 限流",
-          sub: "只贴便签，没塞内容",
-          statusTag: "状态码：429",
-          statusClass: "warn",
-          headerTag: "Retry-After：无",
-          bodyPreview: "（空信封，什么都没装）",
-          before: {
-            title: "💥 老取件员：硬拆空信封，当场摔跤！",
-            raw: "SyntaxError: Unexpected end of JSON input",
-            explain: "明明是服务器“人太多让你歇会儿”，结果只丢出来一句“JSON 提前结束了”。开发者根本不知道自己被限流了，甚至不知道门口贴的是 429！"
-          },
-          after: {
-            title: "✅ 新取件员：一眼认出限流，稳稳回报！",
-            raw: "BugSplatRateLimitError (status: 429)\nToo many requests",
-            explain: "根本不去拆信封，直接看门牌号 429，抛出专门的“限流错误”。调用方立刻就能决定“稍后再重试”。"
-          }
-        },
-        {
-          id: "retry429",
-          title: "2. 含 Retry-After 头",
-          sub: "贴了便签还写了等几秒",
-          statusTag: "状态码：429",
-          statusClass: "warn",
-          headerTag: "Retry-After: 30",
-          bodyPreview: "（空信封，背面写着 30 秒后再来）",
-          before: {
-            title: "💥 双重翻车：不仅摔跤，还把纸条扔了！",
-            raw: "SyntaxError: Unexpected end of JSON input\n（Cookie 客户端连 Retry-After 都被丢掉了）",
-            explain: "除了照样报乱码错，之前 BugSplatApiClient.fetch() 忘了把响应头传下来，就算想读“等 30 秒”也读不到。"
-          },
-          after: {
-            title: "✅ 连“等 30 秒”也原封不动带回来了！",
-            raw: "BugSplatRateLimitError (status: 429, retryAfterSeconds: 30)\nToo many requests, retry after 30 seconds",
-            explain: "补回响应头后，无论是不是登录接口，都能精确拿到 retryAfterSeconds = 30，程序就能乖乖等满 30 秒再试。"
-          }
-        },
-        {
-          id: "html502",
-          title: "3. HTML 报错页",
-          sub: "信封里塞了张网页",
-          statusTag: "状态码：502",
-          statusClass: "warn",
-          headerTag: "内容类型：HTML 网页",
-          bodyPreview: "<html>Bad Gateway</html>",
-          before: {
-            title: "💥 把网页当表格拆，只剩一句乱码！",
-            raw: "SyntaxError: Unexpected token '<', \"<html>Bad \"... is not valid JSON",
-            explain: "网关坏掉时发回来一页网页提示，老取件员完全没告诉你状态码是 502，也不把关键的报错摘要留下来。"
-          },
-          after: {
-            title: "✅ 状态码与报错摘要一起奉上！",
-            raw: "BugSplatApiError (status: 502)\nthe endpoint returned status 502 and a response that isn't JSON: <html>Bad Gateway</html>",
-            explain: "拆不开 JSON 时会自动读文字（最多截取 200 字符），把 502 和“Bad Gateway”清清楚楚地交到你手里。"
-          }
-        },
-        {
-          id: "okJson",
-          title: "4. 正常 JSON",
-          sub: "一切顺利，表格完整",
-          statusTag: "状态码：200",
-          statusClass: "ok",
-          headerTag: "内容类型：JSON 表格",
-          bodyPreview: "{ \"id\": 1024, \"appName\": \"MyApp\" }",
-          before: {
-            title: "✅ 正常拆封，表格拿到手",
-            raw: "{ id: 1024, appName: \"MyApp\" }",
-            explain: "信封完好无损的时候，老取件员确实能把数据带回来——但只要一碰上前面 3 种意外，他就立刻掉链子。"
-          },
-          after: {
-            title: "✅ 照常拆封，完全兼容零副作用！",
-            raw: "{ id: 1024, appName: \"MyApp\" }",
-            explain: "正常请求的路径和结果一模一样，没有任何额外开销，也没改动原本好用的地方。"
-          }
-        }
-      ];
+      <aside class="hero-aside" aria-label="本次修复概览">
+        <dl class="meta-list">
+          <div><dt>真实项目用途</dt><dd>帮研发团队在网页或脚本里自动查询崩溃报告、统计错误和上传版本符号</dd></div>
+          <div><dt>仓库热度与协议</dt><dd>9 星 · MIT 宽松开源协议</dd></div>
+          <div><dt>本次问题与方案</dt><dd>公开缺陷第 179 号 · 修复方案第 185 号</dd></div>
+          <div><dt>当前状态</dt><dd>PR #185 已提交，等待维护者审核</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
 
-      var activeIdx = 0;
-      var mode = "before";
-      var tabsEl = document.getElementById("caseTabs");
-      var stageEl = document.getElementById("labStage");
-      var modeBefore = document.getElementById("modeBefore");
-      var modeAfter = document.getElementById("modeAfter");
+  <!-- 01 真实用途与问答 -->
+  <section id="about" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2>先说清楚：这个项目到底干什么用</h2>
+      </div>
+      <div class="qa-layout">
+        <article class="qa-item">
+          <h3>它真实解决什么问题？</h3>
+          <div class="qa-answer">
+            <p>软件在用户电脑或手机上崩溃后，研发团队需要靠报警服务把错误收集起来。<strong>BugSplat</strong> 就是干这件事的平台，而这个官方客户端能让大家直接用网页或自动脚本把数据拉回来。</p>
+            <p>有了它，工程师不必天天手动点开后台网页，就能自动查最新崩溃报告、拉取错误统计，或者在发版时顺手把版本符号上传上去，排查问题省力得多。</p>
+          </div>
+        </article>
 
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;");
+        <article class="qa-item">
+          <h3>这次修的毛病是怎么回事？</h3>
+          <div class="qa-answer">
+            <p>打个比方：就像<strong>保安贴了“稍后再来”的空信封，取件员却硬拆罢工</strong>。服务器忙不过来时，会在信封外面贴一张“请稍等 30 秒”的便条，信封里面则干脆留空。
+              <label for="sn-1" class="sidenote-number" aria-label="展开旁注 1"></label>
+              <input type="checkbox" id="sn-1" class="margin-toggle" />
+              <span class="sidenote">这里的“保安和空信封”只用来比喻出错过程；真实世界里它是服务器发出的限流提示、网关报错网页或空白成功回执。</span>
+            </p>
+            <p>之前维护者只给“新登录窗口”教会了先看便条，其余查报告、看统计、传符号的取件口仍闭眼硬拆，结果只报“拆不开”；更糟的是，连一个老式取件口还在转交时把信封头弄丢了，让人根本看不到要等多久。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>这样修会不会影响正常查询？</h3>
+          <div class="qa-answer">
+            <p>不会。信封里装的如果是正常回执，拆出来的东西和以前一模一样；原本那些带着完整说明信纸的普通报错，也特意保留了原来的报法，避免让已经对接好的老脚本突然失配。</p>
+            <p>同时，我们还把原来分散在两处的代码合并成一套公用先检规则，以后维护者不用再给每个窗口各抄一遍。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜（唯一比喻：保安贴了“稍后再来”的空信封，取件员却硬拆罢工） -->
+  <section id="story-lab" class="section" data-state="before">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <h2>四格分镜：一个空信封是怎么把取件员弄罢工的</h2>
+      </div>
+      <p class="sec-intro">用“保安与取件员”打个比方，点一下按钮，对照看看修复前后的处理区别。</p>
+      <div class="toggle-row" role="group" aria-label="分镜前后切换">
+        <button type="button" class="toggle-btn" id="btn-story-before" aria-pressed="true">翻看修复前（硬拆罢工）</button>
+        <button type="button" class="toggle-btn" id="btn-story-after" aria-pressed="false">翻看修复后（先看便条）</button>
+        <span class="live-status" id="story-status" aria-live="polite">当前画面：修复前，取件员不看封口便条就硬拆空信封</span>
+      </div>
+
+      <div class="panels-grid">
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">01</span><span class="panel-tag">空信封递到</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="保安递来贴有稍后再来便条的空信封">
+            <rect class="fill-bg ln" x="22" y="20" width="184" height="82" />
+            <polyline class="ln" points="22,20 114,62 206,20" />
+            <rect class="fill-d ln-d" x="150" y="12" width="146" height="44" />
+            <text class="tx-d" x="162" y="31">便条：请稍等 30 秒</text>
+            <text class="tx-m" x="162" y="47">信封内：空无一字</text>
+            <text class="tx" x="34" y="88">保安发出限流空信封</text>
+          </svg>
+          <figcaption>请求太快时，服务器在封口贴上“请稍等 30 秒”，但信封里什么内容都没放。</figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">02</span><span class="panel-tag">取件口处理</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="不同取件口处理信封的前后对比">
+            <rect class="fill-bg ln" x="18" y="18" width="96" height="84" />
+            <text class="tx" x="30" y="54">老式取件口</text>
+            <text class="tx-m" x="30" y="72">及各业务窗口</text>
+            <g class="v-before">
+              <line class="ln-d" x1="114" y1="60" x2="170" y2="60" />
+              <rect class="fill-d ln-d" x="170" y="26" width="132" height="68" />
+              <text class="tx-d" x="182" y="52">丢掉信封头</text>
+              <text class="tx-m" x="182" y="71">跳过便条直接硬拆</text>
+            </g>
+            <g class="v-after">
+              <line class="ln-ok" x1="114" y1="60" x2="170" y2="60" />
+              <rect class="fill-ok ln-ok" x="170" y="26" width="132" height="68" />
+              <text class="tx-ok" x="182" y="52">完整保留信封头</text>
+              <text class="tx-m" x="182" y="71">统一先看便条再拆</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">老式取件口转交时弄丢了信封头，大多数业务窗口也不先看便条，拿到手就硬拆。</span>
+            <span class="v-after">补回信封头后，所有取件口统一走同一套先检规则，先把“请稍等”挑出来。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">03</span><span class="panel-tag">拆不开时兜底</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="信封里是报错网页或空白时的兜底处理">
+            <rect class="fill-bg ln" x="18" y="18" width="284" height="84" />
+            <text class="tx-m" x="32" y="39">遇到报错网页或空白回执</text>
+            <line class="ln" x1="32" y1="47" x2="288" y2="47" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="74">直接报错罢工：信封拆不开</text>
+              <text class="tx-m" x="32" y="92">既不提状态章，也看不到里面写了啥</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="74">安全回读前 200 字作为摘要</text>
+              <text class="tx-m" x="32" y="92">如果是空的，直接写明“信封里是空的”</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">哪怕里面塞着一整页网关报错网页，旧版也只喊一声拆不开，把线索全挡住了。</span>
+            <span class="v-after">新版会先确认原纸还能读，最多摘出开头 200 字并附上状态章，不再抓瞎。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">04</span><span class="panel-tag">交到研发手里</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="最终交付给研发人员的报错信息对比">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" />
+            <text class="tx-m" x="32" y="38">最终汇报给调用方</text>
+            <line class="ln" x1="32" y1="46" x2="288" y2="46" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="72">“意外中断：内容拆不出来”</text>
+              <text class="tx-m" x="32" y="90">研发以为程序坏了，不知道要等一等</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="72">“被限流，请等 30 秒后再试”</text>
+              <text class="tx-m" x="32" y="90">脚本能照着等待，人也能一眼看懂</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">结果自动脚本不知道该歇一会儿重试，值班工程师也得翻半天日志猜原因。</span>
+            <span class="v-after">现在报错清清楚楚，该等几秒、哪道门出错，一眼就能决定下一步怎么办。</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 原生互动取件台（默认同屏对照） -->
+  <section id="desk-lab" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2>互动取件台：亲手试 4 种信封</h2>
+      </div>
+      <p class="sec-intro">默认开启“同屏对照”，点左边任意一种情况，右边的模拟信封、流程图和前后结果都会同步刷新。</p>
+
+      <div class="lab-stage" id="lab-stage">
+        <div class="case-list" role="tablist" aria-label="信封情形切换" aria-orientation="vertical">
+          <button type="button" class="case-btn" role="tab" aria-selected="true" data-case="ratelimit">
+            限流空信封
+            <span class="case-sub">贴了“请稍等”却硬拆报错</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="gateway">
+            网关故障塞进网页传单
+            <span class="case-sub">把一整页报错网页当成回执拆</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="emptyok">
+            空白成功回执
+            <span class="case-sub">盖了“已办妥”章却没有信纸</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="oldport">
+            老式取件口漏传信封头
+            <span class="case-sub">看不到“要等多久”</span>
+          </button>
+        </div>
+
+        <div class="lab-panel" role="tabpanel" aria-live="polite">
+          <div class="lab-top">
+            <div class="lab-title" id="lab-title">限流空信封</div>
+            <div class="seg-group" role="group" aria-label="视图切换">
+              <button type="button" class="seg-btn" data-view="before" aria-pressed="false">修复前</button>
+              <button type="button" class="seg-btn" data-view="after" aria-pressed="false">修复后</button>
+              <button type="button" class="seg-btn" data-view="split" aria-pressed="true">同屏对照</button>
+            </div>
+          </div>
+
+          <div class="input-strip">
+            <span class="input-strip-k">当前递来的信封：</span>
+            <span class="input-strip-val" id="lab-input"></span>
+          </div>
+
+          <svg class="desk-svg" id="desk-svg" viewBox="0 0 600 132" role="img" aria-label="取件台先检与拆信实时状态图"></svg>
+
+          <div class="verdicts is-split" id="verdicts">
+            <div class="vbox is-before" id="vbox-before">
+              <span class="vk">修复前结果</span>
+              <span class="vtitle" id="vb-title"></span>
+              <span class="vdesc" id="vb-desc"></span>
+            </div>
+            <div class="vbox is-after-ok" id="vbox-after">
+              <span class="vk">修复后结果</span>
+              <span class="vtitle" id="va-title"></span>
+              <span class="vdesc" id="va-desc"></span>
+            </div>
+          </div>
+
+          <p class="lab-why" id="lab-why"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 大白话体检单 -->
+  <section id="proof" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2>大白话体检单</h2>
+      </div>
+      <table class="proof-table">
+        <tbody>
+          <tr>
+            <td class="big-num">311 / 311</td>
+            <th scope="row">全部自动考题零失败</th>
+            <td class="why">原本 275 道考题全部通过；这次新增 36 道专考“限流空信封、报错网页传单、空白成功回执、老式取件口保留信封头”的新题，同样一次全部通过。</td>
+          </tr>
+          <tr>
+            <td class="big-num">5 / 5</td>
+            <th scope="row">真实网络回执冒烟全过</th>
+            <td class="why">直接用打包好的成品配合真实回执对象演练 5 种典型信封（限流空信封、网关报错网页、带提示的空成功、纯空白回执、正常回执），结果全部符合预期且不会把信纸读坏第二次。</td>
+          </tr>
+          <tr>
+            <td class="big-num">31 个文件</td>
+            <th scope="row">打包与书写检查全部零毛病</th>
+            <td class="why">统一收口所有取件口（新增 540 行、删去 85 行重复代码），两种常见格式打包与代码风格检查均顺畅通过。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="honest-note">诚实补充：本机检查已全部通过；仓库里另外还有 4 处旧的“请稍等”提示点，本轮为了保持改动最小没有顺手改动，目前已在下方折叠附录里如实注明位置，供维护者后续决定是否一并补齐。</p>
+    </div>
+  </section>
+
+  <!-- 05 下一步 -->
+  <section class="section">
+    <div class="wrap next-grid">
+      <div>
+        <div class="sec-head">
+          <span class="sec-no">05</span>
+          <h2>现在轮到谁</h2>
+        </div>
+        <p>这份修复方案已经提交为上游正式审核单：<a href="https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185">PR #185（待维护者审核）</a>。由于对方组织限制了命令行直接代提，审核单已通过网页端规范提交。</p>
+        <p>接下来只需等仓库维护者复核改动、决定是否合并并发布新版本，以及是否顺手处理那 4 处未动的旧提示点。</p>
+      </div>
+      <div class="stamp-box" aria-hidden="true">
+        <svg viewBox="0 0 210 112" fill="none">
+          <rect class="st-ln" x="6" y="6" width="198" height="100" />
+          <rect class="st-acc" x="14" y="14" width="182" height="84" />
+          <text class="st-tx-a" x="28" y="45" font-size="14" font-weight="600">PR #185 已提交</text>
+          <text class="st-tx" x="28" y="68" font-size="13">等待维护者审核</text>
+          <text class="st-tx" x="28" y="88" font-size="11" fill="#525252">ComputeDown R03</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 唯一默认折叠附录 -->
+  <section id="appendix" class="wrap" style="padding: 28px 0 0;">
+    <details class="appendix">
+      <summary>给工程师看的附录（仓库标识、根因定位、验证原话与限制）</summary>
+      <div class="appendix-body">
+        <h3>一、仓库与 PR 标识</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>项目</th><th>值</th></tr></thead>
+            <tbody>
+              <tr><td>上游仓库</td><td><a href="https://github.com/BugSplat-Git/bugsplat-js-api-client" translate="no">BugSplat-Git/bugsplat-js-api-client</a>（9 星，MIT，npm 包 <code>@bugsplat/js-api-client</code> v16.1.0）</td></tr>
+              <tr><td>目标 Issue</td><td><a href="https://github.com/BugSplat-Git/bugsplat-js-api-client/issues/179">#179</a> — <em>A 429 with an empty body surfaces as SyntaxError across most client methods</em></td></tr>
+              <tr><td>上游 PR</td><td><a href="https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185">PR #185</a>（待维护者审核）</td></tr>
+              <tr><td>Fork 分支与提交</td><td>分支 <code>fix/empty-429-syntax-error</code>，基于 <code>af4127b</code>，提交 <code>85afe20ab522498aed285dc90c5fee8dec5593f7</code></td></tr>
+              <tr><td>提交标题</td><td><code>fix: handle empty 429 and non-JSON responses with shared readJson helper</code></td></tr>
+              <tr><td>改动规模与补丁</td><td><code>31 files changed, 540 insertions(+), 85 deletions(-)</code>；补丁 <code>R03_bugsplat_issue179.patch</code>（55,495 bytes，1,191 行，LF）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>二、根因、修复方案与额外发现</h3>
+        <ul>
+          <li><strong>根因</strong>：上游 PR #178 仅在 <code>OAuthClientCredentialsClient.login()</code> 中加入了 <code>readLoginResponse</code> 与 <code>parseRetryAfter</code>；其余多数客户端方法（含 PR #180 新增的 <code>symbol-details-api-client.ts</code>）仍直接调用 <code>response.json()</code> 或在 <code>isErrorResponse</code> 分支内无保护解析 JSON，空体 <code>429</code>、HTML <code>502</code>、空 <code>200/204</code> 会抛出 <code>SyntaxError: Unexpected end of JSON input</code> 并吞掉 HTTP 状态码与 <code>Retry-After</code>。</li>
+          <li><strong>额外发现</strong>：<code>src/common/client/bugsplat-api-client/bugsplat-api-client.ts</code> 中 <code>BugSplatApiClient.fetch()</code> 返回对象缺少 <code>headers: response.headers</code>，导致 Cookie 鉴权客户端即使收到 <code>429</code> 也无法读取 <code>Retry-After</code> 秒数。</li>
+          <li><strong>核心实现</strong>：新增并导出 <code>src/common/client/read-json.ts</code>（<code>readJson&lt;T&gt;(response, options?)</code>、<code>ReadJsonOptions</code>、<code>parseRetryAfter(headers)</code>）。优先拦截 <code>status === 429</code> 抛出 <code>BugSplatRateLimitError</code>；捕获 JSON 解析异常后在确认 <code>typeof response.text === 'function'</code> 并以 <code>.catch(() =&gt; '')</code> 保护的前提下，读取最多 200 字符摘要（空体为 <code>'the response body was empty'</code>），抛出带状态码的 <code>BugSplatApiError</code>。</li>
+          <li><strong>全面迁移</strong>：复用 <code>readJson</code> 到 <code>oauth-client-credentials-api-client.ts</code>（移除重复实现并保留 PR #178 文案）、<code>table-data-client.ts</code>（相对导入避免循环依赖）、<code>crash-api-client.ts</code>、<code>events-api-client.ts</code>、<code>users-api-client.ts</code>（顺带补齐 <code>response.status !== 200</code> 检查）、<code>dashboard-api-client.ts</code>、<code>crashes-api-client.ts</code>、<code>key-crash-api-client.ts</code>、<code>summary-api-client.ts</code>、<code>symbol-details-api-client.ts</code>、<code>versions-api-client.ts</code>、<code>symbols-api-client.ts</code>、<code>crash-post-client.ts</code>。</li>
+          <li><strong>静态审计</strong>：非 spec / 非 e2e 的 <code>src/</code> 中仅余 3 处 <code>.json(</code>（<code>read-json.ts:28</code> 及两处 <code>fetch()</code> 封装）、3 处 <code>.text(</code>（两处 <code>fetch()</code> 及 <code>read-json.ts:31</code>）、1 处 <code>JSON.parse</code>（<code>common/parse.ts:7</code>，原有 try/catch）；5 处 <code>isErrorResponse</code> 全部已接入 <code>readJson</code>。</li>
+          <li><strong>兼容取舍</strong>：既有非 429 的合法 JSON 错误分支仍保留裸 <code>Error</code>，保证符合 <code>fix:</code> patch 升级兼容性。</li>
+        </ul>
+
+        <h3>三、本机验证原话与未动项</h3>
+        <ul>
+          <li>环境：Windows PowerShell 5.1，Node <code>v24.18.0</code>。上游 <code>scripts.test</code> 使用 POSIX 语法，PowerShell 下需先设置 <code>$env:NODE_OPTIONS='--no-experimental-strip-types'</code>。</li>
+          <li><code>npm run build</code>（<code>build:cjs</code> + <code>build:esm</code>，<code>strict: true</code>）：退出码 <code>0</code>。</li>
+          <li><code>npm run lint</code>（<code>eslint .</code>）：退出码 <code>0</code>。</li>
+          <li>Jasmine 单测：基线 <code>275 specs, 0 failures</code>；修复后 <code>311 specs, 0 failures</code>（<code>+36</code>，<code>0.207s</code>，seed <code>03856</code>）。</li>
+          <li>原生 <code>Response</code> 冒烟测试（加载 <code>dist/cjs/index.js</code>，5/5）：空 <code>429</code> + <code>Retry-After: 30</code>、HTML <code>502</code>、空 <code>200</code>（<code>application/json</code>）、空 <code>204</code>、合法 <code>200</code> JSON 全部符合预期且无二次读取流。</li>
+          <li><strong>未改动项（留待维护者后续可选处理）</strong>：4 处既有 <code>BugSplatRateLimitError</code> 抛出点未传入 <code>parseRetryAfter(response.headers)</code>——<code>post/crash-post-client.ts:61</code>、<code>post/user-feedback.ts:90</code>、<code>symbols/symbols-api-client/symbols-api-client.ts:110</code>、<code>versions/versions-api-client/versions-api-client.ts:210</code>。</li>
+          <li>因 <code>BugSplat-Git</code> 组织启用第三方 OAuth App 访问限制，命令行 <code>gh pr create</code> 被拦截，PR #185 已通过网页端提交。</li>
+        </ul>
+
+        <h3>四、关联文件</h3>
+        <ul>
+          <li>技术报告：<a href="../02_技术报告与补丁/R03_bugsplat_技术报告.md"><code>../02_技术报告与补丁/R03_bugsplat_技术报告.md</code></a></li>
+          <li>补丁文件：<a href="../02_技术报告与补丁/R03_bugsplat_issue179.patch"><code>../02_技术报告与补丁/R03_bugsplat_issue179.patch</code></a></li>
+          <li>旧版归档：<a href="../99_历史归档/R01-R05_v1旧版小白指南/R03_bugsplat_小白指南.html"><code>../99_历史归档/R01-R05_v1旧版小白指南/R03_bugsplat_小白指南.html</code></a></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>ComputeDown · 算力下乡行动第三站（R03） · 零外部依赖离线单文件报告</span>
+  <a href="../02_技术报告与补丁/R03_bugsplat_技术报告.md">技术报告</a>
+  <a href="../02_技术报告与补丁/R03_bugsplat_issue179.patch">补丁文件</a>
+  <a href="../99_历史归档/R01-R05_v1旧版小白指南/R03_bugsplat_小白指南.html">旧版 v1 归档</a>
+</footer>
+
+<script>
+(function () {
+  /* 四格分镜前后切换 */
+  var storyLab = document.getElementById("story-lab");
+  var btnStoryBefore = document.getElementById("btn-story-before");
+  var btnStoryAfter = document.getElementById("btn-story-after");
+  var storyStatus = document.getElementById("story-status");
+  function setStory(state) {
+    storyLab.setAttribute("data-state", state);
+    var isBefore = state === "before";
+    btnStoryBefore.setAttribute("aria-pressed", String(isBefore));
+    btnStoryAfter.setAttribute("aria-pressed", String(!isBefore));
+    storyStatus.textContent = isBefore
+      ? "当前画面：修复前，取件员不看封口便条就硬拆空信封"
+      : "当前画面：修复后，统一先看便条再拆信，异常情况如实汇报";
+  }
+  btnStoryBefore.addEventListener("click", function () { setStory("before"); });
+  btnStoryAfter.addEventListener("click", function () { setStory("after"); });
+
+  /* 互动取件台数据（主干道零黑话，全部对应真实修复行为） */
+  var CASES = {
+    ratelimit: {
+      title: "限流空信封",
+      input: "封口便条：「请稍等，30 秒后再来」  /  信封内：空（没有任何信纸）",
+      rows: [
+        { label: "封口「请稍等」状态章", before: "被忽略", after: "优先识别", goodAfter: true },
+        { label: "便条上的等待秒数（30 秒）", before: "弄丢", after: "完整保留", goodAfter: true },
+        { label: "尝试强拆空白信封", before: "硬拆报错", after: "直接跳过", goodAfter: true }
+      ],
+      vbTitle: "直接报“信封拆不开”",
+      vbDesc: "没看封口便条就直接硬拆空信封，把“请稍等”和 30 秒提示全吞掉了。",
+      vaTitle: "立刻提示“请等 30 秒再试”",
+      vaDesc: "拆信前先认出限流章，不再碰空信封，把等待秒数清清楚楚交给调用方。",
+      why: "服务器限流时经常只贴便条不放信纸。以前大多数窗口先拆后看，结果真正重要的“等一等”反而被淹没了。"
+    },
+    gateway: {
+      title: "网关故障塞进网页传单",
+      input: "状态章：「网关暂时出错」  /  信封内：一整页报错网页文字",
+      rows: [
+        { label: "外层「网关出错」状态章", before: "被吞掉", after: "完整保留", goodAfter: true },
+        { label: "信封里的报错网页文字", before: "强拆失败", after: "摘出前 200 字", goodAfter: true },
+        { label: "回读信纸防二次读坏", before: "无保护", after: "安全兜底", goodAfter: true }
+      ],
+      vbTitle: "把网页传单当回执拆崩了",
+      vbDesc: "只剩一句“格式不对拆不开”，工程师根本不知道是上游网关出了问题。",
+      vaTitle: "报出网关故障与原话摘要",
+      vaDesc: "确认拆不开后安全回看开头 200 字，连同故障状态章一起原原本本交出来。",
+      why: "中间网关出故障时常塞回一页普通网页。兜底摘出开头一段文字，值班人员一眼就能分清是接口故障还是网络拦截。"
+    },
+    emptyok: {
+      title: "空白成功回执",
+      input: "状态章：「已办妥」  /  信封内：空（一个字也没有）",
+      rows: [
+        { label: "识别信封内是否为空", before: "报错模糊", after: "明确写明空", goodAfter: true },
+        { label: "附上原本的状态章", before: "丢失", after: "完整保留", goodAfter: true },
+        { label: "对外汇报的可读性", before: "摸不着头脑", after: "一眼明白", goodAfter: true }
+      ],
+      vbTitle: "盖了已办妥章，拆开却直接罢工",
+      vbDesc: "程序只抛出一句生硬的拆信失败，既不说哪道门返回了空回执，也没留下状态章。",
+      vaTitle: "明确提示“状态已办妥，但信封是空的”",
+      vaDesc: "统一告知信封里没有内容，并附带原始状态章，排查起来不用再靠猜。",
+      why: "有些回执确实盖着成功或无内容章却不带信纸。新版不再含糊报错，而是如实说清楚“信封本身就是空的”。"
+    },
+    oldport: {
+      title: "老式取件口漏传信封头",
+      input: "老式取件口收到「请稍等，30 秒后再来」空信封",
+      rows: [
+        { label: "转交时携带信封头", before: "漏传丢失", after: "完整带上", goodAfter: true },
+        { label: "读取等待秒数（30 秒）", before: "永远读不到", after: "准确读出", goodAfter: true },
+        { label: "与新式取件口行为一致", before: "各干各的", after: "完全对齐", goodAfter: true }
+      ],
+      vbTitle: "哪怕先看便条，也找不到等待秒数",
+      vbDesc: "老式取件口转交信件时忘了把信封头一起递过去，后面再怎么检查也看不到“请稍等 30 秒”。",
+      vaTitle: "信封头完整跟到终点，30 秒准确可读",
+      vaDesc: "补回转交时漏掉的那张信封头，老式取件口终于和新式登录口保持一致。",
+      why: "这是这次排查中额外揪出的隐藏漏洞：光修拆信规则还不够，如果转交路上就把信封头弄丢了，等待时间照样看不见。"
+    }
+  };
+
+  var currentCase = "ratelimit";
+  var currentView = "split";
+  var caseBtns = document.querySelectorAll(".case-btn");
+  var segBtns = document.querySelectorAll(".seg-btn");
+  var labTitle = document.getElementById("lab-title");
+  var labInput = document.getElementById("lab-input");
+  var deskSvg = document.getElementById("desk-svg");
+  var verdicts = document.getElementById("verdicts");
+  var vboxBefore = document.getElementById("vbox-before");
+  var vboxAfter = document.getElementById("vbox-after");
+  var vbTitle = document.getElementById("vb-title");
+  var vbDesc = document.getElementById("vb-desc");
+  var vaTitle = document.getElementById("va-title");
+  var vaDesc = document.getElementById("va-desc");
+  var labWhy = document.getElementById("lab-why");
+
+  function esc(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderSvg(data, view) {
+    var htmlSvg = "";
+    htmlSvg += '<rect x="1" y="1" width="598" height="130" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    htmlSvg += '<text x="16" y="22" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="#525252">取件台逐项安检状态（' + (view === "before" ? "修复前" : view === "after" ? "修复后" : "同屏对照") + '）</text>';
+    data.rows.forEach(function (row, idx) {
+      var y = 40 + idx * 30;
+      htmlSvg += '<line x1="16" y1="' + (y - 6) + '" x2="584" y2="' + (y - 6) + '" stroke="#EFEFEA" stroke-width="1"/>';
+      htmlSvg += '<text x="16" y="' + (y + 12) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="12" fill="#0D0D0D">' + esc(row.label) + '</text>';
+      if (view === "before" || view === "split") {
+        var bx = view === "split" ? 304 : 446;
+        htmlSvg += '<rect x="' + bx + '" y="' + (y - 2) + '" width="134" height="20" fill="var(--danger-soft)" stroke="var(--danger)" stroke-width="1"/>';
+        htmlSvg += '<text x="' + (bx + 67) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="var(--danger)" font-weight="600">前：' + esc(row.before) + '</text>';
       }
-
-      function renderTabs() {
-        tabsEl.innerHTML = "";
-        cases.forEach(function (c, i) {
-          var btn = document.createElement("button");
-          btn.type = "button";
-          btn.className = "case-tab" + (i === activeIdx ? " active" : "");
-          btn.innerHTML = escapeHtml(c.title) + "<small>" + escapeHtml(c.sub) + "</small>";
-          btn.addEventListener("click", function () {
-            activeIdx = i;
-            renderTabs();
-            renderStage();
-          });
-          tabsEl.appendChild(btn);
-        });
+      if (view === "after" || view === "split") {
+        var ax = 446;
+        htmlSvg += '<rect x="' + ax + '" y="' + (y - 2) + '" width="138" height="20" fill="var(--ok-soft)" stroke="var(--ok)" stroke-width="1"/>';
+        htmlSvg += '<text x="' + (ax + 69) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="var(--ok)" font-weight="600">后：' + esc(row.after) + '</text>';
       }
+    });
+    deskSvg.innerHTML = htmlSvg;
+  }
 
-      function renderStage() {
-        var c = cases[activeIdx];
-        var res = c[mode];
-        var msgClass = mode === "before" && c.id !== "okJson" ? "bad" : "good";
-        var boxClass = mode === "before" && c.id === "okJson" ? "after" : mode;
+  function renderLab(pulse) {
+    var data = CASES[currentCase];
+    labTitle.textContent = data.title;
+    labInput.textContent = data.input;
+    vbTitle.textContent = data.vbTitle;
+    vbDesc.textContent = data.vbDesc;
+    vaTitle.textContent = data.vaTitle;
+    vaDesc.textContent = data.vaDesc;
+    labWhy.textContent = data.why;
+    verdicts.classList.toggle("is-split", currentView === "split");
+    vboxBefore.style.display = currentView === "after" ? "none" : "block";
+    vboxAfter.style.display = currentView === "before" ? "none" : "block";
+    renderSvg(data, currentView);
+    if (pulse) {
+      [vboxBefore, vboxAfter].forEach(function (el) {
+        el.classList.remove("is-pulse");
+        void el.offsetWidth;
+        el.classList.add("is-pulse");
+        setTimeout(function () { el.classList.remove("is-pulse"); }, 220);
+      });
+    }
+  }
 
-        stageEl.innerHTML =
-          "<div class=\"parcel-row\">" +
-            "<div class=\"parcel-card\">" +
-              "<strong>🏷️ 信封外面的便签与回执头</strong>" +
-              "<div class=\"tag-row\">" +
-                "<span class=\"tag " + c.statusClass + "\">" + escapeHtml(c.statusTag) + "</span>" +
-                "<span class=\"tag\">" + escapeHtml(c.headerTag) + "</span>" +
-              "</div>" +
-            "</div>" +
-            "<div class=\"parcel-card\">" +
-              "<strong>✉️ 信封里面装的东西</strong>" +
-              "<div class=\"tag\" style=\"display:block;white-space:pre-wrap;\">" + escapeHtml(c.bodyPreview) + "</div>" +
-            "</div>" +
-          "</div>" +
-          "<div class=\"result-box " + boxClass + "\">" +
-            "<div class=\"result-title\">" + escapeHtml(res.title) + "</div>" +
-            "<div class=\"raw-msg " + msgClass + "\">" + escapeHtml(res.raw) + "</div>" +
-            "<p style=\"margin:6px 0 0;font-size:14px;line-height:1.6;\">" + escapeHtml(res.explain) + "</p>" +
-          "</div>";
+  caseBtns.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      currentCase = btn.getAttribute("data-case");
+      caseBtns.forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+      renderLab(true);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var next = (idx + (e.key === "ArrowDown" ? 1 : -1) + caseBtns.length) % caseBtns.length;
+        caseBtns[next].focus();
+        caseBtns[next].click();
       }
+    });
+  });
 
-      modeBefore.addEventListener("click", function () {
-        mode = "before";
-        modeBefore.classList.add("active");
-        modeAfter.classList.remove("active");
-        renderStage();
-      });
-      modeAfter.addEventListener("click", function () {
-        mode = "after";
-        modeAfter.classList.add("active");
-        modeBefore.classList.remove("active");
-        renderStage();
-      });
+  segBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentView = btn.getAttribute("data-view");
+      segBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+      renderLab(true);
+    });
+  });
 
-      renderTabs();
-      renderStage();
-    })();
-  </script>
+  renderLab(false);
+})();
+</script>
 </body>
 </html>
