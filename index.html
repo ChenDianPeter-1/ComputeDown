@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#F6F5F1" />
   <title>ComputeDown · 算力下乡展厅 | High Compute, Low Stars, Real Impact.</title>
-  <meta name="description" content="把高强度 AI 推理与工程检查，投入长期被忽视（0–20★）却真实发挥价值的开源小项目。包含低星价值星图、六大报告审美与叙事逻辑实时试穿台及 R01–R05 展品总览。" />
+  <meta name="description" content="把高强度 AI 推理与工程检查，投入长期被忽视（0–12★）却真实发挥价值的开源小项目。包含低星价值星图、六大报告审美与叙事逻辑实时试穿台、已沉淀的 chendian-report 永久规范及 R01–R10 十件真实展品总览（3 项已合并或采纳）。" />
   <style>
     /* =====================================================================
        ComputeDown Exhibition Hall — Light Architectural Swiss Editorial
@@ -1983,6 +1983,61 @@
       margin: 0;
     }
 
+    .ex-badge-v2 {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 1px 6px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      white-space: nowrap;
+    }
+
+    .ex-status.is-merged {
+      color: #FFFFFF;
+      background: var(--ok);
+      border: 1px solid var(--ok);
+    }
+
+    .ex-status.is-fork {
+      color: var(--muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--rule);
+    }
+
+    .skill-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 20px;
+      background: var(--surface);
+      border: 1px solid var(--rule-strong);
+      padding: 14px 20px;
+      margin-bottom: 22px;
+      font-size: 14.5px;
+      line-height: 1.6;
+    }
+
+    .skill-banner strong {
+      color: var(--accent);
+    }
+
+    .skill-banner a {
+      font-weight: 700;
+      color: var(--accent);
+      border-bottom: 1px solid var(--accent);
+      padding-bottom: 1px;
+      white-space: nowrap;
+    }
+
+    .skill-banner a:hover {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+      text-decoration: none;
+    }
+
     .ex-links {
       display: flex;
       flex-direction: column;
@@ -2345,7 +2400,7 @@
       <nav class="site-nav" aria-label="展厅导览">
         <a href="#starmap">低星价值星图</a>
         <a href="#style-lab">六大风格试穿台</a>
-        <a href="#exhibits">五件真实展品</a>
+        <a href="#exhibits">十件真实展品</a>
         <a href="#charter">进化计划与规则</a>
       </nav>
     </div>
@@ -2356,7 +2411,7 @@
     <section id="cover" class="cover">
       <div class="wrap">
         <div class="cover-meta">
-          <span>EXHIBITION NO. 01 · 2026-12-29</span>
+          <span>EXHIBITION NO. 02 · 2026-12-30</span>
           <span>CURATED BY AI · REVIEWED BY HUMAN</span>
         </div>
 
@@ -2369,11 +2424,11 @@
             </h1>
             <p class="hero-motto">High Compute, Low Stars, Real Impact.</p>
             <p class="hero-statement">
-              我们把高强度的 AI 推理与工程检查，投入那些关注者不到十颗星、却在卫星遥感、脑神经实验、汽车芯片安检和国家电力调度里默默工作的开源小工具——允许为了修好一处真隐患花大算力，也允许在深入排查后老老实实说“不该打扰”。
+              我们把高强度的 AI 推理与工程检查，投入那些关注者寥寥无几、却在卫星遥感、脑神经实验、汽车芯片安检、国家电力调度、AI 数据库安全代理和跨语言绑定里默默工作的开源小工具——允许为了修好一处真隐患花大算力，也允许在深入排查后老老实实说“不该打扰”。
             </p>
             <div class="hero-actions">
               <a class="btn-solid" href="#style-lab">试穿六大报告风格</a>
-              <a class="btn-ghost" href="#exhibits">浏览五件展品</a>
+              <a class="btn-ghost" href="#exhibits">浏览十件展品</a>
             </div>
           </div>
 
@@ -2395,26 +2450,26 @@
           </aside>
         </div>
 
-        <div class="ticker-strip" aria-label="第一季核心统计">
+        <div class="ticker-strip" aria-label="两季十轮核心统计">
           <div class="ticker-item">
-            <div class="ticker-val">5</div>
-            <div class="ticker-label">个真实补丁已提交</div>
-            <div class="ticker-note">全部待原作者审核</div>
+            <div class="ticker-val">10</div>
+            <div class="ticker-label">轮真实义诊交付</div>
+            <div class="ticker-note">3 项已合并或采纳 · 6 PR 待审 · 1 Fork 分享</div>
           </div>
           <div class="ticker-item">
-            <div class="ticker-val">0–9★</div>
+            <div class="ticker-val">0–12★</div>
             <div class="ticker-label">被忽视开源项目</div>
-            <div class="ticker-note">低于自动审稿 10★ 门槛</div>
+            <div class="ticker-note">其中 9 件低于自动审稿 10★ 门槛</div>
           </div>
           <div class="ticker-item">
-            <div class="ticker-val">1,886</div>
+            <div class="ticker-val">3,619</div>
             <div class="ticker-label">项自动检查通过</div>
-            <div class="ticker-note">13 + 962 + 311 + 152 + 448</div>
+            <div class="ticker-note">10 轮真实本地与上游 CI 累计</div>
           </div>
           <div class="ticker-item">
-            <div class="ticker-val">90+</div>
+            <div class="ticker-val">140+</div>
             <div class="ticker-label">候选仓库严选过滤</div>
-            <div class="ticker-note">已修 / 撞车 / 退役均主动跳过</div>
+            <div class="ticker-note">已修 / 撞车 / 协作者限制均主动跳过</div>
           </div>
         </div>
       </div>
@@ -2435,7 +2490,7 @@
 
         <div class="map-layout">
           <div class="map-canvas-wrap">
-            <svg class="map-svg" viewBox="0 0 760 360" role="img" aria-label="低星高价值星图：横轴为 0 到 10 颗星，纵轴示意现实应用层级，标示 R01 至 R05 五个开源项目均位于 10 颗星门槛左侧">
+            <svg class="map-svg" viewBox="0 0 760 360" role="img" aria-label="低星高价值星图：横轴为 0 到 12 颗星，纵轴示意现实应用层级，标示 R01 至 R10 十个开源项目，其中 9 件位于 10 颗星门槛左侧，R01、R09、R10 已获上游采纳或合并">
               <rect x="0" y="0" width="760" height="360" fill="#FFFFFF" />
               <defs>
                 <marker id="cd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
@@ -2455,100 +2510,152 @@
               <text x="82" y="216" text-anchor="end" font-size="11.5" fill="#4E5258">科研 / 开发服务</text>
               <text x="82" y="288" text-anchor="end" font-size="11.5" fill="#4E5258">示意层级</text>
 
-              <!-- 10-star CodeRabbit threshold -->
-              <rect x="652" y="28" width="68" height="256" fill="#F7EBE8" opacity="0.55" />
-              <line x1="652" y1="28" x2="652" y2="284" stroke="#A63A2B" stroke-width="1.5" stroke-dasharray="5 4" />
-              <text x="646" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#A63A2B">自动审稿门槛 · 10★</text>
-              <text x="686" y="156" text-anchor="middle" font-size="11" fill="#A63A2B" writing-mode="tb">机器自动审查区</text>
+              <!-- 10-star threshold: x = 92 + stars * 48 -->
+              <rect x="572" y="28" width="148" height="256" fill="#F7EBE8" opacity="0.5" />
+              <line x1="572" y1="28" x2="572" y2="284" stroke="#A63A2B" stroke-width="1.5" stroke-dasharray="5 4" />
+              <text x="566" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#A63A2B">自动审稿门槛 · 10★</text>
+              <text x="646" y="42" text-anchor="middle" font-size="11" fill="#A63A2B">机器自动审查区</text>
 
-              <!-- Vertical ticks for 0..10 stars: x = 92 + stars * 56 -->
+              <!-- Vertical ticks for 0..12 stars: x = 92 + stars * 48 -->
               <g font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258" text-anchor="middle">
                 <line x1="92" y1="284" x2="92" y2="292" stroke="#121417" stroke-width="1" />
                 <text x="92" y="309">0★</text>
 
-                <line x1="204" y1="284" x2="204" y2="290" stroke="#D8D4CC" stroke-width="1" />
-                <text x="204" y="309">2★</text>
+                <line x1="188" y1="284" x2="188" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="188" y="309">2★</text>
 
-                <line x1="316" y1="284" x2="316" y2="290" stroke="#D8D4CC" stroke-width="1" />
-                <text x="316" y="309">4★</text>
+                <line x1="284" y1="284" x2="284" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="284" y="309">4★</text>
 
-                <line x1="428" y1="284" x2="428" y2="290" stroke="#D8D4CC" stroke-width="1" />
-                <text x="428" y="309">6★</text>
+                <line x1="380" y1="284" x2="380" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="380" y="309">6★</text>
 
-                <line x1="540" y1="284" x2="540" y2="290" stroke="#D8D4CC" stroke-width="1" />
-                <text x="540" y="309">8★</text>
+                <line x1="476" y1="284" x2="476" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="476" y="309">8★</text>
 
-                <line x1="652" y1="284" x2="652" y2="292" stroke="#A63A2B" stroke-width="1.2" />
-                <text x="652" y="309" fill="#A63A2B" font-weight="700">10★</text>
+                <line x1="572" y1="284" x2="572" y2="292" stroke="#A63A2B" stroke-width="1.2" />
+                <text x="572" y="309" fill="#A63A2B" font-weight="700">10★</text>
+
+                <line x1="668" y1="284" x2="668" y2="292" stroke="#121417" stroke-width="1" />
+                <text x="668" y="309">12★</text>
               </g>
 
-              <text x="372" y="338" text-anchor="middle" font-size="12" fill="#4E5258">项目获星数（GitHub Stars）</text>
+              <text x="380" y="338" text-anchor="middle" font-size="12" fill="#4E5258">项目获星数（GitHub Stars） · 绿色圆点代表已获上游合并或采纳</text>
 
               <!-- Subtle constellation guide lines -->
-              <polyline points="92,76 316,132 372,202 540,146 596,218" fill="none" stroke="#D8D4CC" stroke-width="1" stroke-dasharray="3 4" />
+              <polyline points="92,72 188,178 284,126 332,76 332,224 428,124 428,250 476,174 524,232 668,146" fill="none" stroke="#D8D4CC" stroke-width="1" stroke-dasharray="3 4" />
 
               <!-- Crosshair dynamic helper -->
-              <g id="map-crosshair" stroke="#0E4D92" stroke-width="1" stroke-dasharray="3 3" opacity="0.55">
-                <line id="cross-v" x1="92" y1="76" x2="92" y2="284" />
-                <line id="cross-h" x1="92" y1="76" x2="92" y2="76" />
+              <g id="map-crosshair" stroke="#1D6145" stroke-width="1" stroke-dasharray="3 3" opacity="0.55">
+                <line id="cross-v" x1="92" y1="72" x2="92" y2="284" />
+                <line id="cross-h" x1="92" y1="72" x2="92" y2="72" />
               </g>
 
-              <!-- Nodes -->
-              <!-- R01: 0★ -> x=92, y=76 -->
-              <g class="map-node is-active" data-round="R01" data-ref="R01" role="button" tabindex="0" aria-label="R01 全球卫星遥感，0颗星，点击查看详情">
-                <circle class="node-pulse" cx="92" cy="76" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
-                <circle class="node-focus-ring" cx="92" cy="76" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
-                <circle class="node-dot" cx="92" cy="76" r="10" fill="#0E4D92" />
-                <text x="114" y="72" font-size="12" font-weight="700" fill="#121417">R01 · 全球卫星遥感</text>
-                <text x="114" y="88" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">0★ · 13 项内存安检</text>
+              <!-- R01: 0★ -> x=92, y=72 (adopted v1.2.4) -->
+              <g class="map-node is-active" data-round="R01" data-ref="R01" role="button" tabindex="0" aria-label="R01 全球卫星遥感，0颗星，已采纳发布 v1.2.4，点击查看详情">
+                <circle class="node-pulse" cx="92" cy="72" r="20" fill="#E6F2EC" stroke="#1D6145" stroke-width="1" />
+                <circle class="node-focus-ring" cx="92" cy="72" r="24" fill="none" stroke="#1D6145" stroke-width="2" />
+                <circle class="node-dot" cx="92" cy="72" r="9" fill="#1D6145" />
+                <text x="112" y="68" font-size="11.5" font-weight="700" fill="#1D6145">R01 · 卫星遥感（已采纳）</text>
+                <text x="112" y="83" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">0★ · 13 项</text>
               </g>
 
-              <!-- R05: 4★ -> x=316, y=132 -->
+              <!-- R10: 2★ -> x=188, y=178 (merged) -->
+              <g class="map-node" data-round="R10" data-ref="R10" role="button" tabindex="0" aria-label="R10 跨语言绑定工具，2颗星，PR 已合并，点击查看详情">
+                <circle class="node-pulse" cx="188" cy="178" r="20" fill="#E6F2EC" stroke="#1D6145" stroke-width="1" />
+                <circle class="node-focus-ring" cx="188" cy="178" r="24" fill="none" stroke="#1D6145" stroke-width="2" />
+                <circle class="node-dot" cx="188" cy="178" r="9.5" fill="#1D6145" />
+                <text x="188" y="206" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1D6145">R10 · 跨语言绑定（已合并）</text>
+                <text x="188" y="220" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">2★ · 204 项</text>
+              </g>
+
+              <!-- R05: 4★ -> x=284, y=126 -->
               <g class="map-node" data-round="R05" data-ref="R05" role="button" tabindex="0" aria-label="R05 国家电力调度表格，4颗星，点击查看详情">
-                <circle class="node-pulse" cx="316" cy="132" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
-                <circle class="node-focus-ring" cx="316" cy="132" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
-                <circle class="node-dot" cx="316" cy="132" r="11" fill="#121417" />
-                <text x="316" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#121417">R05 · 国家电力调度表格</text>
-                <text x="316" y="160" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">4★ · 448 项检查</text>
+                <circle class="node-pulse" cx="284" cy="126" r="20" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="284" cy="126" r="24" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="284" cy="126" r="10.5" fill="#121417" />
+                <text x="266" y="122" text-anchor="end" font-size="11.5" font-weight="700" fill="#121417">R05 · 电力表格</text>
+                <text x="266" y="137" text-anchor="end" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">4★ · 448 项</text>
               </g>
 
-              <!-- R02: 5★ -> x=372, y=202 -->
+              <!-- R09: 5★ -> x=332, y=76 (merged) -->
+              <g class="map-node" data-round="R09" data-ref="R09" role="button" tabindex="0" aria-label="R09 数据库安全代理，5颗星，PR 已合并，点击查看详情">
+                <circle class="node-pulse" cx="332" cy="76" r="20" fill="#E6F2EC" stroke="#1D6145" stroke-width="1" />
+                <circle class="node-focus-ring" cx="332" cy="76" r="24" fill="none" stroke="#1D6145" stroke-width="2" />
+                <circle class="node-dot" cx="332" cy="76" r="9.5" fill="#1D6145" />
+                <text x="352" y="72" font-size="11.5" font-weight="700" fill="#1D6145">R09 · DB 安全代理（已合并）</text>
+                <text x="352" y="87" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">5★ · 30 项 + CI 全绿</text>
+              </g>
+
+              <!-- R02: 5★ -> x=332, y=224 -->
               <g class="map-node" data-round="R02" data-ref="R02" role="button" tabindex="0" aria-label="R02 脑神经行为实验，5颗星，点击查看详情">
-                <circle class="node-pulse" cx="372" cy="202" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
-                <circle class="node-focus-ring" cx="372" cy="202" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
-                <circle class="node-dot" cx="372" cy="202" r="13" fill="#121417" />
-                <text x="372" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="#121417">R02 · 脑神经行为实验</text>
-                <text x="372" y="248" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">5★ · 962 项检查</text>
+                <circle class="node-pulse" cx="332" cy="224" r="20" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="332" cy="224" r="24" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="332" cy="224" r="12" fill="#121417" />
+                <text x="314" y="220" text-anchor="end" font-size="11.5" font-weight="700" fill="#121417">R02 · 脑科学实验</text>
+                <text x="314" y="235" text-anchor="end" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">5★ · 962 项</text>
               </g>
 
-              <!-- R04: 8★ -> x=540, y=146 -->
+              <!-- R08: 7★ -> x=428, y=124 -->
+              <g class="map-node" data-round="R08" data-ref="R08" role="button" tabindex="0" aria-label="R08 隐私订票 SDK，7颗星，点击查看详情">
+                <circle class="node-pulse" cx="428" cy="124" r="20" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="428" cy="124" r="24" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="428" cy="124" r="10" fill="#121417" />
+                <text x="428" y="100" text-anchor="middle" font-size="11.5" font-weight="700" fill="#121417">R08 · 隐私订票 SDK</text>
+                <text x="428" y="148" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">7★ · 305 项</text>
+              </g>
+
+              <!-- R06: 7★ -> x=428, y=250 -->
+              <g class="map-node" data-round="R06" data-ref="R06" role="button" tabindex="0" aria-label="R06 项目脚手架工具，7颗星，Fork 分享，点击查看详情">
+                <circle class="node-pulse" cx="428" cy="250" r="20" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="428" cy="250" r="24" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="428" cy="250" r="9.5" fill="#4E5258" />
+                <text x="410" y="246" text-anchor="end" font-size="11.5" font-weight="700" fill="#121417">R06 · 项目脚手架</text>
+                <text x="410" y="261" text-anchor="end" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">7★ · Fork 分享</text>
+              </g>
+
+              <!-- R04: 8★ -> x=476, y=174 -->
               <g class="map-node" data-round="R04" data-ref="R04" role="button" tabindex="0" aria-label="R04 汽车芯片代码安检，8颗星，点击查看详情">
-                <circle class="node-pulse" cx="540" cy="146" r="22" fill="#F7EBE8" stroke="#A63A2B" stroke-width="1" />
-                <circle class="node-focus-ring" cx="540" cy="146" r="26" fill="none" stroke="#A63A2B" stroke-width="2" />
-                <circle class="node-dot" cx="540" cy="146" r="10" fill="#A63A2B" />
-                <text x="540" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#A63A2B">R04 · 汽车芯片代码安检</text>
-                <text x="540" y="176" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">8★ · 152 项检查</text>
+                <circle class="node-pulse" cx="476" cy="174" r="20" fill="#F7EBE8" stroke="#A63A2B" stroke-width="1" />
+                <circle class="node-focus-ring" cx="476" cy="174" r="24" fill="none" stroke="#A63A2B" stroke-width="2" />
+                <circle class="node-dot" cx="476" cy="174" r="9.5" fill="#A63A2B" />
+                <text x="494" y="170" font-size="11.5" font-weight="700" fill="#A63A2B">R04 · 芯片安检</text>
+                <text x="494" y="185" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">8★ · 152 项</text>
               </g>
 
-              <!-- R03: 9★ -> x=596, y=218 -->
+              <!-- R03: 9★ -> x=524, y=232 -->
               <g class="map-node" data-round="R03" data-ref="R03" role="button" tabindex="0" aria-label="R03 软件崩溃报警系统，9颗星，点击查看详情">
-                <circle class="node-pulse" cx="596" cy="218" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
-                <circle class="node-focus-ring" cx="596" cy="218" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
-                <circle class="node-dot" cx="596" cy="218" r="11" fill="#121417" />
-                <text x="580" y="250" text-anchor="middle" font-size="12" font-weight="700" fill="#121417">R03 · 软件崩溃报警系统</text>
-                <text x="580" y="266" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">9★ · 311 项检查</text>
+                <circle class="node-pulse" cx="524" cy="232" r="20" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="524" cy="232" r="24" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="524" cy="232" r="10" fill="#121417" />
+                <text x="542" y="228" font-size="11.5" font-weight="700" fill="#121417">R03 · 崩溃报警</text>
+                <text x="542" y="243" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">9★ · 311 项</text>
+              </g>
+
+              <!-- R07: 12★ -> x=668, y=146 -->
+              <g class="map-node" data-round="R07" data-ref="R07" role="button" tabindex="0" aria-label="R07 数据筛选库，12颗星，点击查看详情">
+                <circle class="node-pulse" cx="668" cy="146" r="20" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="668" cy="146" r="24" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="668" cy="146" r="12" fill="#0E4D92" />
+                <text x="668" y="176" text-anchor="middle" font-size="11.5" font-weight="700" fill="#121417">R07 · 数据筛选</text>
+                <text x="668" y="190" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#4E5258">12★ · 970 项</text>
               </g>
             </svg>
             <div class="map-caption">
-              <span>提示：点击圆点可切换右侧说明；圆点大小示意自动检查题量，不代表唯一价值。</span>
+              <span>提示：点击圆点可切换右侧说明；绿色代表上游已采纳或合并，圆点大小示意自动检查题量。</span>
               <span>纵轴为应用影响层级定性示意</span>
             </div>
             <div class="map-quick-list" role="group" aria-label="快速选择展品">
-              <button type="button" class="map-chip is-active" data-round="R01" data-ref="R01">R01 遥感 (0★)</button>
+              <button type="button" class="map-chip is-active" data-round="R01" data-ref="R01">R01 遥感 (0★·已采纳)</button>
               <button type="button" class="map-chip" data-round="R02" data-ref="R02">R02 脑科学 (5★)</button>
               <button type="button" class="map-chip" data-round="R03" data-ref="R03">R03 崩溃报警 (9★)</button>
               <button type="button" class="map-chip" data-round="R04" data-ref="R04">R04 芯片安检 (8★)</button>
               <button type="button" class="map-chip" data-round="R05" data-ref="R05">R05 电力表格 (4★)</button>
+              <button type="button" class="map-chip" data-round="R06" data-ref="R06">R06 脚手架 (7★·Fork)</button>
+              <button type="button" class="map-chip" data-round="R07" data-ref="R07">R07 数据筛选 (12★)</button>
+              <button type="button" class="map-chip" data-round="R08" data-ref="R08">R08 隐私订票 (7★)</button>
+              <button type="button" class="map-chip" data-round="R09" data-ref="R09">R09 安全代理 (5★·已合并)</button>
+              <button type="button" class="map-chip" data-round="R10" data-ref="R10">R10 跨语言绑定 (2★·已合并)</button>
             </div>
           </div>
 
@@ -2556,7 +2663,7 @@
             <div>
               <div class="inspector-top">
                 <span id="insp-id">EXHIBIT 01 · R01</span>
-                <span class="inspector-stars" id="insp-stars">0 颗星 · GPL-3.0</span>
+                <span class="inspector-stars" id="insp-stars">0 颗星 · GPL-3.0 · 已采纳 v1.2.4</span>
               </div>
               <h3 class="inspector-domain" id="insp-domain">全球卫星遥感</h3>
               <div class="inspector-repo" id="insp-repo" translate="no">ec-jrc/jeolib-jiplib</div>
@@ -2577,7 +2684,7 @@
 
             <div class="inspector-links">
               <a id="insp-guide" href="./03_小白可读报告/R01_jeolib-jiplib_小白指南.html">阅读小白指南</a>
-              <a id="insp-pr" href="https://github.com/ec-jrc/jeolib-jiplib/pull/16" target="_blank" rel="noopener noreferrer">查看 GitHub PR ↗</a>
+              <a id="insp-pr" href="https://github.com/ec-jrc/jeolib-jiplib/pull/16" target="_blank" rel="noopener noreferrer">查看 PR #16（已采纳 v1.2.4） ↗</a>
             </div>
           </aside>
         </div>
@@ -2594,18 +2701,23 @@
         </div>
         <h2 class="act-title">换一套皮囊，也换一种讲故事的方式</h2>
         <p class="act-lead">
-          前五轮的小白报告长得几乎一个模子，也夹杂了不少技术黑话。下面我们用同一桩真实案例——<strong>帮电力调度工具治好“把 32.15 排在 32.9 前面”的错位乌龙</strong>——现场试穿 6 套完全不同的组合。点选 A–F，配色、字体、结构顺序、文案语气和图解画法会<strong>同步变身</strong>。
+          R06–R10 五轮审美对比实验已顺利收官！下方保留完整 A–F 六套双轴方向实时试穿台，并已默认切换为你最终拍板的胜出组合：<strong>B 美术馆白底 × F2 杂志衬线配黑体</strong>（略增留白尺度 <code>17.5px / 1.92</code>）。
         </p>
+
+        <div class="skill-banner" role="region" aria-label="已沉淀的永久报告规范">
+          <span><strong>R06–R10 终局定稿：</strong>标准展馆·略增留白（B 白底 + 单色钴蓝 + F2 杂志衬线配黑体 + 直述仓库真实用途 + 四格分镜 + 默认同屏对照互动 + 单一折叠附录）</span>
+          <a href="./.agents/skills/chendian-report/SKILL.md">查看 chendian-report 永久规范</a>
+        </div>
 
         <div class="lab-tabs-wrap">
           <div class="lab-tablist" role="tablist" aria-label="六大报告风格与叙事逻辑切换">
-            <button type="button" class="lab-tab" role="tab" id="tab-A" aria-selected="true" aria-controls="panel-stage" tabindex="0" data-arch="A">
+            <button type="button" class="lab-tab" role="tab" id="tab-A" aria-selected="false" aria-controls="panel-stage" tabindex="-1" data-arch="A">
               <span class="lab-tab-code"><span>A</span><span>01 / 06</span></span>
               <span class="lab-tab-name">科学刊物长文风</span>
               <span class="lab-tab-flow">× 悬疑破案叙事流</span>
             </button>
-            <button type="button" class="lab-tab" role="tab" id="tab-B" aria-selected="false" aria-controls="panel-stage" tabindex="-1" data-arch="B">
-              <span class="lab-tab-code"><span>B</span><span>02 / 06</span></span>
+            <button type="button" class="lab-tab" role="tab" id="tab-B" aria-selected="true" aria-controls="panel-stage" tabindex="0" data-arch="B">
+              <span class="lab-tab-code"><span>B</span><span>02 / 06 · 已锁定</span></span>
               <span class="lab-tab-name">极简美术馆策展风</span>
               <span class="lab-tab-flow">× 三步极简结论流</span>
             </button>
@@ -2642,7 +2754,7 @@
               <button type="button" class="font-chip" data-font-choice="f4" aria-pressed="false"><span class="font-chip-code">F4</span>轻盈书卷体</button>
             </div>
           </div>
-          <div id="panel-stage" role="tabpanel" aria-labelledby="tab-A" data-font="f2" class="lab-stage stage-A"></div>
+          <div id="panel-stage" role="tabpanel" aria-labelledby="tab-B" data-font="f2" class="lab-stage stage-B"></div>
 
           <div class="lab-meta-bar" id="lab-meta-bar">
             <div class="token-list" id="lab-tokens"></div>
@@ -2690,21 +2802,22 @@
         <div class="act-kicker">
           <span>ACT 04</span>
           <span class="act-sep">/</span>
-          <span class="act-cn">第一季五件真实展品</span>
+          <span class="act-cn">R01–R10 十件真实展品</span>
         </div>
-        <h2 class="act-title">R01–R05 存档陈列</h2>
+        <h2 class="act-title">两季十轮全量陈列</h2>
         <p class="act-lead">
-          每一行都是一次真实的开源义诊，统一附带小白指南、技术复核文档、补丁文件与已提交的 GitHub 合并请求。第一季五份 HTML 小白指南均保留旧版样式基准（v1），便于和未来 R06–R10 的新风格直观对比。
+          每一行都是一次真实的开源义诊，统一附带小白指南、技术复核文档、补丁文件与上游 GitHub 链接。第一季（R01–R05）保留旧版样式基准（v1）；第二季（R06–R10）记录了向 <code>chendian-report</code> 永久规范演进的完整轨迹。
         </p>
 
         <div class="filter-bar">
           <div class="filter-tabs" role="tablist" aria-label="按编程语言筛选展品">
-            <button type="button" class="filter-btn" role="tab" aria-selected="true" tabindex="0" data-lang="all">全部 (5)</button>
-            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="Python">Python (3)</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="true" tabindex="0" data-lang="all">全部 (10)</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="Python">Python (5)</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="TypeScript">TypeScript (3)</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="JavaScript">JavaScript (1)</button>
             <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="C++">C++ (1)</button>
-            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="TypeScript">TypeScript (1)</button>
           </div>
-          <span class="filter-count" id="filter-count">当前显示 5 / 5 件</span>
+          <span class="filter-count" id="filter-count">当前显示 10 / 10 件</span>
         </div>
 
         <div class="exhibit-list" id="exhibit-list">
@@ -2732,11 +2845,11 @@
                 <span>0★ · GPL-3.0</span>
                 <span translate="no">C++</span>
               </div>
-              <span class="ex-status">PR #16 已提交 · 待审核</span>
+              <span class="ex-status is-merged">PR #16 · 已采纳发布 v1.2.4</span>
             </div>
             <div class="ex-body-col">
               <p class="ex-story">把同一张卫星图拿来和自己比较时，程序误把旧副本提前扔掉却还想读取，导致隐患崩溃；我们补上自比较保护，并顺手修了另外两处代码生成小坑。</p>
-              <p class="ex-proof">验证：本机 13 项内存安全安检全部通过，生成器实跑无误（诚实说明：暂缺 Linux 实机复跑）。</p>
+              <p class="ex-proof">验证：本机 13 项内存安全安检全部通过，生成器实跑无误。作者 kempenep 已于 d7d82da 采纳修复并发布 v1.2.4 致谢。</p>
             </div>
             <div class="ex-links">
               <a class="ex-link-primary" href="./03_小白可读报告/R01_jeolib-jiplib_小白指南.html">小白指南 HTML</a>
@@ -2884,6 +2997,182 @@
               <a class="ex-link-secondary" href="https://github.com/rjmalves/cfinterface/pull/39" target="_blank" rel="noopener noreferrer">GitHub PR #39 ↗</a>
             </div>
           </article>
+
+          <!-- EX-06 -->
+          <article class="exhibit-row" data-lang="Python">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-06</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="物业体检总表与电路安检徽章">
+                <rect x="5" y="5" width="26" height="26" fill="none" stroke="#121417" stroke-width="1.5" />
+                <line x1="5" y1="12" x2="31" y2="12" stroke="#121417" stroke-width="1.2" />
+                <line x1="11" y1="18" x2="25" y2="18" stroke="#0E4D92" stroke-width="1.6" />
+                <line x1="11" y1="24" x2="21" y2="24" stroke="#0E4D92" stroke-width="1.6" />
+                <circle cx="25" cy="24" r="2.2" fill="#1D6145" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">Python 项目脚手架工具</h3>
+                <span class="ex-badge-v2">第二季 · 审美实验 R06</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">jwodder/pyrepo</span>
+                <span>7★ · MIT</span>
+                <span translate="no">Python</span>
+              </div>
+              <span class="ex-status is-fork">已推至 Fork 并在 Issue #48 分享</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">给没有测试目录的项目加装类型检查时，工具整段跳过了总体检表更新；我们改掉这层门控，无论有没有测试都补齐 lint 与 typing 配置（上游仅限协作者提 PR）。</p>
+              <p class="ex-proof">验证：书写检查零告警、类型检查 38 文件全过，全套检查新增 19 项至 224 通过（既有差异均为跨平台项）。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R06_pyrepo_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R06_pyrepo_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R06_pyrepo_issue48.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/jwodder/pyrepo/issues/48#issuecomment-8206538068" target="_blank" rel="noopener noreferrer">Issue #48 留言 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-07 -->
+          <article class="exhibit-row" data-lang="TypeScript">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-07</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="补全路径后缀的模块包裹徽章">
+                <rect x="4" y="10" width="12" height="16" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1.5" />
+                <line x1="16" y1="18" x2="21" y2="18" stroke="#121417" stroke-width="1.5" />
+                <rect x="21" y="10" width="11" height="16" fill="none" stroke="#121417" stroke-width="1.5" />
+                <circle cx="26.5" cy="18" r="2.2" fill="#0E4D92" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">零依赖数据筛选库</h3>
+                <span class="ex-badge-v2">第二季 · 审美实验 R07</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">mcabreradev/filter</span>
+                <span>12★ · MIT</span>
+                <span translate="no">TypeScript</span>
+              </div>
+              <span class="ex-status">PR #102 已提交 · 待审核</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">这个零依赖筛选库打包后留下 208 处漏写后缀的相对引入路径，在 Node.js 里直接加载报错；我们新增构建期自动补全脚本，并顺手修好负体积差值日志误报。</p>
+              <p class="ex-proof">验证：类型体检零报错，单元测试 970 通过（+5），13 个子入口双格式全部实装通过，严格消费方编译零错误。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R07_filter_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R07_filter_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R07_filter_issue101.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/mcabreradev/filter/pull/102" target="_blank" rel="noopener noreferrer">GitHub PR #102 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-08 -->
+          <article class="exhibit-row" data-lang="TypeScript">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-08</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="十盏独立定位提示灯徽章">
+                <rect x="4" y="7" width="28" height="22" fill="none" stroke="#121417" stroke-width="1.5" />
+                <circle cx="10" cy="14" r="2" fill="#D8D4CC" />
+                <circle cx="18" cy="14" r="2" fill="#D8D4CC" />
+                <circle cx="26" cy="14" r="2" fill="#0E4D92" />
+                <line x1="8" y1="22" x2="28" y2="22" stroke="#121417" stroke-width="1.2" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">匿名隐私订票 SDK</h3>
+                <span class="ex-badge-v2">第二季 · 审美实验 R08</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">linhoangce/no-identity-sdk</span>
+                <span>7★ · Apache-2.0</span>
+                <span translate="no">TypeScript</span>
+              </div>
+              <span class="ex-status">PR #42 已提交 · 待审核</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">初始化订票服务时，10 种完全不同的填错项全吐同一句笼统报错，排错靠盲猜；我们逐项拆成 10 条专属提示并保留原前缀，做到零行为副作用。</p>
+              <p class="ex-proof">验证：全套 6 项 CI 脚本全绿——构建、类型、305 项测试（+21 断言）、示例运行、分包与端到端演示全部通过。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R08_no-identity-sdk_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R08_no-identity-sdk_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R08_no-identity-sdk_issue17.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/linhoangce/no-identity-sdk/pull/42" target="_blank" rel="noopener noreferrer">GitHub PR #42 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-09 -->
+          <article class="exhibit-row" data-lang="JavaScript">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-09</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="透视密封代码块安检徽章">
+                <rect x="6" y="6" width="24" height="24" fill="none" stroke="#121417" stroke-width="1.5" />
+                <rect x="10" y="10" width="16" height="16" fill="#E6F2EC" stroke="#1D6145" stroke-width="1.3" stroke-dasharray="3 2" />
+                <line x1="4" y1="18" x2="32" y2="18" stroke="#1D6145" stroke-width="1.8" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">AI 数据库安全代理</h3>
+                <span class="ex-badge-v2">第二季 · 审美实验 R09</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">scalingwolf/db-aimirror-mcp</span>
+                <span>5★ · ISC</span>
+                <span translate="no">JavaScript</span>
+              </div>
+              <span class="ex-status is-merged">PR #312 已合并 · CI 全绿</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">迁移脚本安检在拆分前用正则抹掉了美元引号里的内容，导致危险删库语句藏在 DO 代码块里能蒙混过关；我们改用单趟词法扫描与递归拆包彻底补上盲区。</p>
+              <p class="ex-proof">验证：本地新增 6 项迁移测试全过、9 组无库单测 30/32 通过；上游 CI 的 test 与 image 均全绿并正式合并。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R09_db-aimirror-mcp_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R09_db-aimirror-mcp_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R09_db-aimirror-mcp_issue244.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/scalingwolf/db-aimirror-mcp/pull/312" target="_blank" rel="noopener noreferrer">GitHub PR #312 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-10 -->
+          <article class="exhibit-row" data-lang="Python">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-10</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="清除漏删排版暗号徽章">
+                <rect x="6" y="5" width="24" height="26" fill="none" stroke="#121417" stroke-width="1.5" />
+                <line x1="10" y1="12" x2="26" y2="12" stroke="#1D6145" stroke-width="1.4" stroke-dasharray="2 2" />
+                <line x1="10" y1="18" x2="26" y2="18" stroke="#0E4D92" stroke-width="1.6" />
+                <line x1="10" y1="24" x2="22" y2="24" stroke="#0E4D92" stroke-width="1.6" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">C 转 Blood 跨语言绑定工具</h3>
+                <span class="ex-badge-v2">第二季 · 定稿 R10</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">DiegoCraft26/blood-bindgen</span>
+                <span>2★ · MIT</span>
+                <span translate="no">Python</span>
+              </div>
+              <span class="ex-status is-merged">PR #273 已合并</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">搬运 C 头文件注释时，4 条只给文档工具看的排版暗号漏印进了正式说明；我们补齐过滤名单，同时严格守住单词边界与示例代码框原样保护。</p>
+              <p class="ex-proof">验证：注释模块单测 204/204（+4）、代码规范与自动排版 47/47 全绿，维护者当天即正式合并。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R10_blood-bindgen_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R10_blood-bindgen_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R10_blood-bindgen_issue269.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/DiegoCraft26/blood-bindgen/pull/273" target="_blank" rel="noopener noreferrer">GitHub PR #273 ↗</a>
+            </div>
+          </article>
         </div>
       </div>
     </section>
@@ -2894,19 +3183,19 @@
         <div class="act-kicker">
           <span>ACT 05</span>
           <span class="act-sep">/</span>
-          <span class="act-cn">R06–R10 偏好进化计划与透明准则</span>
+          <span class="act-cn">R06–R10 审美实验收官与透明准则</span>
         </div>
-        <h2 class="act-title">下一步：让报告长得更好看，也更好懂</h2>
+        <h2 class="act-title">已沉淀专属规范，持续宁缺毋滥</h2>
         <div class="charter-grid">
           <div class="charter-col">
             <div class="charter-num">01 / 宁缺毋滥</div>
             <h3>不为凑数制造噪音</h3>
-            <p>第一季已主动跳过 90 多个候选仓库——只要发现问题已修复、别人正在修、作者计划退役或明确不收外部补丁，就立刻转身离开，把算力留给真正需要帮助的小项目。</p>
+            <p>两季十轮已主动跳过 140 多个候选仓库——只要发现问题已修复、别人正在修、作者计划退役或仅限协作者提 PR，就立刻转身离开，把算力留给真正需要帮助的小项目。</p>
           </div>
           <div class="charter-col">
-            <div class="charter-num">02 / 偏好进化</div>
-            <h3>R06–R10 实测收敛</h3>
-            <p>接下来五轮将按你的 A–F 试穿选择（也可以把视觉风格与讲故事顺序混搭），逐轮打磨并记录反馈，最终沉淀成一份专属于你的报告生成规范。</p>
+            <div class="charter-num">02 / 规范定稿</div>
+            <h3>R06–R10 沉淀永久 Skill</h3>
+            <p>五轮对比实验已完成收官，正式沉淀出陈掂专属的 <strong>chendian-report</strong> 规范（标准展馆·略增留白：B 白底 + F2 杂志衬线配黑体 + 默认同屏对照互动），后续报告一步出终版。</p>
           </div>
           <div class="charter-col">
             <div class="charter-num">03 / 真测把关</div>
@@ -2926,6 +3215,7 @@
           <div>High Compute, Low Stars, Real Impact.</div>
         </div>
         <div class="footer-links">
+          <a href="./.agents/skills/chendian-report/SKILL.md">专属报告规范 Skill</a>
           <a href="./00_项目总控与交接/01_进度与PR台账.md">进度与 PR 台账</a>
           <a href="./00_项目总控与交接/02_报告审美偏好实验记录.md">审美偏好实验记录</a>
           <a href="./00_项目总控与交接/00_文件管理规则.md">文件管理规则</a>
@@ -2953,7 +3243,7 @@
       </div>
 
       <div class="footer-note">
-        许可证说明：本展厅、文档与小白指南采用 MIT 许可证；各轮导出的补丁文件遵循对应上游开源项目的协议（R01 / R02 为 GPL-3.0，R03 / R05 为 MIT，R04 为 Apache-2.0）。本页面为单文件离线 HTML，零外部字体与第三方脚本依赖。
+        许可证说明：本展厅、文档与小白指南采用 MIT 许可证；各轮导出的补丁文件遵循对应上游开源项目的协议（GPL-3.0：R01 / R02；MIT：R03 / R05 / R06 / R07 / R10；Apache-2.0：R04 / R08；ISC：R09）。本页面为单文件离线 HTML，零外部字体与第三方脚本依赖。
       </div>
     </div>
   </footer>
@@ -2966,15 +3256,16 @@
       const EXHIBITS = {
         R01: {
           id: 'EXHIBIT 01 · R01',
-          stars: '0 颗星 · GPL-3.0',
+          stars: '0 颗星 · GPL-3.0 · 已采纳 v1.2.4',
           domain: '全球卫星遥感',
           repo: 'ec-jrc/jeolib-jiplib',
           problem: '把同一张卫星图拿来和自己比较时，工具提前扔掉了旧图纸却还想再看一眼，导致程序可能崩溃或读错数据。',
           fix: '遇到自己比自己时先留一份备份，同时顺手修好了自动生成代码里另外两处隐藏漏洞。',
-          proof: '本机 13 项内存安全安检全部亮绿灯（诚实说明：暂缺 Linux 实机复跑）。',
+          proof: '本机 13 项内存安全安检全部亮绿灯。作者 kempenep 已于 d7d82da 采纳修复并发布 v1.2.4 致谢。',
           guide: './03_小白可读报告/R01_jeolib-jiplib_小白指南.html',
           pr: 'https://github.com/ec-jrc/jeolib-jiplib/pull/16',
-          x: 92, y: 76, color: '#0E4D92'
+          prLabel: '查看 PR #16（已采纳 v1.2.4） ↗',
+          x: 92, y: 72, color: '#1D6145'
         },
         R02: {
           id: 'EXHIBIT 02 · R02',
@@ -2986,7 +3277,8 @@
           proof: '针对性检查 58 项全过（零警告），全套非界面检查 962 项全部通过。',
           guide: './03_小白可读报告/R02_behapy_小白指南.html',
           pr: 'https://github.com/crnolan/behapy/pull/52',
-          x: 372, y: 202, color: '#0E4D92'
+          prLabel: '查看 GitHub PR #52 ↗',
+          x: 332, y: 224, color: '#0E4D92'
         },
         R03: {
           id: 'EXHIBIT 03 · R03',
@@ -2998,7 +3290,8 @@
           proof: '打包与规范体检全绿，整套 311 项自动检查全部通过（新增 36 项），模拟实测 5 项全过。',
           guide: './03_小白可读报告/R03_bugsplat_小白指南.html',
           pr: 'https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185',
-          x: 596, y: 218, color: '#0E4D92'
+          prLabel: '查看 GitHub PR #185 ↗',
+          x: 524, y: 232, color: '#0E4D92'
         },
         R04: {
           id: 'EXHIBIT 04 · R04',
@@ -3010,7 +3303,8 @@
           proof: '书写体检零毛病，全套 152 项检查通过（含新增 11 子测试；另有 16 项原有跨平台差异），五万字最慢仅 7 毫秒。',
           guide: './03_小白可读报告/R04_warnings-plugin_小白指南.html',
           pr: 'https://github.com/melexis/warnings-plugin/pull/193',
-          x: 540, y: 146, color: '#A63A2B'
+          prLabel: '查看 GitHub PR #193 ↗',
+          x: 476, y: 174, color: '#A63A2B'
         },
         R05: {
           id: 'EXHIBIT 05 · R05',
@@ -3022,7 +3316,73 @@
           proof: '整套 448 项自动考题全通过（新增 29 项，改动模块每一行都被测到），书写与类型体检全绿。',
           guide: './03_小白可读报告/R05_cfinterface_小白指南.html',
           pr: 'https://github.com/rjmalves/cfinterface/pull/39',
-          x: 316, y: 132, color: '#0E4D92'
+          prLabel: '查看 GitHub PR #39 ↗',
+          x: 284, y: 126, color: '#0E4D92'
+        },
+        R06: {
+          id: 'EXHIBIT 06 · R06',
+          stars: '7 颗星 · MIT · Fork 分享',
+          domain: 'Python 项目脚手架工具',
+          repo: 'jwodder/pyrepo',
+          problem: '给没有测试目录的项目加装类型检查时，工具整段跳过了总体检表更新，导致检查配置缺失。',
+          fix: '去掉“必须先有测试目录”的限制，无论有无测试都创建或补齐 lint 与 typing 环境。',
+          proof: '书写与类型检查零告警，全套通过增至 224 项（+19）。因上游仅限协作者提 PR，已推至 Fork 并在 Issue #48 礼貌留言分享。',
+          guide: './03_小白可读报告/R06_pyrepo_小白指南.html',
+          pr: 'https://github.com/jwodder/pyrepo/issues/48#issuecomment-8206538068',
+          prLabel: '查看 Issue #48 留言与 Fork ↗',
+          x: 428, y: 250, color: '#4E5258'
+        },
+        R07: {
+          id: 'EXHIBIT 07 · R07',
+          stars: '12 颗星 · MIT',
+          domain: '零依赖数据筛选库',
+          repo: 'mcabreradev/filter',
+          problem: '构建产物留下 208 处漏写后缀的相对引入路径，在 Node.js 里直接加载报错无法使用。',
+          fix: '新增构建期 AST 路径自动补全脚本接入打包流程，并顺手修好负体积差值日志误报。',
+          proof: '单元测试 970 通过（+5）、类型与体积体检全绿，13 个子入口双格式全部加载通过，严格消费方编译零错误。',
+          guide: './03_小白可读报告/R07_filter_小白指南.html',
+          pr: 'https://github.com/mcabreradev/filter/pull/102',
+          prLabel: '查看 GitHub PR #102 ↗',
+          x: 668, y: 146, color: '#0E4D92'
+        },
+        R08: {
+          id: 'EXHIBIT 08 · R08',
+          stars: '7 颗星 · Apache-2.0',
+          domain: '匿名隐私订票 SDK',
+          repo: 'linhoangce/no-identity-sdk',
+          problem: '初始化订票服务时 10 种不同的配置填错项全吐同一句笼统提示，排错只能逐个盲猜。',
+          fix: '按字段逐一拆成 10 条专属提示并保留原前缀，做到零行为变化且报错一眼定位。',
+          proof: '全套 6 项 CI 脚本全绿——构建、类型、305 项测试（+21 断言）、示例、分包与端到端演示全部通过。',
+          guide: './03_小白可读报告/R08_no-identity-sdk_小白指南.html',
+          pr: 'https://github.com/linhoangce/no-identity-sdk/pull/42',
+          prLabel: '查看 GitHub PR #42 ↗',
+          x: 428, y: 124, color: '#0E4D92'
+        },
+        R09: {
+          id: 'EXHIBIT 09 · R09',
+          stars: '5 颗星 · ISC · 已合并',
+          domain: 'AI 数据库安全代理',
+          repo: 'scalingwolf/db-aimirror-mcp',
+          problem: '迁移安检在拆分前直接抹掉美元引号内容，导致危险删库指令藏在 DO 代码块里蒙混过关。',
+          fix: '改用单趟词法扫描与 DO 代码块递归拆包，并补充非 PL/pgSQL 语言提醒。',
+          proof: '本地新增 6 项迁移测试全过、9 组无库单测 30/32 通过；上游 CI 的 test 与 image 均全绿，PR #312 已正式合并。',
+          guide: './03_小白可读报告/R09_db-aimirror-mcp_小白指南.html',
+          pr: 'https://github.com/scalingwolf/db-aimirror-mcp/pull/312',
+          prLabel: '查看 GitHub PR #312（已合并） ↗',
+          x: 332, y: 76, color: '#1D6145'
+        },
+        R10: {
+          id: 'EXHIBIT 10 · R10',
+          stars: '2 颗星 · MIT · 已合并',
+          domain: 'C 转 Blood 跨语言绑定工具',
+          repo: 'DiegoCraft26/blood-bindgen',
+          problem: '搬运 C 头文件注释时，4 条只给文档工具看的排版暗号被原样抄进了最终生成的说明书。',
+          fix: '补齐 4 条控制指令的丢弃名单，同时守住完整单词边界与示例代码框原样保护。',
+          proof: '注释模块单测 204/204（+4）、代码规范与自动排版 47/47 全绿，PR #273 已获维护者正式合并。',
+          guide: './03_小白可读报告/R10_blood-bindgen_小白指南.html',
+          pr: 'https://github.com/DiegoCraft26/blood-bindgen/pull/273',
+          prLabel: '查看 GitHub PR #273（已合并） ↗',
+          x: 188, y: 178, color: '#1D6145'
         }
       };
 
@@ -3052,6 +3412,7 @@
         inspProof.textContent = d.proof;
         inspGuide.setAttribute('href', d.guide);
         inspPr.setAttribute('href', d.pr);
+        inspPr.textContent = d.prLabel || '查看 GitHub PR ↗';
 
         crossV.setAttribute('x1', d.x);
         crossV.setAttribute('x2', d.x);
@@ -3217,7 +3578,7 @@
 
       // Sub-states inside each archetype so interactions persist smoothly
       const state = {
-        arch: 'A',
+        arch: 'B',
         font: 'f2',
         aStep: 0,
         bMode: 'before',
@@ -3813,6 +4174,8 @@
       }
 
       /* Initialize */
+      pickVisual.value = 'B';
+      pickLogic.value = 'B';
       selectMapRound('R01');
       renderStage();
     })();
