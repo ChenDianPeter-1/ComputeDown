@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-mode="standard">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第十号展品：DiegoCraft26/blood-bindgen 是一个把 C 语言头文件翻译成 Blood 语言调用接口、并核对接口有没有写错的命令行工具。本次修复清除了说明文字里漏删的 4 条文档排版暗号。" />
+<title>DiegoCraft26/blood-bindgen 清理漏删的排版暗号 | ComputeDown R10 小白指南</title>
+<style>
+/* 基线：标准展馆（B 白底标准 #FFFFFF / #F7F7F5 + #0047FF 钴蓝 + 0px 直角）+ F2 杂志衬线配黑体 */
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --surface-tint: #F0F0EC;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --danger: #0047FF;
+  --danger-soft: #EBF0FF;
+  --ok: #1D6145;
+  --ok-soft: #E6F2EC;
+  --border: #D9D9D4;
+  --rule-strong: #0D0D0D;
+  --on-accent: #FFFFFF;
+
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+
+  --display-weight: 600;
+  --display-tracking: 0.015em;
+  --body-size: 16.5px;
+  --body-lh: 1.8;
+  --measure: 40em;
+  --stage-max: 1120px;
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(54px, 7vw, 88px);
+  --ease: 180ms ease;
+}
+
+/* 终局微调 2：略增留白 */
+html[data-mode="spacious"] {
+  --body-size: 17.5px;
+  --body-lh: 1.92;
+  --section-y: clamp(66px, 8.8vw, 112px);
+}
+
+/* 终局微调 3：窄栏深读 */
+html[data-mode="narrow"] {
+  --stage-max: 880px;
+  --measure: 37em;
+}
+html[data-mode="narrow"] .qa-layout { max-width: 100%; }
+html[data-mode="narrow"] .sidenote {
+  float: none; display: block; width: auto;
+  margin: 10px 0 4px; padding: 8px 12px;
+  background: var(--surface); border-left: 2px solid var(--accent);
+}
+html[data-mode="narrow"] .sidenote-number { text-decoration: none; }
+
+/* 终局微调 4：极简无旁注 */
+html[data-mode="clean"] .sidenote,
+html[data-mode="clean"] .sidenote-number,
+html[data-mode="clean"] .margin-toggle { display: none !important; }
+
+/* 终局微调 5：双色状态章（问题态砖红 + 修复安全态松绿） */
+html[data-mode="dualtone"] {
+  --danger: #9E2A2B;
+  --danger-soft: #F6E8E8;
+  --ok: #1D6145;
+  --ok-soft: #E6F2EC;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--body-size); line-height: var(--body-lh);
+  caret-color: var(--accent); overflow-x: clip; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 0.95em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking); line-height: 1.24; margin: 0;
+  text-wrap: balance; scroll-margin-top: 76px;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.wrap { max-width: var(--stage-max); margin: 0 auto; padding: 0 var(--pad-x); }
+
+/* ---------- 顶部工具条（内置 5 档终局微调按钮） ---------- */
+.topbar { position: sticky; top: 0; z-index: 30; background: var(--bg); border-bottom: 1px solid var(--ink); }
+.topbar-inner {
+  max-width: var(--stage-max); margin: 0 auto; padding: 10px var(--pad-x);
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+}
+.topbar-left { display: flex; align-items: center; gap: 20px; min-width: 0; }
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.05rem;
+  letter-spacing: 0.02em; display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.nav-links { display: flex; gap: 16px; overflow-x: auto; scrollbar-width: none; }
+.nav-links::-webkit-scrollbar { display: none; }
+.nav-links a {
+  color: var(--ink); text-decoration: none; font-size: 0.875rem; white-space: nowrap;
+  padding: 4px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease); touch-action: manipulation;
+}
+.nav-links a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+
+.mode-bar { display: flex; align-items: center; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.mode-bar::-webkit-scrollbar { display: none; }
+.mode-label { font-size: 0.78rem; color: var(--muted); white-space: nowrap; margin-right: 2px; }
+.mode-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 0;
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.mode-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.mode-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+/* ---------- 首屏（直说仓库真实用途） ---------- */
+.hero { padding: clamp(40px, 6.2vw, 74px) 0 clamp(30px, 4.5vw, 50px); border-bottom: 1px solid var(--border); }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(250px, 0.78fr); gap: clamp(28px, 4.8vw, 60px); align-items: start; }
+.kicker { font-size: 0.875rem; color: var(--accent); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; font-weight: 600; flex-wrap: wrap; }
+.kicker .num { border-bottom: 1.5px solid var(--accent); padding-bottom: 1px; font-size: 0.82rem; }
+h1 { font-size: clamp(2rem, 3.9vw, 3.05rem); margin-bottom: 18px; }
+.lede { font-size: clamp(1.02rem, 1.3vw, 1.13rem); line-height: var(--body-lh); margin-bottom: 22px; }
+.hero-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-top: 18px; border-top: 1px solid var(--rule-strong); }
+.hero-pair-k { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
+.pair-before .hero-pair-k { color: var(--danger); }
+.pair-after .hero-pair-k { color: var(--ok); }
+.hero-pair p { font-size: 0.94rem; line-height: 1.68; margin: 0; }
+
+.hero-aside { border-top: 2px solid var(--rule-strong); padding-top: 14px; }
+.meta-list { margin: 0; }
+.meta-list div { padding: 10px 0; border-bottom: 1px solid var(--border); }
+.meta-list dt { font-size: 0.78rem; color: var(--muted); margin-bottom: 2px; }
+.meta-list dd { margin: 0; font-size: 0.93rem; line-height: 1.52; }
+
+/* ---------- 通用章节 ---------- */
+.section { padding: var(--section-y) 0; border-bottom: 1px solid var(--border); }
+.sec-head { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+.sec-no { font-family: var(--font-mono); font-size: 0.82rem; color: var(--accent); flex: 0 0 auto; }
+.sec-head h2 { font-size: clamp(1.45rem, 2.5vw, 2rem); }
+.sec-intro { color: var(--muted); font-size: 0.96rem; margin: -10px 0 22px; max-width: 46em; }
+
+/* ---------- 01 真实用途与问答 + 纯 CSS Tufte 旁注 ---------- */
+.qa-layout { position: relative; max-width: 690px; counter-reset: sn; }
+.qa-item { display: grid; grid-template-columns: minmax(150px, 195px) minmax(0, 1fr); gap: 20px; padding: 20px 0; border-top: 1px solid var(--border); }
+.qa-item:first-child { border-top: 1px solid var(--rule-strong); }
+.qa-item h3 { font-size: 1.08rem; line-height: 1.45; }
+.qa-answer p:last-child { margin-bottom: 0; }
+
+.margin-toggle { display: none; }
+.sidenote-number { counter-increment: sn; cursor: pointer; color: var(--accent); font-family: var(--font-mono); }
+.sidenote-number::after { content: counter(sn); font-size: 0.72em; position: relative; top: -0.45em; padding: 0 2px; font-weight: 600; }
+.sidenote {
+  float: right; clear: right; margin-right: -330px; width: 270px;
+  font-size: 0.85rem; line-height: 1.58; color: var(--muted);
+  border-left: 2px solid var(--border); padding-left: 14px; margin-top: 4px;
+}
+.sidenote::before { content: counter(sn) "  "; color: var(--accent); font-family: var(--font-mono); font-size: 0.8em; font-weight: 600; }
+@media (max-width: 1120px) {
+  .sidenote { float: none; display: none; width: auto; margin: 10px 0 4px; padding: 8px 12px; background: var(--surface); border-left: 2px solid var(--accent); }
+  .margin-toggle:checked + .sidenote { display: block; }
+  .sidenote-number { text-decoration: underline dotted; }
+}
+
+/* ---------- 控件 ---------- */
+.toggle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 20px; }
+.toggle-btn {
+  font-family: var(--font-body); font-size: 0.9rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 8px 15px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.toggle-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+.toggle-btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.live-status { font-size: 0.84rem; color: var(--muted); margin-left: auto; }
+
+/* ---------- 02 四格分镜（比喻：漏删的排版暗号） ---------- */
+.panels-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(14px, 2vw, 24px); }
+.panel-fig { margin: 0; background: var(--surface); border: 1px solid var(--border); padding: 16px 18px 18px; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; padding-bottom: 7px; border-bottom: 1px solid var(--border); }
+.panel-step { font-family: var(--font-mono); font-size: 0.78rem; color: var(--accent); }
+.panel-tag { font-size: 0.78rem; color: var(--muted); }
+.panel-svg { display: block; width: 100%; height: auto; margin-bottom: 10px; }
+.panel-svg .ln { stroke: var(--ink); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-d { stroke: var(--danger); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .ln-ok { stroke: var(--ok); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.panel-svg .fill-bg { fill: var(--bg); }
+.panel-svg .fill-d { fill: var(--danger-soft); }
+.panel-svg .fill-ok { fill: var(--ok-soft); }
+.panel-svg .tx { font-family: var(--font-body); font-size: 11.5px; fill: var(--ink); }
+.panel-svg .tx-m { font-family: var(--font-body); font-size: 10.5px; fill: var(--muted); }
+.panel-svg .tx-d { font-family: var(--font-mono); font-size: 10.5px; fill: var(--danger); font-weight: 600; }
+.panel-svg .tx-ok { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ok); font-weight: 600; }
+.panel-fig figcaption { font-size: 0.92rem; line-height: 1.65; }
+#story-lab[data-state="before"] .v-after,
+#story-lab[data-state="after"] .v-before { display: none; }
+
+/* ---------- 03 互动文档净化台（默认同屏对照 + 流畅联动反馈） ---------- */
+.lab-stage {
+  background: var(--surface); border: 1px solid var(--ink);
+  padding: clamp(18px, 2.8vw, 30px);
+  display: grid; grid-template-columns: minmax(215px, 265px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 34px);
+}
+.case-list { display: flex; flex-direction: column; border-top: 1px solid var(--rule-strong); }
+.case-btn {
+  text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border);
+  padding: 12px 10px 12px 26px; cursor: pointer;
+  color: var(--ink); font-family: var(--font-body); font-size: 0.92rem; position: relative;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.case-btn::before { content: ""; position: absolute; left: 8px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border: 1.5px solid var(--muted); background: transparent; }
+.case-btn:hover { background: var(--surface-tint); }
+.case-btn[aria-selected="true"] { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+.case-btn[aria-selected="true"]::before { background: var(--accent); border-color: var(--accent); }
+.case-sub { display: block; font-size: 0.78rem; color: var(--muted); font-weight: 400; margin-top: 2px; }
+
+.lab-panel { min-width: 0; }
+.lab-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong); margin-bottom: 14px; }
+.lab-title { font-family: var(--font-display); font-size: 1.24rem; font-weight: 600; }
+.seg-group { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+.seg-btn {
+  font-family: var(--font-body); font-size: 0.8rem; line-height: 1.3;
+  color: var(--ink); background: transparent; border: 0; border-right: 1px solid var(--border);
+  padding: 5px 10px; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--ease), color var(--ease); touch-action: manipulation;
+}
+.seg-btn:last-child { border-right: 0; }
+.seg-btn:hover { background: var(--accent-soft); }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+.input-strip {
+  background: var(--surface-tint); border-left: 3px solid var(--accent);
+  padding: 9px 14px; margin-bottom: 12px; font-size: 0.86rem;
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+}
+.input-strip-k { color: var(--muted); white-space: nowrap; }
+.input-strip-val { font-family: var(--font-mono); color: var(--ink); font-size: 0.84rem; word-break: break-word; }
+
+.purifier-svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+.verdicts { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 12px; }
+.verdicts.is-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vbox {
+  background: var(--bg); border: 1px solid var(--border); padding: 13px 15px;
+  transition: border-color var(--ease), background-color var(--ease);
+}
+.vbox.is-before { border-color: var(--danger); background: var(--danger-soft); }
+.vbox.is-after-ok { border-color: var(--ok); background: var(--ok-soft); }
+.vbox.is-pulse { border-color: var(--ink); }
+.vk { font-size: 0.78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.vtitle { font-weight: 600; font-size: 0.96rem; display: block; margin-bottom: 4px; }
+.vdesc { font-size: 0.86rem; color: var(--muted); line-height: 1.55; }
+.lab-why { margin: 0; font-size: 0.93rem; line-height: 1.66; }
+
+/* ---------- 04 人话体检单 ---------- */
+.proof-table { width: 100%; border-collapse: collapse; border-top: 2px solid var(--rule-strong); }
+.proof-table td, .proof-table th { text-align: left; vertical-align: baseline; padding: 18px 14px 18px 0; border-bottom: 1px solid var(--border); }
+.proof-table td.big-num { width: 22%; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: clamp(1.3rem, 2.1vw, 1.7rem); font-weight: 600; color: var(--accent); }
+.proof-table th[scope="row"] { width: 28%; font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; }
+.proof-table td.why { font-size: 0.93rem; color: var(--muted); line-height: 1.68; padding-right: 0; }
+.honest-note { margin-top: 18px; font-size: 0.9rem; color: var(--muted); border-left: 2px solid var(--accent); padding-left: 14px; max-width: 52em; }
+
+/* ---------- 05 下一步 ---------- */
+.next-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) 220px; gap: clamp(24px, 4vw, 52px); align-items: center; }
+.stamp-box svg { display: block; width: 100%; max-width: 210px; height: auto; }
+.stamp-box .st-ln { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.stamp-box .st-acc { stroke: var(--accent); stroke-width: 1.5; fill: none; }
+.stamp-box .st-tx { font-family: var(--font-display); fill: var(--ink); }
+.stamp-box .st-tx-a { font-family: var(--font-display); fill: var(--accent); }
+
+/* ---------- 唯一折叠附录 ---------- */
+.appendix { border-top: 2px solid var(--rule-strong); border-bottom: 1px solid var(--border); }
+.appendix > summary {
+  cursor: pointer; list-style: none; padding: 18px 0;
+  font-family: var(--font-display); font-size: 1.18rem; font-weight: 600;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after { content: "展开"; font-family: var(--font-body); font-size: 0.84rem; font-weight: 400; color: var(--accent); }
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 4px 0 26px; font-size: 0.9rem; line-height: 1.7; }
+.appendix-body h3 { font-size: 1rem; margin: 20px 0 8px; }
+.appendix-body ul { margin: 0 0 12px; padding-left: 20px; max-width: 64em; }
+.appendix-body code { font-family: var(--font-mono); font-size: 0.85em; background: var(--surface); padding: 1px 5px; }
+.atable { width: 100%; border-collapse: collapse; margin: 8px 0 16px; font-size: 0.86rem; }
+.atable th, .atable td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); vertical-align: top; font-variant-numeric: tabular-nums; }
+.table-scroll { overflow-x: auto; }
+.foot { padding: 26px 0 42px; font-size: 0.84rem; color: var(--muted); }
+
+@media (max-width: 820px) {
+  .hero-grid, .panels-grid, .lab-stage, .next-grid, .verdicts.is-split { grid-template-columns: 1fr; }
+  .qa-item { grid-template-columns: 1fr; gap: 6px; }
+  .hero-pair { grid-template-columns: 1fr; }
+  .live-status { margin-left: 0; width: 100%; }
+  .proof-table, .proof-table tbody, .proof-table tr { display: block; }
+  .proof-table tr { padding: 16px 0; border-bottom: 1px solid var(--border); }
+  .proof-table td, .proof-table th { display: block; width: auto !important; padding: 0 0 5px; border: 0; }
+}
+@media (max-width: 520px) {
+  .topbar-inner { gap: 8px; padding: 8px 16px; }
+  .mode-label { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vbox.is-pulse { border-color: var(--ink); }
+}
+@media print {
+  .topbar, .toggle-row, .seg-group { display: none !important; }
+  .section { padding: 24px 0; break-inside: avoid; }
+  .panel-fig, .lab-stage { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="brand" href="#top"><span class="brand-no">R10</span>ComputeDown</a>
+      <nav class="nav-links" aria-label="章节导航">
+        <a href="#about">真实用途</a>
+        <a href="#story-lab">四格分镜</a>
+        <a href="#purifier-lab">文档净化台</a>
+        <a href="#proof">体检单</a>
+        <a href="#appendix">工程附录</a>
+      </nav>
+    </div>
+    <div class="mode-bar" role="group" aria-label="终局排版微调切换">
+      <span class="mode-label">终局微调：</span>
+      <button type="button" class="mode-btn" data-mode="standard" aria-pressed="true">标准定稿</button>
+      <button type="button" class="mode-btn" data-mode="spacious" aria-pressed="false">略增留白</button>
+      <button type="button" class="mode-btn" data-mode="narrow" aria-pressed="false">窄栏深读</button>
+      <button type="button" class="mode-btn" data-mode="clean" aria-pressed="false">极简无旁注</button>
+      <button type="button" class="mode-btn" data-mode="dualtone" aria-pressed="false">双色状态章</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="kicker"><span class="num">10 / 10</span><span>开源公益修复第十站</span><span translate="no">DiegoCraft26/blood-bindgen</span></p>
+        <h1>把说明书里的排版暗号，干净清掉</h1>
+        <p class="lede"><strong>blood-bindgen</strong> 是一个跨语言接口翻译工具：它能自动读懂常见系统软件库的说明清单，帮新兴编程语言 <strong>Blood</strong> 生成可以直接调用的接口代码，并反过来检查手写接口有没有写错。本次修复清除了它在搬运函数注释时漏删的 4 种排版暗号。</p>
+        <div class="hero-pair">
+          <div class="pair-before">
+            <span class="hero-pair-k">修复前</span>
+            <p>搬运说明书时，只给排版软件看的“整份别印”“跳过这行”等内部暗号，被原封不动抄进了最终文档。</p>
+          </div>
+          <div class="pair-after">
+            <span class="hero-pair-k">修复后</span>
+            <p>4 种内部暗号全部自动剔除，但真正的示例代码与普通英文单词里的同名文字一律原样保留。</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="hero-aside" aria-label="本次修复概览">
+        <dl class="meta-list">
+          <div><dt>真实项目用途</dt><dd>帮 Blood 语言直接安全调用 62 个成熟系统软件库（如数据库、绘图与网络库）</dd></div>
+          <div><dt>本次问题编号</dt><dd>公开缺陷第 269 号（已提交修复方案第 273 号）</dd></div>
+          <div><dt>影响范围</dt><dd>仅整理文档注释文字，不改变任何接口参数或运行行为</dd></div>
+          <div><dt>收官节点</dt><dd>本篇为 R06–R10 五轮审美实验的最后一站</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 01 真实用途与问答 -->
+  <section id="about" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">01</span>
+        <h2>先说清楚：这个项目到底干什么用</h2>
+      </div>
+      <div class="qa-layout">
+        <article class="qa-item">
+          <h3>它真实解决什么问题？</h3>
+          <div class="qa-answer">
+            <p>一门新编程语言如果想借用几十年积累下来的成熟工具（比如轻量数据库、图片读写或加密算法），过去得靠程序员手工逐条翻译调用规则，既耗时又容易把数字大小写错。</p>
+            <p><strong>blood-bindgen</strong> 会自动读取原软件库的清单文件，一口气生成可用的接口说明，还会拿原厂工具做交叉核对，防止因为尺寸算错导致程序算假结果甚至闪退。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>这次修的小毛病是什么？</h3>
+          <div class="qa-answer">
+            <p>它顺带会把原软件库里给开发者看的说明文字搬进新文档里。打个比方，就像把一本草稿书排成正式说明书时，正文里不小心留下了几句“<strong>漏删的排版暗号</strong>”——原本只告诉排版机“别印这整页”“从这行开始跳过”，结果印刷厂把暗号本身也印出来了。
+              <label for="sn-1" class="sidenote-number" aria-label="展开旁注 1"></label>
+              <input type="checkbox" id="sn-1" class="margin-toggle" />
+              <span class="sidenote">这里的“排版暗号”专门解释 Bug 机制；现实中它们是文档工具用来截取外部示例片段的控制口令。</span>
+            </p>
+            <p>之前维护者已经清理了同系列的另外 3 种暗号，但漏掉了这 4 种配套暗号。所以只要原注释里出现它们，新生成的文档就会多出几行让人摸不着头脑的废话。</p>
+          </div>
+        </article>
+
+        <article class="qa-item">
+          <h3>修法会不会把正常文字误删？</h3>
+          <div class="qa-answer">
+            <p>不会。这次专门守住两条底线：第一，<strong>只认完整独立口令</strong>，像普通英文句子里的“等到准备好”或拼写更长的词都不会动；第二，<strong>放进示例框里的内容原样保护</strong>，因为读者在示例里看到的本来就是原汁原味的演示。</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜（比喻：漏删的排版暗号） -->
+  <section id="story-lab" class="section" data-state="before">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">02</span>
+        <h2>四格分镜：暗号是怎么混进正式说明书的</h2>
+      </div>
+      <p class="sec-intro">用“排版暗号”打个比方，点一下按钮，对照看看修复前后的差别。</p>
+      <div class="toggle-row" role="group" aria-label="分镜前后切换">
+        <button type="button" class="toggle-btn" id="btn-story-before" aria-pressed="true">翻看修复前（暗号漏印）</button>
+        <button type="button" class="toggle-btn" id="btn-story-after" aria-pressed="false">翻看修复后（干净剔除）</button>
+        <span class="live-status" id="story-status" aria-live="polite">当前画面：修复前，4 种暗号原样印进了说明文字</span>
+      </div>
+
+      <div class="panels-grid">
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">01</span><span class="panel-tag">原稿进门</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="原稿里同时写有排版暗号与正式说明">
+            <rect class="fill-bg ln" x="18" y="14" width="284" height="92" />
+            <text class="tx-m" x="32" y="36">原稿注释内容</text>
+            <line class="ln" x1="32" y1="43" x2="288" y2="43" />
+            <text class="tx-d" x="32" y="64">“整份别印 样例.c”</text>
+            <text class="tx-d" x="32" y="81">“跳过这一段”</text>
+            <text class="tx" x="32" y="98">函数作用：计算两数之和。</text>
+          </svg>
+          <figcaption>原作者为了让文档工具自动抓取示例片段，在正式说明旁边夹写了 4 种配套排版暗号。</figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">02</span><span class="panel-tag">旧版漏网</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="筛选闸门漏掉了配套的四种暗号">
+            <rect class="fill-bg ln" x="18" y="20" width="90" height="78" />
+            <text class="tx" x="32" y="54">旧过滤网</text>
+            <text class="tx-m" x="32" y="72">已识 3 种</text>
+            <g class="v-before">
+              <line class="ln-d" x1="108" y1="59" x2="176" y2="59" />
+              <rect class="fill-d ln-d" x="176" y="30" width="126" height="58" />
+              <text class="tx-d" x="190" y="55">漏网 4 种暗号</text>
+              <text class="tx-m" x="190" y="74">原样流向下游</text>
+            </g>
+            <g class="v-after">
+              <line class="ln-ok" x1="108" y1="59" x2="176" y2="59" />
+              <rect class="fill-ok ln-ok" x="176" y="30" width="126" height="58" />
+              <text class="tx-ok" x="190" y="55">补齐 4 种暗号</text>
+              <text class="tx-m" x="190" y="74">出口精准拦截</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">旧过滤网只认得前 3 种指令，漏掉了配套的 4 种控制暗号，放它们直接穿了过去。</span>
+            <span class="v-after">补齐名单后，无论是哪种常见符号前缀，这 4 种配套暗号都会被干脆地拦下并丢弃。</span>
+          </figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">03</span><span class="panel-tag">示例框例外</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="示例框内部内容受保护不会误删">
+            <rect class="fill-bg ln" x="18" y="16" width="284" height="88" stroke-dasharray="5 3" />
+            <text class="tx-m" x="32" y="36">示例展示框（原样保护区）</text>
+            <text class="tx" x="32" y="61">整份别印 样例.c</text>
+            <text class="tx" x="32" y="80">跳过这一段 / 停到这一行</text>
+            <rect class="fill-ok ln-ok" x="220" y="56" width="68" height="28" />
+            <text class="tx-ok" x="234" y="74">原样保留</text>
+          </svg>
+          <figcaption>只有正文里的暗号需要清除；已经放进示例展示框的内容，本来就先被单独保护起来了，前后都不会误伤。</figcaption>
+        </figure>
+
+        <figure class="panel-fig">
+          <div class="panel-head"><span class="panel-step">04</span><span class="panel-tag">成品落盘</span></div>
+          <svg class="panel-svg" viewBox="0 0 320 120" role="img" aria-label="最终生成的说明书前后对比">
+            <rect class="fill-bg ln" x="18" y="14" width="284" height="92" />
+            <text class="tx-m" x="32" y="36">最终生成的说明书</text>
+            <line class="ln" x1="32" y1="43" x2="288" y2="43" />
+            <g class="v-before">
+              <text class="tx-d" x="32" y="65">整份别印 样例.c（多余！）</text>
+              <text class="tx-d" x="32" y="82">跳过这一段（多余！）</text>
+              <text class="tx" x="32" y="99">函数作用：计算两数之和。</text>
+            </g>
+            <g class="v-after">
+              <text class="tx-ok" x="32" y="69">函数作用：计算两数之和。</text>
+              <text class="tx-m" x="32" y="90">干净清爽，零排版废话</text>
+            </g>
+          </svg>
+          <figcaption>
+            <span class="v-before">读者打开生成的接口文档，首先看到的却是两行毫无意义的排版废话，影响阅读体验。</span>
+            <span class="v-after">现在只留下真正对使用者有用的说明文字，两种常见符号写法都能清理得一干二净。</span>
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 互动文档净化台（默认同屏对照） -->
+  <section id="purifier-lab" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2>文档净化台：亲手试 4 种输入</h2>
+      </div>
+      <p class="sec-intro">默认开启“同屏对照”，点左边任意一种情况，右边输入条、示意图和前后结果都会立刻联动刷新。</p>
+
+      <div class="lab-stage" id="lab-stage">
+        <div class="case-list" role="tablist" aria-label="输入情形切换" aria-orientation="vertical">
+          <button type="button" class="case-btn" role="tab" aria-selected="true" data-case="dontinclude">
+            整份不印的暗号
+            <span class="case-sub">两种常见符号前缀都测</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="skip">
+            跳过与定位暗号
+            <span class="case-sub">跳过、跳行、停到某处</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="boundary">
+            正常英文与长词
+            <span class="case-sub">验证不会发生误删</span>
+          </button>
+          <button type="button" class="case-btn" role="tab" aria-selected="false" data-case="fence">
+            示例展示框内部
+            <span class="case-sub">保护原始演示文字</span>
+          </button>
+        </div>
+
+        <div class="lab-panel" role="tabpanel" aria-live="polite">
+          <div class="lab-top">
+            <div class="lab-title" id="lab-title">整份不印的暗号</div>
+            <div class="seg-group" role="group" aria-label="视图切换">
+              <button type="button" class="seg-btn" data-view="before" aria-pressed="false">修复前</button>
+              <button type="button" class="seg-btn" data-view="after" aria-pressed="false">修复后</button>
+              <button type="button" class="seg-btn" data-view="split" aria-pressed="true">同屏对照</button>
+            </div>
+          </div>
+
+          <div class="input-strip">
+            <span class="input-strip-k">当前模拟原稿：</span>
+            <span class="input-strip-val" id="lab-input" translate="no"></span>
+          </div>
+
+          <svg class="purifier-svg" id="purifier-svg" viewBox="0 0 600 132" role="img" aria-label="文档净化流水线实时状态图"></svg>
+
+          <div class="verdicts is-split" id="verdicts">
+            <div class="vbox is-before" id="vbox-before">
+              <span class="vk">修复前结果</span>
+              <span class="vtitle" id="vb-title"></span>
+              <span class="vdesc" id="vb-desc"></span>
+            </div>
+            <div class="vbox is-after-ok" id="vbox-after">
+              <span class="vk">修复后结果</span>
+              <span class="vtitle" id="va-title"></span>
+              <span class="vdesc" id="va-desc"></span>
+            </div>
+          </div>
+
+          <p class="lab-why" id="lab-why"></p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 人话体检单 -->
+  <section id="proof" class="section">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2>大白话体检单</h2>
+      </div>
+      <table class="proof-table">
+        <tbody>
+          <tr>
+            <td class="big-num">8 / 8</td>
+            <th scope="row">漏印暗号全部消失</th>
+            <td class="why">修复前 4 种暗号乘以 2 种符号写法全部原样漏进文档；修复后 8 种情况全部被干净剔除，只留下正常说明。</td>
+          </tr>
+          <tr>
+            <td class="big-num">204 / 204</td>
+            <th scope="row">注释模块自动考题全绿</th>
+            <td class="why">原本 200 道题全部通过；这次新增 4 道专门考“剔除暗号、词边界不误删、示例框原样保护”的考题，同样一次性全部通过。</td>
+          </tr>
+          <tr>
+            <td class="big-num">47 / 47</td>
+            <th scope="row">排版与书写检查零毛病</th>
+            <td class="why">整座仓库 47 个源码文件的风格规则与自动排版全部零告警，改动只涉及 2 个文件（共加 33 行、删 1 行），非常克制。</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="honest-note">诚实补充：这台电脑是 Windows 环境，缺少上游项目运行整套跨语言联调所需的底层工具链，因此其余需要该工具链的测试已交给上游的 Linux 自动流水线执行，这里没有把没跑到的测试谎报成已通过。</p>
+    </div>
+  </section>
+
+  <!-- 05 下一步 -->
+  <section class="section">
+    <div class="wrap next-grid">
+      <div>
+        <div class="sec-head">
+          <span class="sec-no">05</span>
+          <h2>现在轮到谁</h2>
+        </div>
+        <p>修复药方已经正式递交给上游仓库主人，等待对方核对与自动流水线验证。这也是本次 R06–R10 五轮“报告审美实验”的收官展品。</p>
+        <p>点完页面顶栏右上角的 5 个终局微调按钮，挑出你最舒服的那一档定稿参数，我们就能立刻把你的专属永久报告规范沉淀下来。</p>
+      </div>
+      <div class="stamp-box" aria-hidden="true">
+        <svg viewBox="0 0 210 112" fill="none">
+          <rect class="st-ln" x="6" y="6" width="198" height="100" />
+          <rect class="st-acc" x="14" y="14" width="182" height="84" />
+          <text class="st-tx-a" x="28" y="45" font-size="14" font-weight="600">PR #273 已提交</text>
+          <text class="st-tx" x="28" y="68" font-size="13">等待维护者审核</text>
+          <text class="st-tx" x="28" y="88" font-size="11" fill="#525252">ComputeDown R10 · 收官</text>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <!-- 唯一折叠附录 -->
+  <section id="appendix" class="wrap" style="padding: 28px 0 0;">
+    <details class="appendix">
+      <summary>给工程师看的附录（仓库标识、根因定位、验证原话与限制）</summary>
+      <div class="appendix-body">
+        <h3>一、仓库与 PR 标识</h3>
+        <div class="table-scroll">
+          <table class="atable">
+            <thead><tr><th>项目</th><th>值</th></tr></thead>
+            <tbody>
+              <tr><td>上游仓库</td><td><a href="https://github.com/DiegoCraft26/blood-bindgen" translate="no">DiegoCraft26/blood-bindgen</a>（2 星，MIT，个人 <code>User</code>）</td></tr>
+              <tr><td>目标 Issue</td><td><a href="https://github.com/DiegoCraft26/blood-bindgen/issues/269">#269</a></td></tr>
+              <tr><td>上游 PR</td><td><a href="https://github.com/DiegoCraft26/blood-bindgen/pull/273">PR #273</a>（<code>OPEN</code>）</td></tr>
+              <tr><td>上游基线 SHA</td><td><code>fd6847b7dbe04587d7f5e2061b5ad31caccbe7f3</code></td></tr>
+              <tr><td>Fork 原子提交</td><td><code>66154f575d5751bdb7fabaaec0bcedc087f2becb</code>（分支 <code>fix/drop-doxygen-snippet-controls</code>）</td></tr>
+              <tr><td>补丁大小与校验</td><td><code>R10_blood-bindgen_issue269.patch</code>（<code>2,172</code> B，UTF-8 无 BOM，LF，<code>git apply --reverse --check</code> 退出码 <code>0</code>）</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>二、根因与改动文件</h3>
+        <ul>
+          <li><code>src/blood_bindgen/comments.py</code>（<code>translated_prose()</code>）：在无用户文档价值指令正则中加入 <code>dontinclude|skip|skipline|until</code>（保留 <code>\b</code> 词边界）。<code>@code ... @endcode</code> 与 Markdown 围栏（<code>```</code> / <code>~~~</code>）已在更早阶段分流，不进入 <code>translated_prose()</code>。</li>
+          <li><code>tests/test_comments.py</code>：新增 <code>test_doxygen_snippet_control_markers_dropped_but_kept_in_code</code> 与 <code>test_doxygen_snippet_control_markers_kept_in_markdown_fences</code>（共 +4 参数化用例），验证 <code>@</code> 与 <code>\</code> 前缀、词边界（<code>@skipping kept</code>、<code>"Wait until ready."</code>）以及代码块/围栏内保留。</li>
+          <li>改动规模：<code>2 files changed, 33 insertions(+), 1 deletion(-)</code>。未修改 <code>CHANGELOG.md</code> 以减少并发 PR 合并冲突。</li>
+        </ul>
+
+        <h3>三、本机验证原话与客观限制</h3>
+        <ul>
+          <li>环境：Windows 11，Python <code>3.14.3</code>，<code>libclang</code> <code>18.1.1</code>，<code>pytest</code> <code>9.2.0</code>，<code>ruff</code> <code>0.17.8</code>。</li>
+          <li><code>pytest tests/test_comments.py -q</code>：修复前 <code>200 passed in 8.10s</code> → 修复后 <code>204 passed in 6.26s</code>。</li>
+          <li><code>ruff check .</code>：<code>All checks passed!</code>（退出码 <code>0</code>）。</li>
+          <li><code>ruff format --check .</code>：<code>47 files already formatted</code>（退出码 <code>0</code>）。</li>
+          <li>全量 <code>pytest -rs</code> 限制：<code>tests/test_check.py</code> 与 <code>tests/test_link.py</code> 在 Windows 收集阶段抛出 <code>FileNotFoundError: [WinError 2]</code>（缺少 Blood 与系统 <code>clang</code>）；完整套件交由上游 Linux CI 执行。</li>
+          <li>本地与远端提交方式说明：本机 Git HTTPS 隧道偶发 <code>502</code>，因此通过 <code>gh api</code> 拉取指定 SHA 的 tarball 做本地验证，再通过 Git Data API 基于同一上游基线生成单次原子提交。</li>
+        </ul>
+
+        <h3>四、本地关联文件</h3>
+        <ul>
+          <li>技术报告：<code>../02_技术报告与补丁/R10_blood-bindgen_技术报告.md</code></li>
+          <li>补丁文件：<code>../02_技术报告与补丁/R10_blood-bindgen_issue269.patch</code></li>
+        </ul>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  ComputeDown · 算力下乡行动第十站（R10 收官） · 零外部依赖离线单文件报告
+</footer>
+
+<script>
+(function () {
+  var html = document.documentElement;
+  var modeButtons = document.querySelectorAll(".mode-btn");
+  modeButtons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var mode = btn.getAttribute("data-mode");
+      html.setAttribute("data-mode", mode);
+      modeButtons.forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b === btn));
+      });
+    });
+  });
+
+  /* 四格分镜前后切换 */
+  var storyLab = document.getElementById("story-lab");
+  var btnStoryBefore = document.getElementById("btn-story-before");
+  var btnStoryAfter = document.getElementById("btn-story-after");
+  var storyStatus = document.getElementById("story-status");
+  function setStory(state) {
+    storyLab.setAttribute("data-state", state);
+    var isBefore = state === "before";
+    btnStoryBefore.setAttribute("aria-pressed", String(isBefore));
+    btnStoryAfter.setAttribute("aria-pressed", String(!isBefore));
+    storyStatus.textContent = isBefore
+      ? "当前画面：修复前，4 种暗号原样印进了说明文字"
+      : "当前画面：修复后，暗号被精准剔除，示例框原样保留";
+  }
+  btnStoryBefore.addEventListener("click", function () { setStory("before"); });
+  btnStoryAfter.addEventListener("click", function () { setStory("after"); });
+
+  /* 文档净化台数据（完全对应实测行为，无黑话主干道） */
+  var CASES = {
+    dontinclude: {
+      title: "整份不印的暗号",
+      input: "@dontinclude foo.c  /  \\dontinclude foo.c  +  “Summary.”",
+      rows: [
+        { label: "整份不印暗号（@ 版）", before: "漏印", after: "剔除", kind: "drop" },
+        { label: "整份不印暗号（\\ 版）", before: "漏印", after: "剔除", kind: "drop" },
+        { label: "正式说明：Summary.", before: "保留", after: "保留", kind: "keep" }
+      ],
+      vbTitle: "暗号被原样印出来了",
+      vbDesc: "两行控制暗号跟着正式说明一起留了下来，读者摸不着头脑。",
+      vaTitle: "只留下正式说明 Summary.",
+      vaDesc: "无论用哪种常见符号开头，这整行排版暗号都会被干净拿掉。",
+      why: "这句暗号原本只告诉旧文档工具“引用文件但不把全文印出来”，放在生成好的接口说明里没有任何意义。"
+    },
+    skip: {
+      title: "跳过与定位暗号",
+      input: "@skip foo  /  @skipline bar  /  @until baz  +  “Summary.”",
+      rows: [
+        { label: "跳过片段暗号", before: "漏印", after: "剔除", kind: "drop" },
+        { label: "整行跳过暗号", before: "漏印", after: "剔除", kind: "drop" },
+        { label: "停到某处暗号", before: "漏印", after: "剔除", kind: "drop" }
+      ],
+      vbTitle: "三条定位暗号全部漏网",
+      vbDesc: "正文前面硬生生多出 3 行给排版软件看的坐标指令。",
+      vaTitle: "三条暗号全部自动剔除",
+      vaDesc: "两种常见符号前缀都通过了核验，最终只剩 Summary.",
+      why: "这三条和“整份不印”是一套组合拳，专门用来截取某段代码；以前只删了别家兄弟，唯独漏了它们。"
+    },
+    boundary: {
+      title: "正常英文与长词",
+      input: "@skipping kept  +  “Wait until ready.”  +  “Summary.”",
+      rows: [
+        { label: "拼写更长的词（skipping）", before: "保留", after: "保留", kind: "keep" },
+        { label: "普通英文句里的 until", before: "保留", after: "保留", kind: "keep" },
+        { label: "正式说明：Summary.", before: "保留", after: "保留", kind: "keep" }
+      ],
+      vbTitle: "正常文字未受影响",
+      vbDesc: "没有前缀符号的日常句子与更长单词原本就安全保留。",
+      vaTitle: "依旧 100% 原样保留",
+      vaDesc: "规则只认完整独立口令，绝不会误伤近似单词或日常英文。",
+      why: "给规则加了“完整单词边界”这道锁，确保清理暗号时手稳眼准，不搞一刀切误删。"
+    },
+    fence: {
+      title: "示例展示框内部",
+      input: "示例框 [ @dontinclude foo.c / \\skip foo / @until baz ]",
+      rows: [
+        { label: "示例框外的暗号", before: "漏印", after: "剔除", kind: "drop" },
+        { label: "代码框里的 @dontinclude", before: "保留", after: "保留", kind: "keep" },
+        { label: "围栏里的 \\skip / @until", before: "保留", after: "保留", kind: "keep" }
+      ],
+      vbTitle: "框内保留，框外却漏删",
+      vbDesc: "展示框受保护没被改写，但框外散落的暗号依然混进了说明。",
+      vaTitle: "框内完整保护，框外清理干净",
+      vaDesc: "两类常见示例框都提前分流，里面一字未动；框外暗号则精准剔除。",
+      why: "先划出“原样保护区”，再对普通说明段落做清理，这是最稳妥的两步顺序。"
+    }
+  };
+
+  var currentCase = "dontinclude";
+  var currentView = "split";
+  var caseBtns = document.querySelectorAll(".case-btn");
+  var segBtns = document.querySelectorAll(".seg-btn");
+  var labTitle = document.getElementById("lab-title");
+  var labInput = document.getElementById("lab-input");
+  var purifierSvg = document.getElementById("purifier-svg");
+  var verdicts = document.getElementById("verdicts");
+  var vboxBefore = document.getElementById("vbox-before");
+  var vboxAfter = document.getElementById("vbox-after");
+  var vbTitle = document.getElementById("vb-title");
+  var vbDesc = document.getElementById("vb-desc");
+  var vaTitle = document.getElementById("va-title");
+  var vaDesc = document.getElementById("va-desc");
+  var labWhy = document.getElementById("lab-why");
+
+  function esc(str) {
+    return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function renderSvg(data, view) {
+    var htmlSvg = "";
+    htmlSvg += '<rect x="1" y="1" width="598" height="130" fill="#FFFFFF" stroke="#D9D9D4" stroke-width="1"/>';
+    htmlSvg += '<text x="16" y="22" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="11" fill="#525252">逐行安检状态（' + (view === "before" ? "修复前" : view === "after" ? "修复后" : "同屏对照") + '）</text>';
+    data.rows.forEach(function (row, idx) {
+      var y = 40 + idx * 30;
+      htmlSvg += '<line x1="16" y1="' + (y - 6) + '" x2="584" y2="' + (y - 6) + '" stroke="#EFEFEA" stroke-width="1"/>';
+      htmlSvg += '<text x="16" y="' + (y + 12) + '" font-family="Segoe UI, Noto Sans SC, sans-serif" font-size="12" fill="#0D0D0D">' + esc(row.label) + '</text>';
+      if (view === "before" || view === "split") {
+        var bx = view === "split" ? 320 : 458;
+        var bBad = row.before === "漏印";
+        htmlSvg += '<rect x="' + bx + '" y="' + (y - 2) + '" width="120" height="20" fill="' + (bBad ? "var(--danger-soft)" : "#F7F7F5") + '" stroke="' + (bBad ? "var(--danger)" : "#D9D9D4") + '" stroke-width="1"/>';
+        htmlSvg += '<text x="' + (bx + 60) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11" fill="' + (bBad ? "var(--danger)" : "#525252") + '">前：' + esc(row.before) + '</text>';
+      }
+      if (view === "after" || view === "split") {
+        var ax = 458;
+        var aDrop = row.after === "剔除";
+        htmlSvg += '<rect x="' + ax + '" y="' + (y - 2) + '" width="120" height="20" fill="' + (aDrop ? "var(--ok-soft)" : "#F7F7F5") + '" stroke="' + (aDrop ? "var(--ok)" : "#0D0D0D") + '" stroke-width="1"/>';
+        htmlSvg += '<text x="' + (ax + 60) + '" y="' + (y + 12) + '" text-anchor="middle" font-family="Cascadia Mono, monospace" font-size="11" fill="' + (aDrop ? "var(--ok)" : "#0D0D0D") + '">后：' + esc(row.after) + '</text>';
+      }
+    });
+    purifierSvg.innerHTML = htmlSvg;
+  }
+
+  function renderLab(pulse) {
+    var data = CASES[currentCase];
+    labTitle.textContent = data.title;
+    labInput.textContent = data.input;
+    vbTitle.textContent = data.vbTitle;
+    vbDesc.textContent = data.vbDesc;
+    vaTitle.textContent = data.vaTitle;
+    vaDesc.textContent = data.vaDesc;
+    labWhy.textContent = data.why;
+    verdicts.classList.toggle("is-split", currentView === "split");
+    vboxBefore.style.display = currentView === "after" ? "none" : "block";
+    vboxAfter.style.display = currentView === "before" ? "none" : "block";
+    renderSvg(data, currentView);
+    if (pulse) {
+      [vboxBefore, vboxAfter].forEach(function (el) {
+        el.classList.remove("is-pulse");
+        void el.offsetWidth;
+        el.classList.add("is-pulse");
+        setTimeout(function () { el.classList.remove("is-pulse"); }, 220);
+      });
+    }
+  }
+
+  caseBtns.forEach(function (btn, idx) {
+    btn.addEventListener("click", function () {
+      currentCase = btn.getAttribute("data-case");
+      caseBtns.forEach(function (b) { b.setAttribute("aria-selected", String(b === btn)); });
+      renderLab(true);
+    });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var next = (idx + (e.key === "ArrowDown" ? 1 : -1) + caseBtns.length) % caseBtns.length;
+        caseBtns[next].focus();
+        caseBtns[next].click();
+      }
+    });
+  });
+
+  segBtns.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      currentView = btn.getAttribute("data-view");
+      segBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+      renderLab(true);
+    });
+  });
+
+  renderLab(false);
+})();
+</script>
+</body>
+</html>
