@@ -1,0 +1,89 @@
+diff --git a/packages/booking-provider/src/index.ts b/packages/booking-provider/src/index.ts
+index 0e65d00..7d7b775 100644
+--- a/packages/booking-provider/src/index.ts
++++ b/packages/booking-provider/src/index.ts
+@@ -69,12 +69,39 @@ const scriptJson = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u0
+ 
+ export function createBookingService(config: BookingServiceConfig): Hono {
+   const c = { ...config, registry: FieldRegistry.load(config.registryDocument) };
+-  if ((c.presentation === undefined) === (c.readerAuthSigner === undefined) || (c.presentation !== undefined && (!Array.isArray(c.presentation) || c.presentation.length === 0 || new Set(c.presentation.map(a => a.protocol)).size !== c.presentation.length))) throw new Error("invalid service configuration");
++  if ((c.presentation === undefined) === (c.readerAuthSigner === undefined)) {
++    throw new Error("invalid service configuration: set exactly one of presentation or readerAuthSigner");
++  }
++  if (c.presentation !== undefined && (!Array.isArray(c.presentation) || c.presentation.length === 0)) {
++    throw new Error("invalid service configuration: presentation must be a non-empty array");
++  }
++  if (c.presentation !== undefined && new Set(c.presentation.map(a => a.protocol)).size !== c.presentation.length) {
++    throw new Error("invalid service configuration: presentation protocols must be unique");
++  }
+   const presentation = c.presentation ? [...c.presentation] : [createAnnexCAdapter({ readerAuthSigner: c.readerAuthSigner! })];
+-  if (c.environment !== "test" && presentation.some(adapter => adapter.testOnly)) throw new Error("invalid service configuration");
++  if (c.environment !== "test" && presentation.some(adapter => adapter.testOnly)) {
++    throw new Error('invalid service configuration: a testOnly presentation adapter needs environment "test"');
++  }
+   const origin = new URL(c.origin);
+   const localTestOrigin = c.environment === "test" && origin.protocol === "http:" && origin.hostname === "localhost";
+-  if (origin.origin !== c.origin || c.serviceId !== c.origin || (origin.protocol !== "https:" && !localTestOrigin) || !c.serviceName.length || c.serviceName.length > 120 || ![c.shareTtlSeconds, c.continuationTtlSeconds].every(n => Number.isSafeInteger(n) && n > 0)) throw new Error("invalid service configuration");
++  if (origin.protocol !== "https:" && !localTestOrigin) {
++    throw new Error('invalid service configuration: origin must be an https:// origin (or http://localhost in environment "test")');
++  }
++  if (origin.origin !== c.origin) {
++    throw new Error("invalid service configuration: origin must be an https:// origin with no path");
++  }
++  if (c.serviceId !== c.origin) {
++    throw new Error("invalid service configuration: serviceId must equal origin");
++  }
++  if (!c.serviceName.length || c.serviceName.length > 120) {
++    throw new Error("invalid service configuration: serviceName must be between 1 and 120 characters");
++  }
++  if (!Number.isSafeInteger(c.shareTtlSeconds) || c.shareTtlSeconds <= 0) {
++    throw new Error("invalid service configuration: shareTtlSeconds must be a positive safe integer");
++  }
++  if (!Number.isSafeInteger(c.continuationTtlSeconds) || c.continuationTtlSeconds <= 0) {
++    throw new Error("invalid service configuration: continuationTtlSeconds must be a positive safe integer");
++  }
+   const registryDocument = structuredClone(c.registryDocument);
+   if (registryDocument.version !== config.registry.version || registryDocument.fields.some(f => {
+     const registered = config.registry.get(f.id);
+diff --git a/packages/booking-provider/test/adapters.test.ts b/packages/booking-provider/test/adapters.test.ts
+index e48c1d8..767a270 100644
+--- a/packages/booking-provider/test/adapters.test.ts
++++ b/packages/booking-provider/test/adapters.test.ts
+@@ -95,6 +95,37 @@ describe("presentation adapters", () => {
+     ]) expect(() => createBookingService({ ...config, ...overrides })).toThrow("invalid service configuration");
+   });
+ 
++  it("names the failing setting in each service configuration error", async () => {
++    const { config, annex, fake, readerAuthSigner } = await setup();
++    const testOnlyAdapter: PresentationAdapter = { ...fake, testOnly: true };
++    const cases: [Partial<BookingServiceConfig>, string][] = [
++      [{ presentation: undefined }, "invalid service configuration: set exactly one of presentation or readerAuthSigner"],
++      [{ readerAuthSigner }, "invalid service configuration: set exactly one of presentation or readerAuthSigner"],
++      [{ presentation: [] }, "invalid service configuration: presentation must be a non-empty array"],
++      [{ presentation: "bad" as unknown as PresentationAdapter[] }, "invalid service configuration: presentation must be a non-empty array"],
++      [{ presentation: [annex, { ...annex }] }, "invalid service configuration: presentation protocols must be unique"],
++      [{ presentation: [testOnlyAdapter] }, 'invalid service configuration: a testOnly presentation adapter needs environment "test"'],
++      [{ origin: "http://example.com", serviceId: "http://example.com" }, 'invalid service configuration: origin must be an https:// origin (or http://localhost in environment "test")'],
++      [{ origin: "http://127.0.0.1:8787", serviceId: "http://127.0.0.1:8787", environment: "test" }, 'invalid service configuration: origin must be an https:// origin (or http://localhost in environment "test")'],
++      [{ origin: "https://adapters.synthetic.example/path", serviceId: "https://adapters.synthetic.example/path" }, "invalid service configuration: origin must be an https:// origin with no path"],
++      [{ origin: "https://adapters.synthetic.example/", serviceId: "https://adapters.synthetic.example/" }, "invalid service configuration: origin must be an https:// origin with no path"],
++      [{ serviceId: "https://other.synthetic.example" }, "invalid service configuration: serviceId must equal origin"],
++      [{ serviceName: "" }, "invalid service configuration: serviceName must be between 1 and 120 characters"],
++      [{ serviceName: "a".repeat(121) }, "invalid service configuration: serviceName must be between 1 and 120 characters"],
++      [{ shareTtlSeconds: 0 }, "invalid service configuration: shareTtlSeconds must be a positive safe integer"],
++      [{ shareTtlSeconds: -1 }, "invalid service configuration: shareTtlSeconds must be a positive safe integer"],
++      [{ shareTtlSeconds: 1.5 }, "invalid service configuration: shareTtlSeconds must be a positive safe integer"],
++      [{ shareTtlSeconds: Number.NaN }, "invalid service configuration: shareTtlSeconds must be a positive safe integer"],
++      [{ continuationTtlSeconds: 0 }, "invalid service configuration: continuationTtlSeconds must be a positive safe integer"],
++      [{ continuationTtlSeconds: -5 }, "invalid service configuration: continuationTtlSeconds must be a positive safe integer"],
++      [{ continuationTtlSeconds: 1.5 }, "invalid service configuration: continuationTtlSeconds must be a positive safe integer"],
++      [{ continuationTtlSeconds: Number.POSITIVE_INFINITY }, "invalid service configuration: continuationTtlSeconds must be a positive safe integer"],
++    ];
++    for (const [overrides, message] of cases) {
++      expect(() => createBookingService({ ...config, ...overrides })).toThrow(message);
++    }
++  });
++
+   it("completes the agent-to-share-to-complete flow with explicit Annex C configuration", async () => {
+     const h = await setup(), s = h.service();
+     const created = await s.create(), url = shareButton(created)!.url;
