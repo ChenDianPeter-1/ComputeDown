@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-font="modern">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="theme-color" content="#FFFFFF" />
+<meta name="color-scheme" content="light" />
+<meta name="description" content="ComputeDown 第六号展品：一栋没配消防演练室的小房子加装了电路安检，老管家却把整张物业体检总表跳过漏登记。我们教会了管家自动补齐。" />
+<title>漏登记的体检总表 | ComputeDown R06 小白指南</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #FFFFFF;
+  --surface: #F7F7F5;
+  --ink: #0D0D0D;
+  --muted: #525252;
+  --accent: #0047FF;
+  --accent-soft: #EBF0FF;
+  --border: #D9D9D4;
+  --on-accent: #FFFFFF;
+
+  --font-display: "Segoe UI Variable Display", "Bahnschrift", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-body: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+  --display-weight: 700;
+  --display-tracking: 0.01em;
+
+  --measure: 40em;
+  --gutter: clamp(16px, 2.2vw, 32px);
+  --pad-x: clamp(20px, 4vw, 48px);
+  --section-y: clamp(64px, 10vw, 120px);
+  --ease: 180ms ease;
+}
+
+/* 3 档字体切换：只换展示字与正文拉丁字，中文统一落到已安装的 Noto 字族 */
+html[data-font="magazine"] {
+  --font-display: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", serif;
+  --display-weight: 600;
+  --display-tracking: 0.02em;
+}
+html[data-font="swiss"] {
+  --font-display: "Bahnschrift", "DIN Alternate", "Segoe UI Variable Display", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-body: "Bahnschrift", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", sans-serif;
+  --display-weight: 600;
+  --display-tracking: 0.02em;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.82;
+  caret-color: var(--accent);
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+p { margin: 0 0 1em; max-width: var(--measure); }
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  line-height: 1.2;
+  margin: 0;
+  text-wrap: balance;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.vh {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 var(--pad-x); }
+.grid { display: grid; grid: auto-flow / repeat(12, minmax(0, 1fr)); column-gap: var(--gutter); }
+.grid > * { min-width: 0; }
+
+/* ---------- 顶部工具条 ---------- */
+.bar {
+  position: sticky; top: 0; z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--ink);
+}
+.bar-inner {
+  max-width: 1200px; margin: 0 auto; padding: 0 var(--pad-x);
+  display: flex; align-items: center; gap: clamp(12px, 2.4vw, 32px);
+  min-height: 56px;
+}
+.brand {
+  color: var(--ink); text-decoration: none; white-space: nowrap;
+  font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em;
+  display: inline-flex; align-items: baseline; gap: 8px;
+}
+.brand-no { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+.bar-nav { display: flex; gap: clamp(12px, 2vw, 24px); flex: 1 1 auto; min-width: 0; }
+.bar-nav a {
+  color: var(--ink); text-decoration: none; font-size: 0.9375rem; white-space: nowrap;
+  padding: 6px 0; border-bottom: 1px solid transparent;
+  transition: color var(--ease), border-color var(--ease);
+  touch-action: manipulation;
+}
+.bar-nav a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+.font-switch { display: flex; align-items: center; gap: 0; white-space: nowrap; }
+.font-label { font-size: 0.8125rem; color: var(--muted); margin-right: 10px; }
+.font-switch button {
+  font: inherit; font-family: var(--font-body); font-size: 0.8125rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 6px 10px; margin-left: -1px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease);
+  touch-action: manipulation;
+}
+.font-switch button:hover { background: var(--accent-soft); }
+.font-switch button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+/* ---------- 首屏 ---------- */
+.hero { padding-top: clamp(56px, 9vw, 112px); padding-bottom: clamp(56px, 8vw, 96px); }
+.kicker { font-size: 0.9375rem; color: var(--muted); margin-bottom: 28px; }
+.kicker .mono { color: var(--accent); margin-right: 10px; }
+.hero-main { grid-column: 1 / span 8; }
+.hero h1 { font-size: clamp(2.6rem, 6.2vw, 4.6rem); line-height: 1.16; margin-bottom: 32px; }
+.lede { font-size: clamp(1.0625rem, 1.6vw, 1.25rem); line-height: 1.8; max-width: 34em; }
+.hero-meta { grid-column: 10 / span 3; align-self: end; }
+.hero-meta dl { margin: 0; border-top: 1px solid var(--ink); }
+.hero-meta div { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.hero-meta dt { font-size: 0.8125rem; color: var(--muted); }
+.hero-meta dd { margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.6; }
+.tldr {
+  margin-top: 48px; display: grid; grid: auto-flow / 1fr 1fr;
+  border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink);
+}
+.tldr > div { padding: 20px 24px 20px 0; }
+.tldr > div + div { padding-left: 24px; border-left: 1px solid var(--border); }
+.tldr-k { display: block; font-size: 0.8125rem; color: var(--muted); margin-bottom: 4px; }
+.tldr-after .tldr-k { color: var(--accent); }
+.tldr p { margin: 0; font-size: 1rem; line-height: 1.7; }
+
+/* ---------- 通用章节 ---------- */
+.section { padding: var(--section-y) 0; border-top: 1px solid var(--ink); scroll-margin-top: 64px; }
+.section-band { background: var(--surface); }
+.sec-head { align-items: baseline; margin-bottom: clamp(32px, 5vw, 56px); }
+.sec-no { grid-column: 1 / span 1; font-size: 0.9375rem; color: var(--accent); }
+.sec-head h2 { grid-column: 2 / span 10; font-size: clamp(1.75rem, 3.4vw, 2.6rem); }
+.sec-lede { margin-left: calc((100% + var(--gutter)) / 12); color: var(--muted); }
+
+/* ---------- 01 三问三答 ---------- */
+.qa-row { padding: clamp(28px, 4vw, 44px) 0; border-top: 1px solid var(--border); }
+.qa-row:last-child { border-bottom: 1px solid var(--border); }
+.q { grid-column: 2 / span 3; font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.4; }
+.a { grid-column: 5 / span 5; }
+.a p:last-child { margin-bottom: 0; }
+.a strong { font-weight: 600; }
+
+/* 纯 CSS 旁注：宽屏常驻右栏，窄屏轻点角标展开 */
+.sn-check { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.sn-ref {
+  font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent);
+  vertical-align: super; line-height: 0; padding: 0 2px; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 2px;
+}
+.sn-check:focus-visible + .sn-ref { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sidenote {
+  display: none;
+  font-size: 0.875rem; line-height: 1.72; color: var(--muted);
+  border-top: 1px solid var(--ink); padding-top: 10px;
+}
+.sidenote .sn-n { font-family: var(--font-mono); color: var(--accent); margin-right: 6px; }
+.sn-check:checked + .sn-ref + .sidenote { display: block; margin: 14px 0; background: var(--surface); padding: 12px 14px; }
+@media (min-width: 1100px) {
+  .sidenote, .sn-check:checked + .sn-ref + .sidenote {
+    display: block; float: right; clear: right;
+    width: 50%; margin: 4px -62% 0 0; padding: 10px 0 0; background: transparent;
+  }
+  .sn-ref { cursor: default; }
+}
+
+/* ---------- 02 四格分镜 ---------- */
+.lab-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin: 0 0 24px; }
+.toggle {
+  font: inherit; font-size: 0.9375rem; line-height: 1.4;
+  color: var(--ink); background: var(--bg);
+  border: 1px solid var(--ink); border-radius: 0;
+  padding: 12px 18px; margin-right: -1px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease);
+  touch-action: manipulation;
+}
+.toggle:hover { background: var(--accent-soft); }
+.toggle[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); position: relative; }
+.lab-status { margin: 0 0 0 20px; font-size: 0.9375rem; color: var(--muted); max-width: none; }
+
+.panels {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid: auto-flow / repeat(4, minmax(0, 1fr));
+  gap: 1px; background: var(--border);
+  border: 1px solid var(--ink);
+}
+.panel { background: var(--bg); min-width: 0; }
+.panel figure { margin: 0; padding: 20px 20px 24px; }
+.panel svg { display: block; width: 100%; height: auto; }
+.panel figcaption { margin-top: 14px; font-size: 0.9375rem; line-height: 1.72; }
+.panel-no { display: block; font-size: 0.8125rem; color: var(--accent); margin-bottom: 4px; }
+
+.ln { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: miter; }
+.ln-d { stroke: var(--muted); stroke-dasharray: 4 4; }
+.ln-acc { stroke: var(--accent); }
+.ln-w { stroke-width: 3; }
+.f-ink { fill: var(--ink); }
+.f-acc { fill: var(--accent); }
+.f-soft { fill: var(--accent-soft); }
+.st { font-family: var(--font-body); font-size: 12px; fill: var(--ink); }
+.st-m { fill: var(--muted); }
+.st-a { fill: var(--accent); }
+
+.v-before, .v-after { transition: opacity 200ms ease; }
+[data-state="before"] .v-after, [data-state="after"] .v-before { opacity: 0; visibility: hidden; }
+figcaption .v-before, figcaption .v-after, .principle .v-before, .principle .v-after { display: inline; }
+[data-state="before"] figcaption .v-after, [data-state="after"] figcaption .v-before,
+[data-state="before"] .principle .v-after, [data-state="after"] .principle .v-before { display: none; }
+
+.principle { margin: 28px 0 0; max-width: 46em; font-size: 1rem; }
+
+.sheet-zone { margin-top: clamp(48px, 6vw, 72px); row-gap: 28px; }
+.case-pick { grid-column: 1 / span 4; }
+.case-pick h3 { font-size: 1.25rem; margin-bottom: 10px; }
+.case-pick p { font-size: 0.9375rem; color: var(--muted); }
+.case-list { display: flex; flex-direction: column; }
+.case-btn {
+  font: inherit; font-size: 0.9375rem; text-align: left; line-height: 1.5;
+  color: var(--ink); background: transparent;
+  border: 0; border-top: 1px solid var(--border); border-radius: 0;
+  padding: 12px 0 12px 22px; cursor: pointer; position: relative;
+  transition: color var(--ease), background-color var(--ease);
+  touch-action: manipulation;
+}
+.case-btn:last-child { border-bottom: 1px solid var(--border); }
+.case-btn::before {
+  content: ""; position: absolute; left: 2px; top: 50%; width: 9px; height: 9px;
+  margin-top: -4.5px; border: 1px solid var(--ink); background: transparent;
+}
+.case-btn:hover { color: var(--accent); }
+.case-btn[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+.case-btn[aria-pressed="true"]::before { background: var(--accent); border-color: var(--accent); }
+
+.sheet { grid-column: 6 / span 7; background: var(--bg); border: 1px solid var(--ink); padding: clamp(20px, 3vw, 32px); }
+.sheet-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 20px; padding-bottom: 12px; border-bottom: 1px solid var(--ink); }
+.sheet-head h3 { font-size: 1.375rem; }
+.sheet-case { margin: 0; font-size: 0.875rem; color: var(--muted); }
+.sheet-rows { list-style: none; margin: 0; padding: 0; }
+.sheet-rows li {
+  display: grid; grid: auto-flow / 16px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 0.9375rem; line-height: 1.55;
+}
+.sheet-rows li.row-miss { color: var(--muted); border-bottom-style: dashed; }
+.mk { width: 14px; height: 14px; display: block; }
+.mk-keep rect { fill: var(--ink); }
+.mk-add rect { fill: var(--accent); }
+.mk-miss rect { fill: none; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 2 2; }
+.row-tag { font-size: 0.8125rem; color: var(--muted); white-space: nowrap; }
+.row-add .row-tag { color: var(--accent); font-weight: 600; }
+.sheet-verdict { margin: 18px 0 0; font-size: 1rem; line-height: 1.75; max-width: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; font-size: 0.8125rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { width: 12px; height: 12px; }
+
+/* ---------- 03 人话体检单 ---------- */
+.proof { width: 100%; border-collapse: collapse; border-top: 1px solid var(--ink); }
+.proof td, .proof th { text-align: left; vertical-align: baseline; padding: 24px 0; border-bottom: 1px solid var(--border); }
+.proof td.num {
+  width: 22%; padding-right: var(--gutter);
+  font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 600; line-height: 1; color: var(--ink);
+}
+.proof tr:first-child td.num { color: var(--accent); }
+.proof th[scope="row"] {
+  width: 30%; padding-right: var(--gutter);
+  font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em;
+  font-size: 1.125rem; line-height: 1.5;
+}
+.proof td.why { color: var(--muted); font-size: 0.9375rem; line-height: 1.75; }
+.honest {
+  margin-top: 40px; max-width: 52em;
+  border: 1px solid var(--ink); padding: clamp(20px, 3vw, 28px);
+}
+.honest h3 { font-size: 1.125rem; margin-bottom: 10px; }
+.honest p { font-size: 0.9375rem; color: var(--ink); max-width: none; }
+.honest p:last-child { margin-bottom: 0; }
+
+/* ---------- 04 现在轮到谁 ---------- */
+.next-body { grid-column: 2 / span 7; }
+.next-body p { font-size: 1.0625rem; }
+.stamp { grid-column: 10 / span 3; align-self: start; }
+.stamp svg { width: 100%; max-width: 220px; height: auto; display: block; }
+
+/* ---------- 附录 ---------- */
+.appendix { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
+.appendix > summary {
+  cursor: pointer; list-style: none; padding: 22px 0;
+  font-family: var(--font-display); font-weight: 600; letter-spacing: 0.01em; font-size: 1.25rem;
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  touch-action: manipulation;
+}
+.appendix > summary::-webkit-details-marker { display: none; }
+.appendix > summary::after { content: "展开"; font-family: var(--font-body); font-weight: 400; font-size: 0.875rem; color: var(--accent); }
+.appendix[open] > summary::after { content: "收起"; }
+.appendix-body { padding: 8px 0 40px; font-size: 0.9375rem; }
+.appendix-body h3 { font-size: 1.0625rem; margin: 32px 0 10px; }
+.appendix-body h3:first-child { margin-top: 8px; }
+.appendix-body p, .appendix-body li { max-width: 52em; }
+.appendix-body ul { padding-left: 1.2em; margin: 0 0 1em; }
+.appendix-body code { font-family: var(--font-mono); font-size: 0.875em; background: var(--surface); padding: 1px 4px; }
+.appendix-body pre {
+  font-family: var(--font-mono); font-size: 0.8125rem; line-height: 1.6;
+  background: var(--surface); border-top: 1px solid var(--ink); padding: 14px 16px; margin: 0 0 1em;
+  overflow-x: auto; white-space: pre;
+}
+.appendix-body pre code { background: transparent; padding: 0; font-size: inherit; }
+.atable { width: 100%; border-collapse: collapse; margin: 0 0 1em; font-size: 0.875rem; }
+.atable th, .atable td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); }
+.atable thead th { border-bottom: 1px solid var(--ink); font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+
+.foot { padding: 40px 0 56px; color: var(--muted); font-size: 0.8125rem; }
+.foot p { max-width: none; margin: 0; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1024px) {
+  .panels { grid: auto-flow / repeat(2, minmax(0, 1fr)); }
+  .hero-main { grid-column: 1 / -1; }
+  .hero-meta { grid-column: 1 / -1; margin-top: 40px; }
+  .hero-meta dl { display: grid; grid: auto-flow / repeat(2, minmax(0, 1fr)); column-gap: var(--gutter); }
+  .q { grid-column: 1 / span 4; }
+  .a { grid-column: 5 / -1; }
+  .case-pick { grid-column: 1 / -1; }
+  .sheet { grid-column: 1 / -1; }
+  .next-body { grid-column: 1 / span 8; }
+  .stamp { grid-column: 9 / span 4; }
+}
+@media (max-width: 860px) {
+  .q, .a { grid-column: 1 / -1; }
+  .q { margin-bottom: 12px; }
+  .sec-no { grid-column: 1 / -1; }
+  .sec-head h2 { grid-column: 1 / -1; margin-top: 6px; }
+  .sec-lede { margin-left: 0; }
+  .lab-status { margin: 12px 0 0; width: 100%; }
+  .proof td.num { width: 26%; }
+  .proof th[scope="row"] { width: auto; }
+}
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  .bar-inner { flex-wrap: wrap; row-gap: 0; padding-top: 6px; padding-bottom: 6px; }
+  .bar-nav {
+    order: 2; flex: 1 1 0; overflow-x: auto; white-space: nowrap;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .bar-nav::-webkit-scrollbar { display: none; }
+  .font-switch {
+    order: 3; width: 100%; overflow-x: auto; padding: 4px 0 2px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .font-switch::-webkit-scrollbar { display: none; }
+  .section { scroll-margin-top: 104px; }
+  .panels { grid: auto-flow / 1fr; }
+  .tldr { grid: auto-flow / 1fr; }
+  .tldr > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--border); }
+  .hero-meta dl { grid: auto-flow / 1fr; }
+  .toggle { flex: 1 1 100%; margin: 0 0 -1px 0; text-align: left; }
+  .proof, .proof tbody, .proof tr { display: block; }
+  .proof tr { padding: 20px 0; border-bottom: 1px solid var(--border); }
+  .proof td, .proof th { display: block; width: auto !important; padding: 0; border: 0; }
+  .proof td.num { margin-bottom: 8px; }
+  .proof th[scope="row"] { margin-bottom: 6px; }
+  .next-body, .stamp { grid-column: 1 / -1; }
+  .stamp { margin-top: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-before, .v-after { transition: none; }
+}
+
+@media print {
+  .bar, .lab-controls, .case-list, .sn-ref { display: none; }
+  body { font-size: 11pt; line-height: 1.7; }
+  .section { padding: 28pt 0; border-top: 1px solid #000; }
+  .section-band { background: transparent; }
+  .sidenote { display: block !important; float: none !important; width: auto !important; margin: 8pt 0 !important; }
+  h1, h2, h3, summary { break-after: avoid; }
+  figure, .panel, .sheet, .proof tr, .honest, pre { break-inside: avoid; }
+  a { color: #000; }
+  .appendix > summary::after { content: ""; }
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-inner">
+    <a class="brand" href="#top">ComputeDown<span class="brand-no">R06</span></a>
+    <nav class="bar-nav" aria-label="章节导航">
+      <a href="#qa">三问三答</a>
+      <a href="#story">四格分镜</a>
+      <a href="#proof">体检单</a>
+      <a href="#next">下一步</a>
+      <a href="#appendix">附录</a>
+    </nav>
+    <div class="font-switch" role="group" aria-label="字体切换">
+      <span class="font-label" aria-hidden="true">字体</span>
+      <button type="button" data-font-choice="modern" aria-pressed="true">现代纯净黑体</button>
+      <button type="button" data-font-choice="magazine" aria-pressed="false">杂志衬线配黑体</button>
+      <button type="button" data-font-choice="swiss" aria-pressed="false">瑞士工业几何体</button>
+    </div>
+    <p id="font-status" class="vh" aria-live="polite"></p>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- 首屏 -->
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="grid">
+      <div class="hero-main">
+        <p class="kicker"><span class="mono">06</span>第六号展品：一次漏登记的小事故</p>
+        <h1 id="hero-title">没配消防演练室，<br />体检总表就被跳过了</h1>
+        <p class="lede">一栋没配「消防演练室」的小房子，后来加装了「电路安检」。结果老管家一看没有消防演练室，竟把整张「物业体检总表」直接跳过，漏登记了。这一次，我们把管家教会了。</p>
+        <div class="tldr">
+          <div class="tldr-before">
+            <span class="tldr-k">修复前</span>
+            <p>电路安检装好了，却没写进总表，例行检查从来不查它。</p>
+          </div>
+          <div class="tldr-after">
+            <span class="tldr-k">修复后</span>
+            <p>不管有没有演练室，电路安检都会自动登记进总表。</p>
+          </div>
+        </div>
+      </div>
+      <aside class="hero-meta" aria-label="展品信息">
+        <dl>
+          <div><dt>房子主人</dt><dd>一位个人开发者，小工具拿到 7 颗星</dd></div>
+          <div><dt>毛病</dt><dd>加装新检查后，总表漏登记</dd></div>
+          <div><dt>药方</dt><dd>不论有没有演练室，都补齐总表</dd></div>
+          <div><dt>进展</dt><dd>已验证并公开备档（上游仅限协作者直接提合并申请）</dd></div>
+        </dl>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 01 三问三答 -->
+  <section id="qa" class="section" aria-labelledby="qa-title">
+    <div class="wrap">
+      <header class="sec-head grid">
+        <span class="sec-no mono">01</span>
+        <h2 id="qa-title">朋友会问的三个问题</h2>
+      </header>
+
+      <div class="qa">
+        <div class="qa-row grid">
+          <h3 class="q">这是个啥工具？</h3>
+          <div class="a">
+            <p>它像一位<strong>开源小管家</strong>：写程序的人要开一个新项目，它一键把“房子”盖好，该有的房间、规章和检查清单都按标准样式摆齐。</p>
+            <p>以后想给房子加装新设备，也是喊这位管家来一键办妥。</p>
+          </div>
+        </div>
+
+        <div class="qa-row grid">
+          <h3 class="q">到底闹了啥笑话？</h3>
+          <div class="a">
+            <p>有些房子从没配「消防演练室」。主人请管家加装「电路安检」，设备装好了，管家却先看一眼有没有演练室。</p>
+            <p>一看没有，它竟把整张<strong>物业体检总表</strong><input type="checkbox" id="sn-sheet" class="sn-check" /><label for="sn-sheet" class="sn-ref" aria-label="展开旁注：什么是物业体检总表">1</label><span class="sidenote"><span class="sn-n">1</span>就是房子门口那张一页纸清单：每次例行检查要查哪几项、每项怎么查，都写在上面。没登记的项目，例行检查时会被直接跳过。</span>直接跳过、漏登记了。新装的电路安检，于是永远轮不到被查。</p>
+          </div>
+        </div>
+
+        <div class="qa-row grid">
+          <h3 class="q">我们咋治好的？</h3>
+          <div class="a">
+            <p>教管家别再拿演练室当前提：<strong>加装电路安检，就一定登记进总表</strong>，顺带把「外观巡检」也补齐。</p>
+            <p>没有总表，就照标准样表新开一张；总表缺抬头或清单栏，就补上；已经登记过的项目，不会重复写两遍。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 四格分镜 -->
+  <section id="story" class="section section-band" aria-labelledby="story-title">
+    <div class="wrap">
+      <header class="sec-head grid">
+        <span class="sec-no mono">02</span>
+        <h2 id="story-title">四格分镜：管家到底干了啥</h2>
+      </header>
+      <p class="sec-lede">先看老管家怎么做，再点按钮翻到修好之后。第 3、4 格和下方的体检总表会一起变。</p>
+
+      <div id="story-lab" class="lab" data-state="before">
+        <div class="lab-controls" role="group" aria-label="翻看修复前后">
+          <button id="btn-before" class="toggle" type="button" aria-pressed="true" aria-controls="story-panels sheet-rows">翻看修复前（漏登记）</button>
+          <button id="btn-after" class="toggle" type="button" aria-pressed="false" aria-controls="story-panels sheet-rows">翻看修复后（自动补齐）</button>
+          <p id="story-status" class="lab-status" aria-live="polite">正在翻看：修复前（漏登记）</p>
+        </div>
+
+        <ol id="story-panels" class="panels">
+          <!-- 第 1 格 -->
+          <li class="panel">
+            <figure>
+              <svg viewBox="0 0 240 170" role="img" aria-label="一栋两间屋的小房子，右边本该是消防演练室的位置只有一圈虚线，是空的">
+                <line x1="12" y1="140" x2="228" y2="140" class="ln" />
+                <polyline points="40,72 120,26 200,72" class="ln" />
+                <rect x="52" y="72" width="136" height="68" class="ln" />
+                <line x1="120" y1="72" x2="120" y2="140" class="ln" />
+                <rect x="76" y="104" width="22" height="36" class="ln" />
+                <text x="87" y="95" text-anchor="middle" class="st">客厅</text>
+                <rect x="132" y="84" width="44" height="44" class="ln ln-d" />
+                <text x="154" y="110" text-anchor="middle" class="st st-m">空</text>
+                <text x="154" y="160" text-anchor="middle" class="st st-m">没有消防演练室</text>
+              </svg>
+              <figcaption><span class="panel-no mono">1 / 4</span>这栋小房子从没配「消防演练室」，平时住着也挺好。</figcaption>
+            </figure>
+          </li>
+          <!-- 第 2 格 -->
+          <li class="panel">
+            <figure>
+              <svg viewBox="0 0 240 170" role="img" aria-label="同一栋房子，客厅墙上新装了一台带闪电标记的电路安检仪">
+                <line x1="12" y1="140" x2="228" y2="140" class="ln" />
+                <polyline points="40,72 120,26 200,72" class="ln" />
+                <rect x="52" y="72" width="136" height="68" class="ln" />
+                <line x1="120" y1="72" x2="120" y2="140" class="ln" />
+                <rect x="66" y="84" width="40" height="40" class="f-soft" />
+                <rect x="66" y="84" width="40" height="40" class="ln ln-acc" />
+                <polyline points="90,90 80,104 92,104 82,118" class="ln ln-acc ln-w" />
+                <rect x="132" y="84" width="44" height="44" class="ln ln-d" />
+                <text x="154" y="110" text-anchor="middle" class="st st-m">空</text>
+                <text x="86" y="160" text-anchor="middle" class="st st-a">新装：电路安检</text>
+              </svg>
+              <figcaption><span class="panel-no mono">2 / 4</span>主人请管家加装「电路安检」：检测仪装上墙，线路图也备好了。</figcaption>
+            </figure>
+          </li>
+          <!-- 第 3 格 -->
+          <li class="panel">
+            <figure>
+              <svg viewBox="0 0 240 170" role="img" aria-label="管家与体检总表：修复前总表被合上划叉，修复后总表被翻开登记">
+                <line x1="12" y1="140" x2="228" y2="140" class="ln" />
+                <circle cx="52" cy="58" r="12" class="ln" />
+                <polygon points="38,76 66,76 76,140 28,140" class="ln" />
+                <g class="v-before">
+                  <rect x="160" y="40" width="60" height="60" class="ln ln-d" />
+                  <text x="190" y="75" text-anchor="middle" class="st st-m">演练室？</text>
+                  <rect x="92" y="86" width="40" height="50" class="ln" />
+                  <line x1="92" y1="86" x2="132" y2="136" class="ln" />
+                  <line x1="132" y1="86" x2="92" y2="136" class="ln" />
+                  <text x="112" y="160" text-anchor="middle" class="st st-m">总表：跳过</text>
+                </g>
+                <g class="v-after">
+                  <rect x="92" y="58" width="68" height="78" class="ln" />
+                  <rect x="112" y="52" width="28" height="10" class="f-ink" />
+                  <line x1="102" y1="80" x2="150" y2="80" class="ln" />
+                  <line x1="102" y1="96" x2="150" y2="96" class="ln" />
+                  <line x1="102" y1="112" x2="150" y2="112" class="ln ln-acc ln-w" />
+                  <polyline points="172,96 186,112 212,78" class="ln ln-acc ln-w" />
+                  <text x="126" y="160" text-anchor="middle" class="st st-a">总表：翻开登记</text>
+                </g>
+              </svg>
+              <figcaption><span class="panel-no mono">3 / 4</span><span class="v-before">老管家先找消防演练室：没找到，竟把整张「物业体检总表」合上，跳过不管。</span><span class="v-after">新管家不再拿演练室当前提，直接翻开「物业体检总表」去登记。</span></figcaption>
+            </figure>
+          </li>
+          <!-- 第 4 格 -->
+          <li class="panel">
+            <figure>
+              <svg viewBox="0 0 240 170" role="img" aria-label="物业体检总表：修复前电路安检一行是虚线空格未登记，修复后电路安检一行已登记">
+                <rect x="44" y="12" width="152" height="128" class="ln" />
+                <text x="120" y="34" text-anchor="middle" class="st">物业体检总表</text>
+                <line x1="44" y1="44" x2="196" y2="44" class="ln" />
+                <rect x="58" y="56" width="10" height="10" class="f-ink" />
+                <text x="78" y="65" class="st">外观巡检</text>
+                <line x1="58" y1="78" x2="182" y2="78" class="ln" />
+                <g class="v-before">
+                  <rect x="58.75" y="90.75" width="8.5" height="8.5" class="ln ln-d" />
+                  <text x="78" y="99" class="st st-m">电路安检（未登记）</text>
+                  <line x1="58" y1="112" x2="182" y2="112" class="ln ln-d" />
+                  <text x="120" y="160" text-anchor="middle" class="st st-m">例行检查：照样不查</text>
+                </g>
+                <g class="v-after">
+                  <rect x="58" y="90" width="10" height="10" class="f-acc" />
+                  <text x="78" y="99" class="st st-a">电路安检（已登记）</text>
+                  <line x1="58" y1="112" x2="182" y2="112" class="ln ln-acc" />
+                  <text x="120" y="160" text-anchor="middle" class="st st-a">例行检查：每次都查</text>
+                </g>
+              </svg>
+              <figcaption><span class="panel-no mono">4 / 4</span><span class="v-before">总表上没有「电路安检」这一行，下次例行检查照样不查，新设备成了摆设。</span><span class="v-after">总表里「外观巡检」「电路安检」都登记齐了；没有总表，就照标准样表新开一张。</span></figcaption>
+            </figure>
+          </li>
+        </ol>
+
+        <p class="principle"><span class="v-before">说白了：老管家把「有没有消防演练室」错当成了「要不要更新总表」的开关。</span><span class="v-after">说白了：新管家把两件事拆开了。有没有演练室是一回事，加装了电路安检，就一定要登记进总表。</span></p>
+
+        <div class="sheet-zone grid">
+          <div class="case-pick">
+            <h3>换一栋房子试试</h3>
+            <p>每栋房子的总表原本长得不一样。点一栋，再用上面的按钮翻看前后。</p>
+            <div class="case-list" role="group" aria-label="选择房子原本的总表">
+              <button type="button" class="case-btn" data-case="none" aria-pressed="false">完全没有总表</button>
+              <button type="button" class="case-btn" data-case="legacy" aria-pressed="false">只有零散备注，没有抬头</button>
+              <button type="button" class="case-btn" data-case="noenv" aria-pressed="false">有抬头，但清单栏空着</button>
+              <button type="button" class="case-btn" data-case="modern" aria-pressed="true">标准总表</button>
+            </div>
+          </div>
+          <div class="sheet" role="region" aria-labelledby="sheet-title">
+            <div class="sheet-head">
+              <h3 id="sheet-title">物业体检总表</h3>
+              <p id="sheet-case-label" class="sheet-case">这栋房子原本：标准总表</p>
+            </div>
+            <ul id="sheet-rows" class="sheet-rows" aria-live="polite"></ul>
+            <p id="sheet-verdict" class="sheet-verdict"></p>
+            <div class="legend" aria-hidden="true">
+              <span><svg viewBox="0 0 14 14" class="mk mk-keep"><rect x="1.5" y="1.5" width="11" height="11" /></svg>原样保留</span>
+              <span><svg viewBox="0 0 14 14" class="mk mk-add"><rect x="1.5" y="1.5" width="11" height="11" /></svg>本次补上</span>
+              <span><svg viewBox="0 0 14 14" class="mk mk-miss"><rect x="1.5" y="1.5" width="11" height="11" /></svg>没登记</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 人话体检单 -->
+  <section id="proof" class="section" aria-labelledby="proof-title">
+    <div class="wrap">
+      <header class="sec-head grid">
+        <span class="sec-no mono">03</span>
+        <h2 id="proof-title">人话体检单：凭什么说修好了</h2>
+      </header>
+      <p class="sec-lede">每个数字都来自真实运行记录，旁边一句话说明它排除了什么风险。</p>
+
+      <table class="proof">
+        <caption class="vh">修复后的体检结果</caption>
+        <thead class="vh">
+          <tr><th scope="col">数字</th><th scope="col">这是什么</th><th scope="col">说明了什么</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num">19</td>
+            <th scope="row">道新增专项回归考题，全过</th>
+            <td class="why">8 道考“检查清单怎么排”；10 道把各种总表（没有总表、只有零散备注、清单栏空着、已经登记过等）逐一过一遍；1 道确认配了演练室的房子遇到缺清单栏时，照旧当场报警。</td>
+          </tr>
+          <tr>
+            <td class="num">224</td>
+            <th scope="row">项全库自动考题通过</th>
+            <td class="why">修复前是 205 项，多出的 19 项正是新考题；原本通过的考题，一项没掉。</td>
+          </tr>
+          <tr>
+            <td class="num">0</td>
+            <th scope="row">处代码格式与跨平台类型检查毛病</th>
+            <td class="why">书写格式体检零毛病；“类型核对”就是检查每个零件有没有被当成别的东西用，按作者常用的 Linux 口径核对 38 个文件，零毛病。</td>
+          </tr>
+          <tr>
+            <td class="num">4/4</td>
+            <th scope="row">道原有“加装电路安检”老考题全过</th>
+            <td class="why">连同房屋改造相关的 22 道考题一起复跑，全部通过，老功能没被碰坏。补丁也确认能干净贴上、原样撕下。</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <aside class="honest" aria-labelledby="honest-title">
+        <h3 id="honest-title">诚实说明：有几项红灯不是我们造成的</h3>
+        <p>全库还有 1 项不及格、33 项没法开考，修复前后一模一样。原因在 Windows 电脑本身：它默认不认一种“文件替身”（有点像快捷方式），也没有“临时切换时区”的开关。作者平时用的 Linux 没有这两个问题。</p>
+        <p>另外，直接按 Windows 口径做类型核对，会冒出 3 处老问题，同样出在只能在 Linux 上用的功能里。我们的改动没碰这些地方。</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- 04 现在轮到谁 -->
+  <section id="next" class="section" aria-labelledby="next-title">
+    <div class="wrap">
+      <header class="sec-head grid">
+        <span class="sec-no mono">04</span>
+        <h2 id="next-title">现在轮到谁？</h2>
+      </header>
+      <div class="grid">
+        <div class="next-body">
+          <p>药方已经写好，也在本地反复验证过，并公开放在我们自己的备用拷贝里。因为这位仓库主人只开放给固定协作者直接递交合并申请，我们尊重他的规则，没有强行递交或打扰对方。</p>
+          <p>从此以后，没配消防演练室的小房子加装电路安检，总表都会自动登记齐全，例行检查一项不落。</p>
+        </div>
+        <div class="stamp">
+          <svg viewBox="0 0 220 120" role="img" aria-label="状态印记：已验证并备档，尊重上游规则未强提">
+            <rect x="1" y="1" width="218" height="118" class="ln" />
+            <rect x="7" y="7" width="206" height="106" class="ln ln-acc" />
+            <text x="110" y="50" text-anchor="middle" class="st st-a" style="font-size:17px;font-weight:600">已验证并备档</text>
+            <line x1="40" y1="64" x2="180" y2="64" class="ln ln-acc" />
+            <text x="110" y="90" text-anchor="middle" class="st" style="font-size:13px">上游仅限协作者递交</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 附录（默认折叠） -->
+  <section id="appendix" class="section" aria-label="给工程师看的附录">
+    <div class="wrap">
+      <details id="appendix-details" class="appendix">
+        <summary>给工程师看的附录</summary>
+        <div class="appendix-body">
+
+          <h3>1. 仓库与问题</h3>
+          <ul>
+            <li>上游仓库：<a href="https://github.com/jwodder/pyrepo" translate="no"><code>jwodder/pyrepo</code></a>（7★，MIT，个人 <code>User</code> 仓库，0 个 open PR）</li>
+            <li>问题：<a href="https://github.com/jwodder/pyrepo/issues/48"><code>#48</code></a> <span translate="no"><code>add-typing</code> does not update <code>tox.ini</code> if the project does not already have tests</span></li>
+            <li>基准：<code>master</code> <code>cc7e0da</code>；本地分支 <code>fix/add-typing-tox-without-tests</code>；提交 <code>e5a4ec0</code>（<code>add-typing: Create/update tox.ini even without tests</code>，<code>Fixes #48.</code>）</li>
+            <li>PR 状态：已推至 Fork <a href="https://github.com/jwodder/pyrepo/compare/master...ChenDianPeter-1:pyrepo:fix/add-typing-tox-without-tests" translate="no">Compare</a>；上游策略为 <code>pull_request_creation_policy: collaborators_only</code>，尊重维护者边界未创建 PR（Issue #48 仍开放，待用户决定是否留言分享）</li>
+          </ul>
+
+          <h3>2. 比喻对照表</h3>
+          <div class="table-scroll">
+            <table class="atable">
+              <thead><tr><th scope="col">正文里的说法</th><th scope="col">工程原名</th></tr></thead>
+              <tbody>
+                <tr><td>小房子</td><td>用 <code>pyrepo</code> 管理的 Python 项目</td></tr>
+                <tr><td>老管家 / 新管家</td><td><code>pyrepo add-typing</code> → <code>Project.add_typing()</code>（修复前 / 修复后）</td></tr>
+                <tr><td>消防演练室</td><td>项目自带测试（<code>has_tests</code>）</td></tr>
+                <tr><td>电路安检</td><td>类型检查（<code>py.typed</code>、<code>[tool.mypy]</code>、<code>[testenv:typing]</code>）</td></tr>
+                <tr><td>外观巡检</td><td><code>[testenv:lint]</code>（<code>flake8</code>）</td></tr>
+                <tr><td>物业体检总表 / 检查清单栏</td><td><code>tox.ini</code> / <code>[tox]envlist</code></td></tr>
+                <tr><td>总表抬头</td><td><code>[tox]</code> 节</td></tr>
+                <tr><td>零散备注：外观评分细则 / 家具摆放规则</td><td><code>[flake8]</code> / <code>[isort]</code> 节</td></tr>
+                <tr><td>标准样表</td><td>Jinja 模板文件 <code>tox.ini.j2</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>3. 根因</h3>
+          <p><code>src/pyrepo/project.py</code> 的 <code>Project.add_typing()</code> 把整段 <code>tox.ini</code> 更新包在 <code>if self.details.has_tests:</code> 里；无测试项目的 <code>tox.ini</code> 完全不被触碰。即使去掉门控，旧代码也以 <code>toxfile["pytest"]</code> 为插入锚点（无测试项目没有 <code>[pytest]</code>，会 <code>KeyError</code>），且 <code>add_typing_env()</code> 不保证 <code>lint</code>；<code>tox.ini</code> 缺失时也没有兜底生成。</p>
+<pre><code>        if self.details.has_tests:
+            log.info("Updating tox.ini ...")
+            toxfile = ConfigUpdater()
+            ...
+            toxfile["pytest"].add_before.section(
+                testenv_typing["testenv:typing"].detach()
+            ).space()
+            toxfile.update_file()</code></pre>
+
+          <h3>4. 修法</h3>
+          <ul>
+            <li><code>tox.ini.j2</code>：把 <code>[tox]</code>、<code>[testenv:lint]</code> 包进 <code>{% block tox %}</code> / <code>{% block testenv_lint %}</code>（渲染结果零空白变化）。</li>
+            <li><code>tox.ini</code> 不存在：<code>has_typing=True</code> 后整份生成，与 <code>pyrepo init --typing --no-tests</code> 一致。</li>
+            <li><code>tox.ini</code> 已存在：确保 <code>[tox]envlist</code> 含 <code>typing</code>（无测试时同时含 <code>lint</code>，去重）；无测试时缺 <code>[tox]</code> 或缺 <code>envlist</code> 则补齐；缺 <code>[testenv:lint]</code> / <code>[testenv:typing]</code> 才添加，插入锚点依次为 <code>[pytest]</code> → <code>[flake8]</code> → <code>[testenv:lint]</code> 之后 → <code>[tox]</code> 之后。</li>
+            <li>有测试项目行为不变：缺 <code>[tox]envlist</code> 时仍抛 <code>RuntimeError("Could not find [tox]envlist in tox.ini")</code>。</li>
+            <li>新增 <code>_add_section_after()</code> 保持节间单空行；<code>add_typing_env(envlist, ensure_lint=False)</code> 支持补 <code>lint</code> 与去重；<code>ConfigUpdater</code> 额外导入 <code>Section</code> 做类型标注。</li>
+          </ul>
+
+          <h3>5. 验证（Python 3.11.18 虚拟环境，<code>PYTHONUTF8=1</code>、<code>PYTHONPATH=src</code>）</h3>
+          <div class="table-scroll">
+            <table class="atable">
+              <thead><tr><th scope="col">命令</th><th scope="col">结果</th></tr></thead>
+              <tbody>
+                <tr><td><code>flake8 src test</code></td><td>退出码 0</td></tr>
+                <tr><td><code>mypy --platform linux src test</code></td><td>退出码 0，<code>Success: no issues found in 38 source files</code></td></tr>
+                <tr><td><code>mypy src test</code>（Windows 主机口径，参考）</td><td>退出码 1，3 处既有 POSIX 专属问题：<code>release.py:144</code> <code>os.ttyname</code>、<code>test_util.py:120,127</code> <code>time.tzset</code></td></tr>
+                <tr><td><code>pytest test/test_project.py</code></td><td>22 passed</td></tr>
+                <tr><td><code>pytest test/test_project.py test/test_cli_add_typing.py</code></td><td>26 passed（<code>test_cli_add_typing.py</code> 4/4）</td></tr>
+                <tr><td><code>pytest test</code>（全量）</td><td>基线 <code>1 failed, 205 passed, 33 errors</code> → 修复后 <code>1 failed, 224 passed, 33 errors</code>（<code>test_cli_init.py</code> 55/55）</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>新增 19 个测试：<code>test_add_typing_env</code>（8）、<code>test_add_typing_tox_cases</code>（10）、<code>test_add_typing_has_tests_missing_envlist</code>（1）。</p>
+
+          <h3>6. 客观局限（Windows 既有差异，修复前后一致）</h3>
+          <ul>
+            <li><code>1 failed</code>：<code>test_cli_unflatten[already-nonflat]</code>，测试数据中的符号链接在 <code>core.symlinks=false</code> 下被检出为普通文件。</li>
+            <li><code>33 errors</code>：<code>test_bump_version[*]</code> 夹具调用 <code>time.tzset()</code>，Windows 上不存在。</li>
+            <li>尚未在 Linux 实机复跑全量测试；类型检查已用 <code>--platform linux</code> 口径通过。</li>
+          </ul>
+
+          <h3>7. 补丁与本地文件</h3>
+          <ul>
+            <li>Diff：<code>5 files changed, 595 insertions(+), 22 deletions(-)</code>（<code>project.py</code> 128、<code>tox.ini.j2</code> 4、<code>add_typing/{flat,nonflat}/after/tox.ini</code> 各 39、<code>test_project.py</code> 407）</li>
+            <li>补丁 18,070 bytes，与 <code>git diff master HEAD</code> 逐字节一致，UTF-8 无 BOM、LF；<code>git apply --reverse --check</code> 退出码 0</li>
+            <li><a href="../02_技术报告与补丁/R06_pyrepo_技术报告.md">R06 技术报告（含 PR 草稿）</a> · <a href="../02_技术报告与补丁/R06_pyrepo_issue48.patch">R06_pyrepo_issue48.patch</a></li>
+          </ul>
+        </div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap"><p>ComputeDown 算力下乡，第六号展品，2026-12-29</p></div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var root = document.documentElement;
+
+  /* ---------- 字体切换 ---------- */
+  var FONT_NAMES = { modern: '现代纯净黑体', magazine: '杂志衬线配黑体', swiss: '瑞士工业几何体' };
+  var fontButtons = Array.prototype.slice.call(document.querySelectorAll('[data-font-choice]'));
+  var fontStatus = document.getElementById('font-status');
+
+  function setFont(key, announce) {
+    if (!Object.prototype.hasOwnProperty.call(FONT_NAMES, key)) { key = 'modern'; }
+    root.setAttribute('data-font', key);
+    fontButtons.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-font-choice') === key ? 'true' : 'false');
+    });
+    if (announce) { fontStatus.textContent = '已切换字体：' + FONT_NAMES[key]; }
+    try { window.localStorage.setItem('cd-r06-font', key); } catch (e) { /* 本地存储不可用时忽略 */ }
+  }
+
+  var savedFont = null;
+  try { savedFont = window.localStorage.getItem('cd-r06-font'); } catch (e) { savedFont = null; }
+  setFont(savedFont || 'modern', false);
+  fontButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () { setFont(btn.getAttribute('data-font-choice'), true); });
+  });
+
+  /* ---------- 四格分镜 + 体检总表 ---------- */
+  var lab = document.getElementById('story-lab');
+  var btnBefore = document.getElementById('btn-before');
+  var btnAfter = document.getElementById('btn-after');
+  var storyStatus = document.getElementById('story-status');
+  var rowsEl = document.getElementById('sheet-rows');
+  var verdictEl = document.getElementById('sheet-verdict');
+  var caseLabelEl = document.getElementById('sheet-case-label');
+  var caseButtons = Array.prototype.slice.call(document.querySelectorAll('[data-case]'));
+
+  var STATE_TEXT = {
+    before: '正在翻看：修复前（漏登记）',
+    after: '正在翻看：修复后（自动补齐）'
+  };
+  var SKIP_VERDICT = '老管家一看没有消防演练室，整张总表原封不动：电路安检没登记，例行检查永远查不到它。';
+
+  var CASES = {
+    none: {
+      label: '完全没有总表',
+      before: [
+        { m: 'miss', t: '物业体检总表', n: '整张都没有' },
+        { m: 'miss', t: '电路安检', n: '未登记' }
+      ],
+      beforeVerdict: '老管家一看没有消防演练室，连总表都没去开：电路安检无处登记，例行检查永远查不到它。',
+      after: [
+        { m: 'add', t: '照标准样表新开一张总表', n: '新增' },
+        { m: 'add', t: '检查清单：外观巡检、电路安检', n: '新增' },
+        { m: 'add', t: '外观巡检怎么查', n: '新增' },
+        { m: 'add', t: '电路安检怎么查', n: '新增' },
+        { m: 'add', t: '外观评分细则、家具摆放规则', n: '新增' }
+      ],
+      afterVerdict: '新开的总表，和一开始就带着电路安检盖好的房子一字不差。'
+    },
+    legacy: {
+      label: '只有零散备注，没有抬头',
+      before: [
+        { m: 'keep', t: '零散备注：外观评分细则', n: '原样' },
+        { m: 'keep', t: '零散备注：家具摆放规则', n: '原样' },
+        { m: 'miss', t: '总表抬头和检查清单', n: '缺失' },
+        { m: 'miss', t: '电路安检', n: '未登记' }
+      ],
+      beforeVerdict: SKIP_VERDICT,
+      after: [
+        { m: 'add', t: '总表抬头和检查清单：外观巡检、电路安检', n: '新增' },
+        { m: 'add', t: '外观巡检怎么查', n: '新增' },
+        { m: 'add', t: '电路安检怎么查', n: '新增' },
+        { m: 'keep', t: '零散备注：外观评分细则', n: '原样' },
+        { m: 'keep', t: '零散备注：家具摆放规则', n: '原样' }
+      ],
+      afterVerdict: '抬头和清单补在最上面，原有备注一字不动。'
+    },
+    noenv: {
+      label: '有抬头，但清单栏空着',
+      before: [
+        { m: 'keep', t: '总表抬头', n: '原样' },
+        { m: 'miss', t: '检查清单', n: '空着' },
+        { m: 'keep', t: '外观评分细则', n: '原样' },
+        { m: 'keep', t: '说明书排版怎么查', n: '原样' },
+        { m: 'miss', t: '电路安检', n: '未登记' }
+      ],
+      beforeVerdict: SKIP_VERDICT,
+      after: [
+        { m: 'keep', t: '总表抬头', n: '原样' },
+        { m: 'add', t: '检查清单：外观巡检、电路安检', n: '补上' },
+        { m: 'add', t: '外观巡检怎么查', n: '新增' },
+        { m: 'add', t: '电路安检怎么查', n: '新增' },
+        { m: 'keep', t: '外观评分细则', n: '原样' },
+        { m: 'keep', t: '说明书排版怎么查', n: '原样' }
+      ],
+      afterVerdict: '空着的清单栏被补齐，其他内容原样保留。'
+    },
+    modern: {
+      label: '标准总表',
+      before: [
+        { m: 'keep', t: '检查清单：外观巡检', n: '原样' },
+        { m: 'keep', t: '外观巡检怎么查', n: '原样' },
+        { m: 'keep', t: '外观评分细则、家具摆放规则', n: '原样' },
+        { m: 'miss', t: '电路安检', n: '未登记' }
+      ],
+      beforeVerdict: SKIP_VERDICT,
+      after: [
+        { m: 'add', t: '检查清单：外观巡检、电路安检', n: '更新' },
+        { m: 'keep', t: '外观巡检怎么查', n: '原样' },
+        { m: 'add', t: '电路安检怎么查', n: '新增' },
+        { m: 'keep', t: '外观评分细则、家具摆放规则', n: '原样' }
+      ],
+      afterVerdict: '清单里添上一项、再补一段做法；已经登记过的项目不会重复写两遍。'
+    }
+  };
+
+  var currentCase = 'modern';
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function makeMarker(kind) {
+    var svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 14 14');
+    svg.setAttribute('class', 'mk mk-' + kind);
+    svg.setAttribute('aria-hidden', 'true');
+    var rect = document.createElementNS(SVG_NS, 'rect');
+    rect.setAttribute('x', '1.5');
+    rect.setAttribute('y', '1.5');
+    rect.setAttribute('width', '11');
+    rect.setAttribute('height', '11');
+    svg.appendChild(rect);
+    return svg;
+  }
+
+  function renderSheet() {
+    var state = lab.getAttribute('data-state') === 'after' ? 'after' : 'before';
+    var data = CASES[currentCase];
+    var rows = data[state];
+    while (rowsEl.firstChild) { rowsEl.removeChild(rowsEl.firstChild); }
+    rows.forEach(function (row) {
+      var li = document.createElement('li');
+      li.className = 'row-' + row.m;
+      li.appendChild(makeMarker(row.m));
+      var label = document.createElement('span');
+      label.textContent = row.t;
+      var tag = document.createElement('span');
+      tag.className = 'row-tag';
+      tag.textContent = row.n;
+      li.appendChild(label);
+      li.appendChild(tag);
+      rowsEl.appendChild(li);
+    });
+    verdictEl.textContent = state === 'after' ? data.afterVerdict : data.beforeVerdict;
+    caseLabelEl.textContent = '这栋房子原本：' + data.label;
+  }
+
+  function setState(state) {
+    lab.setAttribute('data-state', state);
+    btnBefore.setAttribute('aria-pressed', state === 'before' ? 'true' : 'false');
+    btnAfter.setAttribute('aria-pressed', state === 'after' ? 'true' : 'false');
+    storyStatus.textContent = STATE_TEXT[state];
+    renderSheet();
+  }
+
+  function setCase(key) {
+    if (!Object.prototype.hasOwnProperty.call(CASES, key)) { return; }
+    currentCase = key;
+    caseButtons.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-case') === key ? 'true' : 'false');
+    });
+    renderSheet();
+  }
+
+  btnBefore.addEventListener('click', function () { setState('before'); });
+  btnAfter.addEventListener('click', function () { setState('after'); });
+  caseButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () { setCase(btn.getAttribute('data-case')); });
+  });
+
+  /* 打印时展开附录，方便纸面核对 */
+  var appendix = document.getElementById('appendix-details');
+  window.addEventListener('beforeprint', function () { appendix.open = true; });
+
+  setState('before');
+})();
+</script>
+</body>
+</html>

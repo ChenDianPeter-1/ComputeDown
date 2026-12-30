@@ -1,0 +1,3821 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#F6F5F1" />
+  <title>ComputeDown · 算力下乡展厅 | High Compute, Low Stars, Real Impact.</title>
+  <meta name="description" content="把高强度 AI 推理与工程检查，投入长期被忽视（0–20★）却真实发挥价值的开源小项目。包含低星价值星图、六大报告审美与叙事逻辑实时试穿台及 R01–R05 展品总览。" />
+  <style>
+    /* =====================================================================
+       ComputeDown Exhibition Hall — Light Architectural Swiss Editorial
+       Zero external CDNs · Zero raw OS emojis · WCAG AA >= 4.5:1 verified
+       ===================================================================== */
+    :root {
+      --bg: #F6F5F1;
+      --surface: #FFFFFF;
+      --surface-subtle: #ECE9E1;
+      --ink: #121417;
+      --muted: #4E5258;
+      --accent: #0E4D92;
+      --accent-soft: #E6EEF7;
+      --terra: #A63A2B;
+      --terra-soft: #F7EBE8;
+      --ok: #1D6145;
+      --ok-soft: #E6F2EC;
+      --rule: #D8D4CC;
+      --rule-strong: #121417;
+      --radius: 2px;
+
+      --font-serif: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+      --font-sans: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --font-display-sans: "Segoe UI Variable Display", "Bahnschrift", "Helvetica Neue", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --font-mono: "Cascadia Mono", "SFMono-Regular", ui-monospace, Consolas, monospace;
+      --font-kai: "Sitka Heading", "Noto Serif SC", "STKaiti", "Kaiti SC", serif;
+
+      --container: 1180px;
+      --ease: 180ms ease;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      overflow-x: clip;
+      background: var(--bg);
+      color: var(--ink);
+      caret-color: var(--accent);
+    }
+
+    ::selection {
+      background: var(--accent-soft);
+      color: var(--ink);
+    }
+
+    sup, sub {
+      vertical-align: baseline;
+      position: relative;
+      line-height: 0;
+      font-size: 0.72em;
+    }
+
+    sup { top: -0.45em; }
+    sub { top: 0.35em; }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+      text-underline-offset: 0.16em;
+      text-decoration-thickness: 1px;
+      touch-action: manipulation;
+      transition: color var(--ease), border-color var(--ease);
+    }
+
+    a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    button, select, textarea {
+      font-family: inherit;
+    }
+
+    button, select {
+      touch-action: manipulation;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -60px;
+      left: 16px;
+      z-index: 1000;
+      background: var(--ink);
+      color: var(--surface);
+      padding: 8px 14px;
+      font-size: 14px;
+    }
+
+    .skip-link:focus {
+      top: 12px;
+      color: var(--surface);
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 clamp(16px, 4vw, 40px);
+    }
+
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------------- Top Masthead Navigation ---------------- */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(246, 245, 241, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 54px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      color: var(--ink);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      width: 18px;
+      height: 18px;
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      color: var(--muted);
+      font-weight: 400;
+      font-size: 13px;
+    }
+
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+      padding: 6px 0;
+    }
+
+    .site-nav::-webkit-scrollbar {
+      display: none;
+    }
+
+    .site-nav a {
+      flex-shrink: 0;
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      padding: 2px 0;
+      border-bottom: 1px solid transparent;
+    }
+
+    .site-nav a:hover {
+      color: var(--ink);
+      text-decoration: none;
+      border-bottom-color: var(--ink);
+    }
+
+    /* ---------------- Section Scaffolding ---------------- */
+    .act {
+      padding: clamp(48px, 7vw, 96px) 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .act-tight {
+      padding: clamp(36px, 5vw, 64px) 0;
+      border-bottom: 1px solid var(--rule);
+      scroll-margin-top: 68px;
+    }
+
+    .act, .cover {
+      scroll-margin-top: 68px;
+    }
+
+    .act-kicker {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    .act-kicker .act-sep {
+      color: var(--rule);
+    }
+
+    .act-kicker .act-cn {
+      font-family: var(--font-sans);
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .act-title {
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: clamp(26px, 3.6vw, 42px);
+      line-height: 1.3;
+      letter-spacing: 0.015em;
+      text-wrap: balance;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .act-lead {
+      max-width: 42em;
+      color: var(--muted);
+      font-size: 15.5px;
+      line-height: 1.8;
+      margin: 0 0 28px;
+    }
+
+    /* ---------------- Act 1: Cover & Manifesto ---------------- */
+    .cover {
+      padding: clamp(44px, 6.5vw, 88px) 0 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .cover-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 24px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      padding-bottom: 16px;
+      border-bottom: 2px solid var(--ink);
+      margin-bottom: clamp(28px, 4vw, 48px);
+    }
+
+    .cover-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+      gap: clamp(28px, 5vw, 64px);
+      align-items: start;
+      padding-bottom: clamp(36px, 5vw, 64px);
+    }
+
+    .hero-eyebrow {
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--accent);
+      margin: 0 0 12px;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(40px, 6.2vw, 72px);
+      line-height: 1.1;
+      letter-spacing: -0.015em;
+      text-wrap: balance;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .hero-title-cn {
+      display: block;
+      font-family: var(--font-serif);
+      font-size: clamp(26px, 3.8vw, 44px);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+
+    .hero-motto {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(16px, 1.8vw, 19px);
+      color: var(--muted);
+      margin: 18px 0 22px;
+      letter-spacing: 0.01em;
+    }
+
+    .hero-statement {
+      font-size: clamp(16px, 1.5vw, 18px);
+      line-height: 1.82;
+      color: var(--ink);
+      max-width: 38em;
+      margin: 0 0 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-solid {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: var(--ink);
+      color: var(--surface);
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background var(--ease), color var(--ease), border-color var(--ease);
+    }
+
+    .btn-solid:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--surface);
+      text-decoration: none;
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--rule-strong);
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--ease), color var(--ease), border-color var(--ease);
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface);
+      border-color: var(--accent);
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    /* Pull-Quote (R04 CodeRabbit) */
+    .pull-quote-block {
+      border-left: 3px solid var(--terra);
+      padding: 4px 0 6px 22px;
+      margin-top: 6px;
+    }
+
+    .pull-quote-label {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--terra);
+      margin-bottom: 12px;
+    }
+
+    /* Pure-CSS Tufte Sidenote Toggle (zero JS, mobile tap-friendly) */
+    .sn-input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .sn-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 4px;
+      margin-left: 3px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 2px;
+      cursor: pointer;
+      vertical-align: super;
+      touch-action: manipulation;
+      transition: background-color var(--ease), color var(--ease);
+    }
+
+    .sn-trigger:hover {
+      background: var(--accent-soft);
+    }
+
+    .sn-input:focus-visible + .sn-trigger {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .sn-note {
+      display: none;
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-left: 2px solid var(--accent);
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+
+    .sn-input:checked ~ .sn-note {
+      display: block;
+    }
+
+    /* Scroll reveal (gentle entrance, progressive enhancement) */
+    .reveal {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 420ms ease, transform 420ms ease;
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: none;
+    }
+
+    /* Provenance Strip ("站在巨人肩膀上") */
+    .provenance-strip {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .provenance-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px 16px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .provenance-head a {
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .provenance-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 14px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .provenance-list a {
+      color: var(--muted);
+    }
+
+    .provenance-list a:hover {
+      color: var(--accent);
+    }
+
+    .pull-quote-en {
+      font-family: var(--font-serif);
+      font-size: clamp(19px, 2.2vw, 24px);
+      line-height: 1.42;
+      color: var(--ink);
+      margin: 0 0 12px;
+      font-weight: 600;
+    }
+
+    .pull-quote-source {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .pull-quote-reflection {
+      font-size: 14.5px;
+      line-height: 1.78;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    /* Impact Ticker Strip (hairline rules, NO rounded cards) */
+    .ticker-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid var(--rule);
+    }
+
+    .ticker-item {
+      padding: 20px 20px 20px 0;
+      border-right: 1px solid var(--rule);
+    }
+
+    .ticker-item:not(:first-child) {
+      padding-left: 22px;
+    }
+
+    .ticker-item:last-child {
+      border-right: 0;
+      padding-right: 0;
+    }
+
+    .ticker-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(26px, 3vw, 34px);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .ticker-label {
+      font-size: 13.5px;
+      color: var(--ink);
+      font-weight: 600;
+      margin-top: 6px;
+    }
+
+    .ticker-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ---------------- Act 2: Star Map SVG & Inspector ---------------- */
+    .map-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.95fr);
+      gap: 0;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .map-canvas-wrap {
+      background: var(--surface);
+      padding: 20px 20px 14px;
+      border-right: 1px solid var(--rule);
+    }
+
+    .map-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .map-node {
+      cursor: pointer;
+      outline: none;
+    }
+
+    .map-node:focus-visible .node-focus-ring {
+      opacity: 1;
+    }
+
+    .node-focus-ring {
+      opacity: 0;
+      transition: opacity var(--ease);
+    }
+
+    .map-node .node-dot {
+      transition: transform var(--ease), fill var(--ease);
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .map-node:hover .node-dot {
+      transform: scale(1.18);
+    }
+
+    .map-node.is-active .node-pulse {
+      opacity: 1;
+    }
+
+    .node-pulse {
+      opacity: 0;
+      transition: opacity var(--ease);
+    }
+
+    .map-caption {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .map-inspector {
+      padding: 24px 28px;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .inspector-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .inspector-stars {
+      color: var(--terra);
+      font-weight: 700;
+    }
+
+    .inspector-domain {
+      font-family: var(--font-serif);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink);
+      margin: 14px 0 4px;
+    }
+
+    .inspector-repo {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .inspector-row {
+      margin-bottom: 14px;
+    }
+
+    .inspector-key {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+
+    .inspector-val {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink);
+      margin: 0;
+    }
+
+    .inspector-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    /* Quick switch pills below map on small screens / keyboard */
+    .map-quick-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .map-chip {
+      appearance: none;
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 4px 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+    }
+
+    .map-chip:hover,
+    .map-chip.is-linked {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .map-chip.is-active {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+
+    .map-node.is-linked .node-pulse {
+      opacity: 0.7;
+    }
+
+    /* ---------------- Act 3: 6 Dual-Axis Style & Logic Lab ---------------- */
+    .lab-tabs-wrap {
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+      background: var(--bg);
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+
+    .lab-tablist {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(150px, 1fr));
+      min-width: 900px;
+    }
+
+    .lab-tab {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-right: 1px solid var(--rule);
+      border-bottom: 3px solid transparent;
+      padding: 14px 14px 13px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--muted);
+      transition: background var(--ease), color var(--ease), border-color var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .lab-tab:last-child {
+      border-right: 0;
+    }
+
+    .lab-tab:hover {
+      background: var(--surface-subtle);
+      color: var(--ink);
+    }
+
+    .lab-tab[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+    }
+
+    .lab-tab-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .lab-tab[aria-selected="true"] .lab-tab-code {
+      color: var(--accent);
+    }
+
+    .lab-tab-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: inherit;
+    }
+
+    .lab-tab-flow {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .lab-viewport-shell {
+      border: 1px solid var(--rule);
+      border-top: 0;
+      background: var(--surface);
+    }
+
+    .lab-font-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      padding: 10px 22px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .lab-font-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+    }
+
+    .lab-font-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .font-chip {
+      appearance: none;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+    }
+
+    .font-chip:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    .font-chip[aria-pressed="true"] {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+      font-weight: 600;
+    }
+
+    .font-chip-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 4px;
+      opacity: 0.85;
+    }
+
+    .lab-stage {
+      padding: clamp(24px, 4vw, 44px);
+      min-height: 410px;
+      transition: background 220ms ease, color 220ms ease;
+    }
+
+    /* Live Font Switcher Tokens (F1-F4) overriding ALL 6 archetypes */
+    .lab-stage[data-font="f1"] {
+      --stage-heading-font: "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --stage-heading-weight: 600;
+      --stage-heading-tracking: 0.01em;
+      --stage-body-font: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --stage-body-weight: 400;
+      --stage-body-lh: 1.74;
+    }
+
+    .lab-stage[data-font="f2"] {
+      --stage-heading-font: "Sitka Display", "Georgia", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+      --stage-heading-weight: 600;
+      --stage-heading-tracking: 0.02em;
+      --stage-body-font: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --stage-body-weight: 400;
+      --stage-body-lh: 1.76;
+    }
+
+    .lab-stage[data-font="f3"] {
+      --stage-heading-font: "Bahnschrift", "Helvetica Neue", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --stage-heading-weight: 600;
+      --stage-heading-tracking: 0.02em;
+      --stage-body-font: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC", "Microsoft YaHei UI", sans-serif;
+      --stage-body-weight: 400;
+      --stage-body-lh: 1.74;
+    }
+
+    .lab-stage[data-font="f4"] {
+      --stage-heading-font: "Sitka Subheading", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+      --stage-heading-weight: 500;
+      --stage-heading-tracking: 0.03em;
+      --stage-body-font: "Noto Sans SC", "Segoe UI Variable Text", "Microsoft YaHei UI", sans-serif;
+      --stage-body-weight: 400;
+      --stage-body-lh: 1.85;
+    }
+
+    .lab-stage[data-font] {
+      font-family: var(--stage-body-font);
+      font-weight: var(--stage-body-weight);
+      line-height: var(--stage-body-lh);
+    }
+
+    .lab-stage[data-font] .arch-A-title,
+    .lab-stage[data-font] .arch-B-title,
+    .lab-stage[data-font] .arch-B-col h4,
+    .lab-stage[data-font] .arch-D-title,
+    .lab-stage[data-font] .bento-hero h4,
+    .lab-stage[data-font] .bento-metric,
+    .lab-stage[data-font] .arch-F-mast-title {
+      font-family: var(--stage-heading-font);
+      font-weight: var(--stage-heading-weight);
+      letter-spacing: var(--stage-heading-tracking);
+    }
+
+    .lab-stage[data-font] .arch-A-step-text,
+    .lab-stage[data-font] .arch-B-col p,
+    .lab-stage[data-font] .arch-C-principle,
+    .lab-stage[data-font] .comic-panel p,
+    .lab-stage[data-font] .bento-desc,
+    .lab-stage[data-font] .bento-detail-bar,
+    .lab-stage[data-font] .qa-q,
+    .lab-stage[data-font] .qa-a,
+    .lab-stage[data-font] .qa-margin-note,
+    .lab-stage[data-font] .arch-F-tabs button,
+    .lab-stage[data-font] .arch-F-note-toggle {
+      font-family: var(--stage-body-font);
+      line-height: var(--stage-body-lh);
+    }
+
+    .lab-stage[data-font="f4"] .arch-B-title,
+    .lab-stage[data-font="f4"] .arch-A-title {
+      line-height: 1.36;
+    }
+
+    /* Specimen shared SVG reset */
+    .lab-stage svg {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* --- Archetype A: Scientific Editorial x Detective Mystery --- */
+    .stage-A {
+      background: #FAF7F2;
+      color: #171513;
+      font-family: var(--font-sans);
+    }
+
+    .arch-A-head {
+      border-bottom: 1px solid #DCD4C8;
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+    }
+
+    .arch-A-kicker {
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: #9E2A2B;
+      margin-bottom: 6px;
+    }
+
+    .arch-A-title {
+      font-family: var(--font-serif);
+      font-size: clamp(24px, 3vw, 34px);
+      line-height: 1.32;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      text-wrap: balance;
+      color: #171513;
+      margin: 0;
+    }
+
+    .arch-A-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      gap: 32px;
+      align-items: start;
+    }
+
+    .arch-A-steps {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .arch-A-step {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      border-top: 1px solid #DCD4C8;
+      padding: 13px 0 13px 14px;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      color: #5C554C;
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+    }
+
+    .arch-A-step:last-child {
+      border-bottom: 1px solid #DCD4C8;
+    }
+
+    .arch-A-step.is-active {
+      border-left-color: #9E2A2B;
+      color: #171513;
+      background: #F6E8E8;
+      padding-right: 12px;
+    }
+
+    .arch-A-step-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #9E2A2B;
+      letter-spacing: 0.06em;
+      margin-bottom: 3px;
+    }
+
+    .arch-A-step-text {
+      font-size: 14.5px;
+      line-height: 1.72;
+      margin: 0;
+    }
+
+    .arch-A-figure {
+      background: #FFFFFF;
+      border: 1px solid #DCD4C8;
+      border-radius: 2px;
+      padding: 16px;
+    }
+
+    .arch-A-figcap {
+      font-size: 12px;
+      color: #5C554C;
+      margin-top: 10px;
+      line-height: 1.55;
+      border-top: 1px solid #DCD4C8;
+      padding-top: 8px;
+    }
+
+    /* --- Archetype B: Swiss Museum x 3-Step Minimalist --- */
+    .stage-B {
+      background: #FFFFFF;
+      color: #0D0D0D;
+      font-family: var(--font-sans);
+    }
+
+    .arch-B-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 2px solid #0D0D0D;
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+    }
+
+    .arch-B-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: #0047FF;
+      font-weight: 700;
+    }
+
+    .arch-B-title {
+      font-family: var(--font-display-sans);
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.18;
+      margin: 4px 0 0;
+      color: #0D0D0D;
+    }
+
+    .arch-B-toggle {
+      display: inline-flex;
+      border: 1px solid #0D0D0D;
+    }
+
+    .arch-B-toggle button {
+      appearance: none;
+      border: 0;
+      background: #FFFFFF;
+      color: #0D0D0D;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+    }
+
+    .arch-B-toggle button + button {
+      border-left: 1px solid #0D0D0D;
+    }
+
+    .arch-B-toggle button.is-active {
+      background: #0047FF;
+      color: #FFFFFF;
+    }
+
+    .arch-B-rows {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+      border-bottom: 1px solid #D9D9D4;
+      margin-bottom: 22px;
+    }
+
+    .arch-B-col {
+      padding: 18px 18px 20px 0;
+      border-right: 1px solid #D9D9D4;
+    }
+
+    .arch-B-col:not(:first-child) {
+      padding-left: 18px;
+    }
+
+    .arch-B-col:last-child {
+      border-right: 0;
+      padding-right: 0;
+    }
+
+    .arch-B-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #0047FF;
+      margin-bottom: 8px;
+    }
+
+    .arch-B-col h4 {
+      font-family: var(--font-display-sans);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0;
+      margin: 0 0 8px;
+      color: #0D0D0D;
+    }
+
+    .arch-B-col p {
+      font-size: 14px;
+      line-height: 1.7;
+      color: #525252;
+      margin: 0;
+    }
+
+    .arch-B-diagram {
+      background: #F7F7F5;
+      border: 1px solid #D9D9D4;
+      padding: 18px;
+    }
+
+    /* --- Archetype C: Dark Precision Lab x Play-First --- */
+    .stage-C {
+      background: #0C1117;
+      color: #E6EDF3;
+      color-scheme: dark;
+      font-family: var(--font-sans);
+    }
+
+    .stage-C :focus-visible {
+      outline: 2px solid #58A6FF;
+      outline-offset: 2px;
+    }
+
+    .stage-C ::selection {
+      background: #1F4D7A;
+      color: #FFFFFF;
+    }
+
+    .arch-C-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #2B3440;
+      margin-bottom: 20px;
+    }
+
+    .arch-C-status {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #58A6FF;
+      letter-spacing: 0.06em;
+    }
+
+    .arch-C-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .arch-C-seg {
+      display: inline-flex;
+      border: 1px solid #2B3440;
+      border-radius: 6px;
+      overflow: hidden;
+      background: #151B23;
+    }
+
+    .arch-C-seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #8B949E;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--ease), color var(--ease);
+    }
+
+    .arch-C-seg button + button {
+      border-left: 1px solid #2B3440;
+    }
+
+    .arch-C-seg button.is-old {
+      background: #3B1A1D;
+      color: #FFA198;
+    }
+
+    .arch-C-seg button.is-new {
+      background: #12261A;
+      color: #3FB950;
+    }
+
+    .arch-C-presets {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .arch-C-preset {
+      appearance: none;
+      border: 1px solid #2B3440;
+      border-radius: 6px;
+      background: #151B23;
+      color: #8B949E;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .arch-C-preset.is-active {
+      border-color: #58A6FF;
+      color: #E6EDF3;
+      background: #182334;
+    }
+
+    .arch-C-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .arch-C-scope {
+      background: #151B23;
+      border: 1px solid #2B3440;
+      border-radius: 6px;
+      padding: 16px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    .arch-C-readout {
+      background: #151B23;
+      border: 1px solid #2B3440;
+      border-radius: 6px;
+      padding: 18px 20px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .arch-C-verdict-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #8B949E;
+    }
+
+    .arch-C-verdict-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(22px, 2.5vw, 28px);
+      font-weight: 700;
+      margin: 4px 0 6px;
+    }
+
+    .arch-C-verdict-val.is-bad {
+      color: #FFA198;
+    }
+
+    .arch-C-verdict-val.is-good {
+      color: #3FB950;
+    }
+
+    .arch-C-principle {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: #C9D1D9;
+      border-top: 1px solid #2B3440;
+      padding-top: 12px;
+      margin: 0;
+    }
+
+    /* --- Archetype D: Warm Picture-Book Storyboard --- */
+    .stage-D {
+      background: #FFF9F0;
+      background-image: radial-gradient(rgba(104, 89, 75, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+      color: #2B241D;
+      font-family: var(--font-sans);
+    }
+
+    .arch-D-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .arch-D-title {
+      font-family: var(--font-kai);
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 700;
+      color: #2B241D;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .arch-D-sub {
+      font-size: 13px;
+      color: #68594B;
+      margin: 4px 0 0;
+    }
+
+    .arch-D-flip {
+      appearance: none;
+      background: #B53D24;
+      color: #FFFFFF;
+      border: 1.5px solid #2B241D;
+      border-radius: 10px;
+      box-shadow: 3px 3px 0 #E5D7C4;
+      padding: 8px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .arch-D-flip.is-fixed {
+      background: #2F6F65;
+    }
+
+    .arch-D-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .comic-panel {
+      background: #FFFFFF;
+      border: 1.5px solid #2B241D;
+      border-radius: 10px;
+      box-shadow: 3px 3px 0 #E5D7C4;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .comic-panel-no {
+      font-family: var(--font-kai);
+      font-size: 13px;
+      font-weight: 700;
+      color: #B53D24;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .comic-panel.is-good .comic-panel-no {
+      color: #2F6F65;
+    }
+
+    .comic-panel p {
+      font-size: 13px;
+      line-height: 1.62;
+      color: #2B241D;
+      margin: 0;
+    }
+
+    /* --- Archetype E: Asymmetric Bento x Pyramid Summary --- */
+    .stage-E {
+      background: #F2F4F8;
+      color: #111318;
+      font-family: var(--font-sans);
+    }
+
+    .arch-E-bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .bento-tile {
+      appearance: none;
+      border: 1px solid #DDE2EC;
+      border-radius: 16px;
+      background: #FFFFFF;
+      color: #111318;
+      padding: 20px 22px;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(17, 19, 24, 0.04);
+      transition: opacity var(--ease), border-color var(--ease), background var(--ease);
+    }
+
+    .bento-tile:hover {
+      border-color: #4338CA;
+    }
+
+    .bento-tile.is-dimmed {
+      opacity: 0.62;
+    }
+
+    .bento-tile.is-selected {
+      border-color: #4338CA;
+      outline: 2px solid #4338CA;
+      outline-offset: -2px;
+    }
+
+    .bento-hero {
+      grid-column: span 7;
+      background: #171B2C;
+      border-color: #171B2C;
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .bento-hero:hover {
+      border-color: #4338CA;
+    }
+
+    .bento-hero .bento-tag {
+      color: #C7D2FE;
+    }
+
+    .bento-hero h4 {
+      font-family: var(--font-display-sans);
+      font-size: clamp(20px, 2.3vw, 26px);
+      line-height: 1.34;
+      letter-spacing: 0.01em;
+      font-weight: 700;
+      margin: 6px 0 0;
+      color: #FFFFFF;
+    }
+
+    .bento-stack {
+      grid-column: span 5;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bento-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      color: #4338CA;
+      font-weight: 700;
+    }
+
+    .bento-metric {
+      font-family: var(--font-display-sans);
+      font-size: 17px;
+      font-weight: 700;
+      margin: 4px 0 4px;
+      color: #111318;
+      letter-spacing: 0;
+    }
+
+    .bento-desc {
+      font-size: 13.5px;
+      color: #52586A;
+      line-height: 1.6;
+      margin: 0;
+    }
+
+    .bento-detail-bar {
+      grid-column: span 12;
+      background: #ECEBFE;
+      border: 1px solid #C7C4F7;
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      color: #111318;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .bento-detail-bar strong {
+      color: #312E81;
+    }
+
+    /* --- Archetype F: Field Journal Broadsheet x Q&A --- */
+    .stage-F {
+      background: #EFEADF;
+      color: #1C1B18;
+      font-family: var(--font-sans);
+    }
+
+    .arch-F-masthead {
+      border-top: 2px solid #1C1B18;
+      border-bottom: 2px solid #1C1B18;
+      padding: 10px 0;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 18px;
+    }
+
+    .arch-F-mast-title {
+      font-family: var(--font-serif);
+      font-size: clamp(20px, 2.5vw, 26px);
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin: 0;
+    }
+
+    .arch-F-mast-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #524E45;
+    }
+
+    .arch-F-slips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .arch-F-tabs {
+      display: inline-flex;
+      border: 1px solid #C4BBA8;
+      background: #F8F5EE;
+    }
+
+    .arch-F-tabs button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #524E45;
+      padding: 6px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .arch-F-tabs button + button {
+      border-left: 1px solid #C4BBA8;
+    }
+
+    .arch-F-tabs button.is-active {
+      background: #1B4965;
+      color: #FFFFFF;
+    }
+
+    .arch-F-note-toggle {
+      appearance: none;
+      background: transparent;
+      border: 1px solid #8C3B2B;
+      color: #8C3B2B;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .arch-F-note-toggle.is-on {
+      background: #8C3B2B;
+      color: #FFFFFF;
+    }
+
+    .arch-F-sheet {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.72fr);
+      gap: 0;
+      background: #F8F5EE;
+      border: 1px solid #C4BBA8;
+    }
+
+    .arch-F-qa {
+      padding: 18px 22px;
+      border-right: 1px solid #C4BBA8;
+    }
+
+    .qa-pair {
+      padding: 9px 0;
+      border-bottom: 1px dashed #C4BBA8;
+    }
+
+    .qa-pair:last-child {
+      border-bottom: 0;
+    }
+
+    .qa-q {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #1B4965;
+      margin: 0 0 3px;
+    }
+
+    .qa-a {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.68;
+      color: #1C1B18;
+      margin: 0;
+    }
+
+    .qa-margin-note {
+      display: block;
+      margin-top: 5px;
+      padding-left: 10px;
+      border-left: 2px solid #8C3B2B;
+      font-size: 12.5px;
+      color: #8C3B2B;
+      font-family: var(--font-sans);
+    }
+
+    .arch-F-stamp-col {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      text-align: center;
+      background: #F4EFE3;
+    }
+
+    .arch-F-stamp-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #524E45;
+      line-height: 1.6;
+    }
+
+    /* Specimen Token Readout & Preference Bar */
+    .lab-meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      padding: 14px 22px;
+      background: var(--bg);
+      border-top: 1px solid var(--rule);
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .token-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-family: var(--font-mono);
+    }
+
+    .swatch-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border: 1px solid rgba(18, 20, 23, 0.25);
+      vertical-align: -1px;
+      margin-right: 4px;
+    }
+
+    .pref-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px 24px;
+      padding: 18px 22px;
+      background: var(--surface);
+      border-top: 1px solid var(--rule);
+    }
+
+    .pref-pickers {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 16px;
+    }
+
+    .pref-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .pref-field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .pref-field select {
+      background: var(--bg);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      border-radius: var(--radius);
+      padding: 7px 10px;
+      font-size: 13.5px;
+      min-width: 180px;
+    }
+
+    .pref-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .copy-feedback {
+      font-size: 13px;
+      color: var(--ok);
+      font-weight: 600;
+      min-height: 20px;
+    }
+
+    .copy-fallback {
+      width: 100%;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border: 1px solid var(--rule);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+    }
+
+    .copy-fallback.is-open {
+      display: block;
+    }
+
+    /* ---------------- Act 4: Curated Exhibits Index ---------------- */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+      padding: 10px 0;
+    }
+
+    .filter-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .filter-btn {
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      padding: 5px 12px;
+      font-size: 13.5px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background-color var(--ease), border-color var(--ease), color var(--ease);
+    }
+
+    .filter-btn:hover {
+      color: var(--ink);
+      background: var(--surface-subtle);
+    }
+
+    .filter-btn[aria-selected="true"] {
+      color: var(--ink);
+      font-weight: 700;
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+
+    .filter-count {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .exhibit-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .exhibit-row {
+      display: grid;
+      grid-template-columns: 76px minmax(0, 1.05fr) minmax(0, 1.15fr) 170px;
+      gap: 20px 26px;
+      padding: 26px 0;
+      border-bottom: 1px solid var(--rule);
+      align-items: start;
+    }
+
+    .exhibit-row.is-hidden {
+      display: none;
+    }
+
+    .ex-id-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .ex-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+    }
+
+    .ex-emblem {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--rule);
+      background: var(--surface);
+      padding: 5px;
+      display: block;
+    }
+
+    .ex-head-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+      margin-bottom: 6px;
+    }
+
+    .ex-domain {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.25;
+      margin: 0;
+    }
+
+    .ex-badge-legacy {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--rule);
+      padding: 1px 6px;
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+      white-space: nowrap;
+    }
+
+    .ex-meta {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+    }
+
+    .ex-status {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ok);
+      background: var(--ok-soft);
+      padding: 2px 8px;
+      border-radius: var(--radius);
+    }
+
+    .ex-story {
+      font-size: 14.5px;
+      line-height: 1.74;
+      color: var(--ink);
+      margin: 0 0 8px;
+    }
+
+    .ex-proof {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .ex-links {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+      align-items: flex-start;
+    }
+
+    .ex-link-primary {
+      font-weight: 700;
+      color: var(--accent);
+      border-bottom: 1px solid var(--accent);
+      padding-bottom: 1px;
+    }
+
+    .ex-link-primary:hover {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+      text-decoration: none;
+    }
+
+    .ex-link-secondary {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .ex-link-secondary:hover {
+      color: var(--ink);
+    }
+
+    /* ---------------- Act 5: Charter & Footer ---------------- */
+    .charter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--ink);
+    }
+
+    .charter-col {
+      padding: 24px 26px 8px 0;
+      border-right: 1px solid var(--rule);
+    }
+
+    .charter-col:not(:first-child) {
+      padding-left: 26px;
+    }
+
+    .charter-col:last-child {
+      border-right: 0;
+      padding-right: 0;
+    }
+
+    .charter-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .charter-col h3 {
+      font-family: var(--font-serif);
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+
+    .charter-col p {
+      font-size: 14.5px;
+      line-height: 1.78;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .site-footer {
+      padding: 36px 0 56px;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .footer-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px 40px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+    }
+
+    .footer-links a {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .footer-note {
+      max-width: 54em;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--muted);
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+    }
+
+    /* ---------------- Responsive ---------------- */
+    @media (max-width: 960px) {
+      .cover-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .map-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .map-canvas-wrap {
+        border-right: 0;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .arch-A-grid,
+      .arch-C-panel,
+      .arch-F-sheet {
+        grid-template-columns: 1fr;
+      }
+
+      .arch-F-qa {
+        border-right: 0;
+        border-bottom: 1px solid #C4BBA8;
+      }
+
+      .arch-D-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .bento-hero,
+      .bento-stack,
+      .bento-detail-bar {
+        grid-column: span 12;
+      }
+
+      .exhibit-row {
+        grid-template-columns: 60px minmax(0, 1fr);
+        gap: 14px 18px;
+      }
+
+      .ex-body-col,
+      .ex-links {
+        grid-column: 2;
+      }
+
+      .ex-links {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .ticker-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .ticker-item {
+        padding: 16px 14px 16px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+
+      .ticker-item:nth-child(2n) {
+        border-right: 0;
+        padding-right: 0;
+      }
+
+      .ticker-item:nth-child(2n+1) {
+        padding-left: 0;
+      }
+
+      .ticker-item:nth-child(n+3) {
+        border-bottom: 0;
+      }
+
+      .arch-B-rows,
+      .charter-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .arch-B-col,
+      .charter-col {
+        border-right: 0;
+        border-bottom: 1px solid var(--rule);
+        padding: 16px 0;
+      }
+
+      .arch-B-col:not(:first-child),
+      .charter-col:not(:first-child) {
+        padding-left: 0;
+      }
+
+      .arch-B-col:last-child,
+      .charter-col:last-child {
+        border-bottom: 0;
+      }
+
+      .arch-D-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pref-field select {
+        min-width: 100%;
+      }
+
+      .pref-pickers {
+        width: 100%;
+      }
+
+      .pref-field {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .arch-C-controls,
+      .arch-C-seg {
+        width: 100%;
+      }
+
+      .arch-C-seg {
+        flex-direction: column;
+      }
+
+      .arch-C-seg button + button {
+        border-left: 0;
+        border-top: 1px solid #2B3440;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .header-inner {
+        gap: 10px;
+      }
+
+      .site-nav {
+        gap: 14px;
+      }
+
+      .hero-actions {
+        width: 100%;
+      }
+
+      .btn-solid,
+      .btn-ghost {
+        justify-content: center;
+        flex: 1 1 auto;
+      }
+
+      .exhibit-row {
+        grid-template-columns: 1fr;
+      }
+
+      .ex-id-col {
+        flex-direction: row;
+        align-items: center;
+      }
+
+      .ex-body-col,
+      .ex-links {
+        grid-column: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      .reveal {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+
+      .map-node .node-dot {
+        transition: none;
+      }
+    }
+
+    @media print {
+      @page {
+        margin: 14mm;
+      }
+
+      .site-header,
+      .skip-link,
+      .hero-actions,
+      .map-quick-list,
+      .lab-tabs-wrap,
+      .lab-font-bar,
+      .pref-bar,
+      .filter-bar,
+      .sn-trigger {
+        display: none !important;
+      }
+
+      .sn-note {
+        display: block !important;
+      }
+
+      .reveal {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+
+      body {
+        background: #FFFFFF;
+        color: #000000;
+      }
+
+      .cover, .act, .act-tight {
+        padding: 20px 0;
+      }
+
+      .map-layout,
+      .lab-viewport-shell,
+      .exhibit-row,
+      .pull-quote-block,
+      figure {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      h2, h3 {
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#cover">
+        <svg class="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
+          <rect x="1.5" y="1.5" width="17" height="17" fill="none" stroke="#121417" stroke-width="1.5" />
+          <line x1="1.5" y1="10" x2="18.5" y2="10" stroke="#D8D4CC" stroke-width="1" />
+          <line x1="10" y1="1.5" x2="10" y2="18.5" stroke="#D8D4CC" stroke-width="1" />
+          <circle cx="6.2" cy="13.8" r="2.2" fill="#0E4D92" />
+          <circle cx="13.8" cy="6.2" r="2.2" fill="#A63A2B" />
+        </svg>
+        <span>ComputeDown</span>
+        <span class="brand-sub">· 算力下乡展厅</span>
+      </a>
+      <nav class="site-nav" aria-label="展厅导览">
+        <a href="#starmap">低星价值星图</a>
+        <a href="#style-lab">六大风格试穿台</a>
+        <a href="#exhibits">五件真实展品</a>
+        <a href="#charter">进化计划与规则</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ==================== ACT 1: COVER & MANIFESTO ==================== -->
+    <section id="cover" class="cover">
+      <div class="wrap">
+        <div class="cover-meta">
+          <span>EXHIBITION NO. 01 · 2026-12-29</span>
+          <span>CURATED BY AI · REVIEWED BY HUMAN</span>
+        </div>
+
+        <div class="cover-grid">
+          <div>
+            <p class="hero-eyebrow">开源公益实验展厅</p>
+            <h1 class="hero-title">
+              ComputeDown
+              <span class="hero-title-cn">算力下乡展厅</span>
+            </h1>
+            <p class="hero-motto">High Compute, Low Stars, Real Impact.</p>
+            <p class="hero-statement">
+              我们把高强度的 AI 推理与工程检查，投入那些关注者不到十颗星、却在卫星遥感、脑神经实验、汽车芯片安检和国家电力调度里默默工作的开源小工具——允许为了修好一处真隐患花大算力，也允许在深入排查后老老实实说“不该打扰”。
+            </p>
+            <div class="hero-actions">
+              <a class="btn-solid" href="#style-lab">试穿六大报告风格</a>
+              <a class="btn-ghost" href="#exhibits">浏览五件展品</a>
+            </div>
+          </div>
+
+          <aside class="pull-quote-block" aria-label="真实机器人留言摘录">
+            <div class="pull-quote-label">真实留言 · R04 现场摘录</div>
+            <blockquote class="pull-quote-en">
+              “This repository does not receive automatic reviews because it has fewer than 10 stars.”
+            </blockquote>
+            <p class="pull-quote-source">
+              来自自动代码审查机器人对 <span class="mono-num" translate="no">melexis/warnings-plugin</span>（8 颗星）的回复
+            </p>
+            <p class="pull-quote-reflection">
+              不到十颗星，连机器自动审稿都会礼貌地绕开。
+              <input class="sn-input" type="checkbox" id="sn-ten-star" />
+              <label class="sn-trigger" for="sn-ten-star" aria-label="展开 10 颗星门槛说明">1</label>
+              但真实世界的汽车芯片质检、科学实验与公共系统依然靠它们运转——越少人看的地方，越值得认真修。
+              <span class="sn-note" role="note">旁注 1：许多自动化审查工具只免费服务星标数达标的仓库。这意味着大量服务科学计算、公共基础设施或细分工具链的 0–9★ 项目，长期缺乏额外的人力与工具把关。</span>
+            </p>
+          </aside>
+        </div>
+
+        <div class="ticker-strip" aria-label="第一季核心统计">
+          <div class="ticker-item">
+            <div class="ticker-val">5</div>
+            <div class="ticker-label">个真实补丁已提交</div>
+            <div class="ticker-note">全部待原作者审核</div>
+          </div>
+          <div class="ticker-item">
+            <div class="ticker-val">0–9★</div>
+            <div class="ticker-label">被忽视开源项目</div>
+            <div class="ticker-note">低于自动审稿 10★ 门槛</div>
+          </div>
+          <div class="ticker-item">
+            <div class="ticker-val">1,886</div>
+            <div class="ticker-label">项自动检查通过</div>
+            <div class="ticker-note">13 + 962 + 311 + 152 + 448</div>
+          </div>
+          <div class="ticker-item">
+            <div class="ticker-val">90+</div>
+            <div class="ticker-label">候选仓库严选过滤</div>
+            <div class="ticker-note">已修 / 撞车 / 退役均主动跳过</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ACT 2: STAR VS IMPACT SVG MAP ==================== -->
+    <section id="starmap" class="act">
+      <div class="wrap">
+        <div class="act-kicker">
+          <span>ACT 02</span>
+          <span class="act-sep">/</span>
+          <span class="act-cn">低星高价值星图</span>
+        </div>
+        <h2 class="act-title">星数很少，却撑着很真实的世界</h2>
+        <p class="act-lead">
+          横轴是项目收到的星标数，虚线是许多自动审稿机器人划下的“10 颗星门槛”；纵轴示意这些小工具服务的应用层级。点击或用键盘聚焦任意圆点，在右侧用大白话查看它到底出了什么故障。
+        </p>
+
+        <div class="map-layout">
+          <div class="map-canvas-wrap">
+            <svg class="map-svg" viewBox="0 0 760 360" role="img" aria-label="低星高价值星图：横轴为 0 到 10 颗星，纵轴示意现实应用层级，标示 R01 至 R05 五个开源项目均位于 10 颗星门槛左侧">
+              <rect x="0" y="0" width="760" height="360" fill="#FFFFFF" />
+              <defs>
+                <marker id="cd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 1 1 L 9 5 L 1 9 z" fill="context-stroke" />
+                </marker>
+              </defs>
+
+              <!-- Subtle horizontal domain bands -->
+              <line x1="92" y1="68" x2="720" y2="68" stroke="#ECE9E1" stroke-width="1" />
+              <line x1="92" y1="140" x2="720" y2="140" stroke="#ECE9E1" stroke-width="1" />
+              <line x1="92" y1="212" x2="720" y2="212" stroke="#ECE9E1" stroke-width="1" />
+              <line x1="92" y1="284" x2="720" y2="284" stroke="#121417" stroke-width="1.2" />
+
+              <!-- Y axis label hints -->
+              <text x="82" y="72" text-anchor="end" font-size="11.5" fill="#4E5258">全球公共基建</text>
+              <text x="82" y="144" text-anchor="end" font-size="11.5" fill="#4E5258">国家级 / 工业</text>
+              <text x="82" y="216" text-anchor="end" font-size="11.5" fill="#4E5258">科研 / 开发服务</text>
+              <text x="82" y="288" text-anchor="end" font-size="11.5" fill="#4E5258">示意层级</text>
+
+              <!-- 10-star CodeRabbit threshold -->
+              <rect x="652" y="28" width="68" height="256" fill="#F7EBE8" opacity="0.55" />
+              <line x1="652" y1="28" x2="652" y2="284" stroke="#A63A2B" stroke-width="1.5" stroke-dasharray="5 4" />
+              <text x="646" y="42" text-anchor="end" font-size="11" font-weight="700" fill="#A63A2B">自动审稿门槛 · 10★</text>
+              <text x="686" y="156" text-anchor="middle" font-size="11" fill="#A63A2B" writing-mode="tb">机器自动审查区</text>
+
+              <!-- Vertical ticks for 0..10 stars: x = 92 + stars * 56 -->
+              <g font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258" text-anchor="middle">
+                <line x1="92" y1="284" x2="92" y2="292" stroke="#121417" stroke-width="1" />
+                <text x="92" y="309">0★</text>
+
+                <line x1="204" y1="284" x2="204" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="204" y="309">2★</text>
+
+                <line x1="316" y1="284" x2="316" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="316" y="309">4★</text>
+
+                <line x1="428" y1="284" x2="428" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="428" y="309">6★</text>
+
+                <line x1="540" y1="284" x2="540" y2="290" stroke="#D8D4CC" stroke-width="1" />
+                <text x="540" y="309">8★</text>
+
+                <line x1="652" y1="284" x2="652" y2="292" stroke="#A63A2B" stroke-width="1.2" />
+                <text x="652" y="309" fill="#A63A2B" font-weight="700">10★</text>
+              </g>
+
+              <text x="372" y="338" text-anchor="middle" font-size="12" fill="#4E5258">项目获星数（GitHub Stars）</text>
+
+              <!-- Subtle constellation guide lines -->
+              <polyline points="92,76 316,132 372,202 540,146 596,218" fill="none" stroke="#D8D4CC" stroke-width="1" stroke-dasharray="3 4" />
+
+              <!-- Crosshair dynamic helper -->
+              <g id="map-crosshair" stroke="#0E4D92" stroke-width="1" stroke-dasharray="3 3" opacity="0.55">
+                <line id="cross-v" x1="92" y1="76" x2="92" y2="284" />
+                <line id="cross-h" x1="92" y1="76" x2="92" y2="76" />
+              </g>
+
+              <!-- Nodes -->
+              <!-- R01: 0★ -> x=92, y=76 -->
+              <g class="map-node is-active" data-round="R01" data-ref="R01" role="button" tabindex="0" aria-label="R01 全球卫星遥感，0颗星，点击查看详情">
+                <circle class="node-pulse" cx="92" cy="76" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="92" cy="76" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="92" cy="76" r="10" fill="#0E4D92" />
+                <text x="114" y="72" font-size="12" font-weight="700" fill="#121417">R01 · 全球卫星遥感</text>
+                <text x="114" y="88" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">0★ · 13 项内存安检</text>
+              </g>
+
+              <!-- R05: 4★ -> x=316, y=132 -->
+              <g class="map-node" data-round="R05" data-ref="R05" role="button" tabindex="0" aria-label="R05 国家电力调度表格，4颗星，点击查看详情">
+                <circle class="node-pulse" cx="316" cy="132" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="316" cy="132" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="316" cy="132" r="11" fill="#121417" />
+                <text x="316" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#121417">R05 · 国家电力调度表格</text>
+                <text x="316" y="160" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">4★ · 448 项检查</text>
+              </g>
+
+              <!-- R02: 5★ -> x=372, y=202 -->
+              <g class="map-node" data-round="R02" data-ref="R02" role="button" tabindex="0" aria-label="R02 脑神经行为实验，5颗星，点击查看详情">
+                <circle class="node-pulse" cx="372" cy="202" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="372" cy="202" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="372" cy="202" r="13" fill="#121417" />
+                <text x="372" y="232" text-anchor="middle" font-size="12" font-weight="700" fill="#121417">R02 · 脑神经行为实验</text>
+                <text x="372" y="248" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">5★ · 962 项检查</text>
+              </g>
+
+              <!-- R04: 8★ -> x=540, y=146 -->
+              <g class="map-node" data-round="R04" data-ref="R04" role="button" tabindex="0" aria-label="R04 汽车芯片代码安检，8颗星，点击查看详情">
+                <circle class="node-pulse" cx="540" cy="146" r="22" fill="#F7EBE8" stroke="#A63A2B" stroke-width="1" />
+                <circle class="node-focus-ring" cx="540" cy="146" r="26" fill="none" stroke="#A63A2B" stroke-width="2" />
+                <circle class="node-dot" cx="540" cy="146" r="10" fill="#A63A2B" />
+                <text x="540" y="114" text-anchor="middle" font-size="12" font-weight="700" fill="#A63A2B">R04 · 汽车芯片代码安检</text>
+                <text x="540" y="176" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">8★ · 152 项检查</text>
+              </g>
+
+              <!-- R03: 9★ -> x=596, y=218 -->
+              <g class="map-node" data-round="R03" data-ref="R03" role="button" tabindex="0" aria-label="R03 软件崩溃报警系统，9颗星，点击查看详情">
+                <circle class="node-pulse" cx="596" cy="218" r="22" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1" />
+                <circle class="node-focus-ring" cx="596" cy="218" r="26" fill="none" stroke="#0E4D92" stroke-width="2" />
+                <circle class="node-dot" cx="596" cy="218" r="11" fill="#121417" />
+                <text x="580" y="250" text-anchor="middle" font-size="12" font-weight="700" fill="#121417">R03 · 软件崩溃报警系统</text>
+                <text x="580" y="266" text-anchor="middle" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#4E5258">9★ · 311 项检查</text>
+              </g>
+            </svg>
+            <div class="map-caption">
+              <span>提示：点击圆点可切换右侧说明；圆点大小示意自动检查题量，不代表唯一价值。</span>
+              <span>纵轴为应用影响层级定性示意</span>
+            </div>
+            <div class="map-quick-list" role="group" aria-label="快速选择展品">
+              <button type="button" class="map-chip is-active" data-round="R01" data-ref="R01">R01 遥感 (0★)</button>
+              <button type="button" class="map-chip" data-round="R02" data-ref="R02">R02 脑科学 (5★)</button>
+              <button type="button" class="map-chip" data-round="R03" data-ref="R03">R03 崩溃报警 (9★)</button>
+              <button type="button" class="map-chip" data-round="R04" data-ref="R04">R04 芯片安检 (8★)</button>
+              <button type="button" class="map-chip" data-round="R05" data-ref="R05">R05 电力表格 (4★)</button>
+            </div>
+          </div>
+
+          <aside class="map-inspector" id="map-inspector" aria-live="polite">
+            <div>
+              <div class="inspector-top">
+                <span id="insp-id">EXHIBIT 01 · R01</span>
+                <span class="inspector-stars" id="insp-stars">0 颗星 · GPL-3.0</span>
+              </div>
+              <h3 class="inspector-domain" id="insp-domain">全球卫星遥感</h3>
+              <div class="inspector-repo" id="insp-repo" translate="no">ec-jrc/jeolib-jiplib</div>
+
+              <div class="inspector-row">
+                <div class="inspector-key">到底出了什么事</div>
+                <p class="inspector-val" id="insp-problem">把同一张卫星图拿来和自己比较时，工具提前扔掉了旧图纸却还想再看一眼，导致程序可能崩溃或读错数据。</p>
+              </div>
+              <div class="inspector-row">
+                <div class="inspector-key">怎么修好的</div>
+                <p class="inspector-val" id="insp-fix">遇到自己比自己时先留一份备份，同时顺手修好了自动生成代码里另外两处隐藏漏洞。</p>
+              </div>
+              <div class="inspector-row">
+                <div class="inspector-key">用大白话说验证</div>
+                <p class="inspector-val" id="insp-proof">本机 13 项内存安检全部亮绿灯（诚实说明：暂缺 Linux 实机复跑）。</p>
+              </div>
+            </div>
+
+            <div class="inspector-links">
+              <a id="insp-guide" href="./03_小白可读报告/R01_jeolib-jiplib_小白指南.html">阅读小白指南</a>
+              <a id="insp-pr" href="https://github.com/ec-jrc/jeolib-jiplib/pull/16" target="_blank" rel="noopener noreferrer">查看 GitHub PR ↗</a>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ACT 3: 6 DUAL-AXIS STYLE & LOGIC LAB ==================== -->
+    <section id="style-lab" class="act">
+      <div class="wrap">
+        <div class="act-kicker">
+          <span>ACT 03</span>
+          <span class="act-sep">/</span>
+          <span class="act-cn">视觉 × 逻辑 6 大方向实时试穿台</span>
+        </div>
+        <h2 class="act-title">换一套皮囊，也换一种讲故事的方式</h2>
+        <p class="act-lead">
+          前五轮的小白报告长得几乎一个模子，也夹杂了不少技术黑话。下面我们用同一桩真实案例——<strong>帮电力调度工具治好“把 32.15 排在 32.9 前面”的错位乌龙</strong>——现场试穿 6 套完全不同的组合。点选 A–F，配色、字体、结构顺序、文案语气和图解画法会<strong>同步变身</strong>。
+        </p>
+
+        <div class="lab-tabs-wrap">
+          <div class="lab-tablist" role="tablist" aria-label="六大报告风格与叙事逻辑切换">
+            <button type="button" class="lab-tab" role="tab" id="tab-A" aria-selected="true" aria-controls="panel-stage" tabindex="0" data-arch="A">
+              <span class="lab-tab-code"><span>A</span><span>01 / 06</span></span>
+              <span class="lab-tab-name">科学刊物长文风</span>
+              <span class="lab-tab-flow">× 悬疑破案叙事流</span>
+            </button>
+            <button type="button" class="lab-tab" role="tab" id="tab-B" aria-selected="false" aria-controls="panel-stage" tabindex="-1" data-arch="B">
+              <span class="lab-tab-code"><span>B</span><span>02 / 06</span></span>
+              <span class="lab-tab-name">极简美术馆策展风</span>
+              <span class="lab-tab-flow">× 三步极简结论流</span>
+            </button>
+            <button type="button" class="lab-tab" role="tab" id="tab-C" aria-selected="false" aria-controls="panel-stage" tabindex="-1" data-arch="C">
+              <span class="lab-tab-code"><span>C</span><span>03 / 06</span></span>
+              <span class="lab-tab-name">精密仪器暗色实验室风</span>
+              <span class="lab-tab-flow">× 动手先玩再懂流</span>
+            </button>
+            <button type="button" class="lab-tab" role="tab" id="tab-D" aria-selected="false" aria-controls="panel-stage" tabindex="-1" data-arch="D">
+              <span class="lab-tab-code"><span>D</span><span>04 / 06</span></span>
+              <span class="lab-tab-name">温暖科普绘本分镜风</span>
+              <span class="lab-tab-flow">× 纯生活比喻剧场流</span>
+            </button>
+            <button type="button" class="lab-tab" role="tab" id="tab-E" aria-selected="false" aria-controls="panel-stage" tabindex="-1" data-arch="E">
+              <span class="lab-tab-code"><span>E</span><span>05 / 06</span></span>
+              <span class="lab-tab-name">不对称 Bento 发布会摘要风</span>
+              <span class="lab-tab-flow">× 金字塔总分速览流</span>
+            </button>
+            <button type="button" class="lab-tab" role="tab" id="tab-F" aria-selected="false" aria-controls="panel-stage" tabindex="-1" data-arch="F">
+              <span class="lab-tab-code"><span>F</span><span>06 / 06</span></span>
+              <span class="lab-tab-name">田野调查工程手账风</span>
+              <span class="lab-tab-flow">× 朋友聊天问答流（Q&amp;A）</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="lab-viewport-shell">
+          <div class="lab-font-bar" role="group" aria-label="字体精调">
+            <span class="lab-font-label">字体精调：</span>
+            <div class="lab-font-group">
+              <button type="button" class="font-chip" data-font-choice="f1" aria-pressed="false"><span class="font-chip-code">F1</span>现代纯净黑体</button>
+              <button type="button" class="font-chip" data-font-choice="f2" aria-pressed="true"><span class="font-chip-code">F2</span>杂志衬线配黑体</button>
+              <button type="button" class="font-chip" data-font-choice="f3" aria-pressed="false"><span class="font-chip-code">F3</span>瑞士工业几何体</button>
+              <button type="button" class="font-chip" data-font-choice="f4" aria-pressed="false"><span class="font-chip-code">F4</span>轻盈书卷体</button>
+            </div>
+          </div>
+          <div id="panel-stage" role="tabpanel" aria-labelledby="tab-A" data-font="f2" class="lab-stage stage-A"></div>
+
+          <div class="lab-meta-bar" id="lab-meta-bar">
+            <div class="token-list" id="lab-tokens"></div>
+            <div id="lab-grammar"></div>
+          </div>
+
+          <div class="pref-bar">
+            <div class="pref-pickers">
+              <div class="pref-field">
+                <label for="pick-visual">视觉皮囊（可独立混搭）</label>
+                <select id="pick-visual">
+                  <option value="A">A · 科学刊物长文风</option>
+                  <option value="B">B · 极简美术馆策展风</option>
+                  <option value="C">C · 精密仪器暗色实验室风</option>
+                  <option value="D">D · 温暖科普绘本分镜风</option>
+                  <option value="E">E · 不对称 Bento 发布会摘要风</option>
+                  <option value="F">F · 田野调查工程手账风</option>
+                </select>
+              </div>
+              <div class="pref-field">
+                <label for="pick-logic">讲故事顺序（可独立混搭）</label>
+                <select id="pick-logic">
+                  <option value="A">A · 悬疑破案叙事流</option>
+                  <option value="B">B · 三步极简结论流</option>
+                  <option value="C">C · 动手先玩再懂流</option>
+                  <option value="D">D · 纯生活比喻剧场流</option>
+                  <option value="E">E · 金字塔总分速览流</option>
+                  <option value="F">F · 朋友聊天问答流（Q&amp;A）</option>
+                </select>
+              </div>
+            </div>
+            <div class="pref-actions">
+              <span class="copy-feedback" id="copy-feedback" aria-live="polite"></span>
+              <button type="button" class="btn-solid" id="btn-copy-pref">复制我的偏好</button>
+            </div>
+            <textarea class="copy-fallback" id="copy-fallback" rows="2" readonly aria-label="偏好文本（供手动复制）"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ACT 4: FIVE CURATED EXHIBITS ==================== -->
+    <section id="exhibits" class="act">
+      <div class="wrap">
+        <div class="act-kicker">
+          <span>ACT 04</span>
+          <span class="act-sep">/</span>
+          <span class="act-cn">第一季五件真实展品</span>
+        </div>
+        <h2 class="act-title">R01–R05 存档陈列</h2>
+        <p class="act-lead">
+          每一行都是一次真实的开源义诊，统一附带小白指南、技术复核文档、补丁文件与已提交的 GitHub 合并请求。第一季五份 HTML 小白指南均保留旧版样式基准（v1），便于和未来 R06–R10 的新风格直观对比。
+        </p>
+
+        <div class="filter-bar">
+          <div class="filter-tabs" role="tablist" aria-label="按编程语言筛选展品">
+            <button type="button" class="filter-btn" role="tab" aria-selected="true" tabindex="0" data-lang="all">全部 (5)</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="Python">Python (3)</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="C++">C++ (1)</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" tabindex="-1" data-lang="TypeScript">TypeScript (1)</button>
+          </div>
+          <span class="filter-count" id="filter-count">当前显示 5 / 5 件</span>
+        </div>
+
+        <div class="exhibit-list" id="exhibit-list">
+          <!-- EX-01 -->
+          <article class="exhibit-row" data-lang="C++">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-01</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="卫星遥感网格徽章">
+                <rect x="4" y="4" width="28" height="28" fill="none" stroke="#121417" stroke-width="1.5" />
+                <line x1="13.3" y1="4" x2="13.3" y2="32" stroke="#D8D4CC" stroke-width="1" />
+                <line x1="22.6" y1="4" x2="22.6" y2="32" stroke="#D8D4CC" stroke-width="1" />
+                <line x1="4" y1="13.3" x2="32" y2="13.3" stroke="#D8D4CC" stroke-width="1" />
+                <line x1="4" y1="22.6" x2="32" y2="22.6" stroke="#D8D4CC" stroke-width="1" />
+                <rect x="13.3" y="13.3" width="9.3" height="9.3" fill="#0E4D92" />
+                <rect x="22.6" y="4" width="9.4" height="9.3" fill="#A63A2B" opacity="0.85" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">全球卫星遥感图像处理</h3>
+                <span class="ex-badge-legacy">第一季旧版样式基准 (v1)</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">ec-jrc/jeolib-jiplib</span>
+                <span>0★ · GPL-3.0</span>
+                <span translate="no">C++</span>
+              </div>
+              <span class="ex-status">PR #16 已提交 · 待审核</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">把同一张卫星图拿来和自己比较时，程序误把旧副本提前扔掉却还想读取，导致隐患崩溃；我们补上自比较保护，并顺手修了另外两处代码生成小坑。</p>
+              <p class="ex-proof">验证：本机 13 项内存安全安检全部通过，生成器实跑无误（诚实说明：暂缺 Linux 实机复跑）。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R01_jeolib-jiplib_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R01_jeolib-jiplib_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R01_jeolib-jiplib_issue15.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/ec-jrc/jeolib-jiplib/pull/16" target="_blank" rel="noopener noreferrer">GitHub PR #16 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-02 -->
+          <article class="exhibit-row" data-lang="Python">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-02</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="行为实验时间轴徽章">
+                <line x1="3" y1="22" x2="33" y2="22" stroke="#121417" stroke-width="1.5" />
+                <polyline points="4,22 9,22 11,10 14,22 20,22 22,14 25,22 32,22" fill="none" stroke="#0E4D92" stroke-width="1.8" />
+                <circle cx="11" cy="10" r="2.2" fill="#A63A2B" />
+                <circle cx="22" cy="14" r="2.2" fill="#0E4D92" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">脑神经行为实验分析</h3>
+                <span class="ex-badge-legacy">第一季旧版样式基准 (v1)</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">crnolan/behapy</span>
+                <span>5★ · GPL-3.0</span>
+                <span translate="no">Python</span>
+              </div>
+              <span class="ex-status">PR #52 已提交 · 待审核</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">科研人员统计小白鼠动作事件时，遇到并列记录会重复计数、换种写法传参还会直接闪退；我们修好了这四处卡点，让实验时间轴统计稳稳当当。</p>
+              <p class="ex-proof">验证：针对性检查 58 项全过（零警告），全套非界面检查 962 项全部通过。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R02_behapy_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R02_behapy_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R02_behapy_issues24-25.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/crnolan/behapy/pull/52" target="_blank" rel="noopener noreferrer">GitHub PR #52 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-03 -->
+          <article class="exhibit-row" data-lang="TypeScript">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-03</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="空信封与限流便签徽章">
+                <rect x="4" y="9" width="28" height="19" fill="none" stroke="#121417" stroke-width="1.5" />
+                <polyline points="4,9 18,20 32,9" fill="none" stroke="#0E4D92" stroke-width="1.6" />
+                <circle cx="29" cy="9" r="3" fill="#A63A2B" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">软件崩溃报警系统接口</h3>
+                <span class="ex-badge-legacy">第一季旧版样式基准 (v1)</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">BugSplat-Git/bugsplat-js-api-client</span>
+                <span>9★ · MIT</span>
+                <span translate="no">TypeScript</span>
+              </div>
+              <span class="ex-status">PR #185 已提交 · 待审核</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">服务器限流寄来一只“空信封”时，取件工具非要硬拆，结果报出让人摸不着头脑的错；我们统一加了“先看是不是空的”护栏，并顺手修好一处漏传信封头的问题。</p>
+              <p class="ex-proof">验证：打包与规范体检全绿，整套 311 项自动检查全部通过（新增 36 项），模拟实测 5 项全过。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R03_bugsplat_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R03_bugsplat_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R03_bugsplat_issue179.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185" target="_blank" rel="noopener noreferrer">GitHub PR #185 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-04 -->
+          <article class="exhibit-row" data-lang="Python">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-04</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="匹配耗时曲线平缓徽章">
+                <path d="M4,28 Q16,27 20,7" fill="none" stroke="#A63A2B" stroke-width="1.6" stroke-dasharray="3 2" />
+                <line x1="4" y1="28" x2="32" y2="23" stroke="#0E4D92" stroke-width="2" />
+                <circle cx="32" cy="23" r="2.2" fill="#0E4D92" />
+                <line x1="4" y1="30" x2="32" y2="30" stroke="#D8D4CC" stroke-width="1" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">汽车芯片代码安检工具</h3>
+                <span class="ex-badge-legacy">第一季旧版样式基准 (v1)</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">melexis/warnings-plugin</span>
+                <span>8★ · Apache-2.0</span>
+                <span translate="no">Python</span>
+              </div>
+              <span class="ex-status">PR #193 已提交 · 待审核</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">校对员检查长日志时一旦没找到关键词就会从头反复倒腾，六千字能卡住近两秒；我们改写规则让它一遍扫完，顺手修好了多处认错文件路径和漏看标题的细节。</p>
+              <p class="ex-proof">验证：书写体检零毛病，全套 152 项检查通过（含新增 11 子测试；另有 16 项为原有跨平台差异），五万字极端测试最慢仅 7 毫秒。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R04_warnings-plugin_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R04_warnings-plugin_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R04_warnings-plugin_issue162.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/melexis/warnings-plugin/pull/193" target="_blank" rel="noopener noreferrer">GitHub PR #193 ↗</a>
+            </div>
+          </article>
+
+          <!-- EX-05 -->
+          <article class="exhibit-row" data-lang="Python">
+            <div class="ex-id-col">
+              <span class="ex-code">EX-05</span>
+              <svg class="ex-emblem" viewBox="0 0 36 36" aria-label="按数字排序的书脊徽章">
+                <rect x="6" y="13" width="6" height="17" fill="none" stroke="#121417" stroke-width="1.5" />
+                <rect x="15" y="9" width="6" height="21" fill="#E6EEF7" stroke="#0E4D92" stroke-width="1.5" />
+                <rect x="24" y="6" width="6" height="24" fill="#0E4D92" stroke="#0E4D92" stroke-width="1.5" />
+                <line x1="4" y1="30" x2="32" y2="30" stroke="#121417" stroke-width="1.5" />
+              </svg>
+            </div>
+            <div>
+              <div class="ex-head-line">
+                <h3 class="ex-domain">国家电力调度表格解析</h3>
+                <span class="ex-badge-legacy">第一季旧版样式基准 (v1)</span>
+              </div>
+              <div class="ex-meta">
+                <span translate="no">rjmalves/cfinterface</span>
+                <span>4★ · MIT</span>
+                <span translate="no">Python</span>
+              </div>
+              <span class="ex-status">PR #39 已提交 · 待审核</span>
+            </div>
+            <div class="ex-body-col">
+              <p class="ex-story">挑说明书时像查字典那样逐字比大小，把新版 32.15 当成比 32.9 旧，导致一整张电力表不报错却悄悄读错列；我们教会它按完整数字排队，带前缀字母也不打架。</p>
+              <p class="ex-proof">验证：整套 448 项自动考题全通过（新增 29 项，改动模块每一行均被测到），书写与类型体检全绿。</p>
+            </div>
+            <div class="ex-links">
+              <a class="ex-link-primary" href="./03_小白可读报告/R05_cfinterface_小白指南.html">小白指南 HTML</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R05_cfinterface_技术报告.md">技术报告 (.md)</a>
+              <a class="ex-link-secondary" href="./02_技术报告与补丁/R05_cfinterface_issue36.patch">补丁 (.patch)</a>
+              <a class="ex-link-secondary" href="https://github.com/rjmalves/cfinterface/pull/39" target="_blank" rel="noopener noreferrer">GitHub PR #39 ↗</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ACT 5: R06–R10 EVOLUTION & FOOTER ==================== -->
+    <section id="charter" class="act-tight">
+      <div class="wrap">
+        <div class="act-kicker">
+          <span>ACT 05</span>
+          <span class="act-sep">/</span>
+          <span class="act-cn">R06–R10 偏好进化计划与透明准则</span>
+        </div>
+        <h2 class="act-title">下一步：让报告长得更好看，也更好懂</h2>
+        <div class="charter-grid">
+          <div class="charter-col">
+            <div class="charter-num">01 / 宁缺毋滥</div>
+            <h3>不为凑数制造噪音</h3>
+            <p>第一季已主动跳过 90 多个候选仓库——只要发现问题已修复、别人正在修、作者计划退役或明确不收外部补丁，就立刻转身离开，把算力留给真正需要帮助的小项目。</p>
+          </div>
+          <div class="charter-col">
+            <div class="charter-num">02 / 偏好进化</div>
+            <h3>R06–R10 实测收敛</h3>
+            <p>接下来五轮将按你的 A–F 试穿选择（也可以把视觉风格与讲故事顺序混搭），逐轮打磨并记录反馈，最终沉淀成一份专属于你的报告生成规范。</p>
+          </div>
+          <div class="charter-col">
+            <div class="charter-num">03 / 真测把关</div>
+            <h3>机器干活，人类拍板</h3>
+            <p>每一份补丁都在本地环境真实跑完检查，测试数字与客观局限一律摊开写明；所有对外提交均经人类监督审核，做到对小项目维护者真正尊重。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div>
+          <strong>ComputeDown · 算力下乡展厅</strong>
+          <div>High Compute, Low Stars, Real Impact.</div>
+        </div>
+        <div class="footer-links">
+          <a href="./00_项目总控与交接/01_进度与PR台账.md">进度与 PR 台账</a>
+          <a href="./00_项目总控与交接/02_报告审美偏好实验记录.md">审美偏好实验记录</a>
+          <a href="./00_项目总控与交接/00_文件管理规则.md">文件管理规则</a>
+          <a href="./README.md">项目说明 README</a>
+          <a href="./LICENSE">MIT 协议</a>
+        </div>
+      </div>
+      <div class="provenance-strip" aria-label="开源参考来源">
+        <div class="provenance-head">
+          <strong>站在巨人肩膀上 · 本展厅与试穿台吸收的开源实践</strong>
+          <a href="./.agents/skills/computedown-report-lab/references/github-best-practices.md">查看完整参考笔记</a>
+        </div>
+        <div class="provenance-list" translate="no">
+          <a href="https://github.com/edwardtufte/tufte-css" target="_blank" rel="noopener noreferrer">edwardtufte/tufte-css</a>
+          <a href="https://github.com/distillpub/template" target="_blank" rel="noopener noreferrer">distillpub/template</a>
+          <a href="https://github.com/ncase/trust" target="_blank" rel="noopener noreferrer">ncase/trust</a>
+          <a href="https://github.com/russellsamora/scrollama" target="_blank" rel="noopener noreferrer">russellsamora/scrollama</a>
+          <a href="https://github.com/anthropics/skills" target="_blank" rel="noopener noreferrer">anthropics/skills</a>
+          <a href="https://github.com/nicobailon/visual-explainer" target="_blank" rel="noopener noreferrer">nicobailon/visual-explainer</a>
+          <a href="https://github.com/pbakaus/impeccable" target="_blank" rel="noopener noreferrer">pbakaus/impeccable</a>
+          <a href="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill" target="_blank" rel="noopener noreferrer">nextlevelbuilder/ui-ux-pro-max-skill</a>
+          <a href="https://github.com/zarazhangrui/frontend-slides" target="_blank" rel="noopener noreferrer">zarazhangrui/frontend-slides</a>
+          <a href="https://github.com/vercel-labs/agent-skills" target="_blank" rel="noopener noreferrer">vercel-labs/agent-skills</a>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        许可证说明：本展厅、文档与小白指南采用 MIT 许可证；各轮导出的补丁文件遵循对应上游开源项目的协议（R01 / R02 为 GPL-3.0，R03 / R05 为 MIT，R04 为 Apache-2.0）。本页面为单文件离线 HTML，零外部字体与第三方脚本依赖。
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ================= Act 2: Star Map Interactive Data ================= */
+      const EXHIBITS = {
+        R01: {
+          id: 'EXHIBIT 01 · R01',
+          stars: '0 颗星 · GPL-3.0',
+          domain: '全球卫星遥感',
+          repo: 'ec-jrc/jeolib-jiplib',
+          problem: '把同一张卫星图拿来和自己比较时，工具提前扔掉了旧图纸却还想再看一眼，导致程序可能崩溃或读错数据。',
+          fix: '遇到自己比自己时先留一份备份，同时顺手修好了自动生成代码里另外两处隐藏漏洞。',
+          proof: '本机 13 项内存安全安检全部亮绿灯（诚实说明：暂缺 Linux 实机复跑）。',
+          guide: './03_小白可读报告/R01_jeolib-jiplib_小白指南.html',
+          pr: 'https://github.com/ec-jrc/jeolib-jiplib/pull/16',
+          x: 92, y: 76, color: '#0E4D92'
+        },
+        R02: {
+          id: 'EXHIBIT 02 · R02',
+          stars: '5 颗星 · GPL-3.0',
+          domain: '脑神经行为实验',
+          repo: 'crnolan/behapy',
+          problem: '统计小白鼠动作事件时，遇到并列记录会重复计数、换种写法传参还会直接闪退，影响科研表格整理。',
+          fix: '一次性修好四处卡点：并列去重、兼容不同清单写法、默认分组标签与边界值处理。',
+          proof: '针对性检查 58 项全过（零警告），全套非界面检查 962 项全部通过。',
+          guide: './03_小白可读报告/R02_behapy_小白指南.html',
+          pr: 'https://github.com/crnolan/behapy/pull/52',
+          x: 372, y: 202, color: '#0E4D92'
+        },
+        R03: {
+          id: 'EXHIBIT 03 · R03',
+          stars: '9 颗星 · MIT',
+          domain: '软件崩溃报警系统',
+          repo: 'BugSplat-Git/bugsplat-js-api-client',
+          problem: '服务器限流寄来一只空信封时，取件工具非要硬拆，结果报出让人摸不着头脑的解析错误。',
+          fix: '统一加了先检查是不是空信封的护栏，并顺手修好一处漏传信封头的问题。',
+          proof: '打包与规范体检全绿，整套 311 项自动检查全部通过（新增 36 项），模拟实测 5 项全过。',
+          guide: './03_小白可读报告/R03_bugsplat_小白指南.html',
+          pr: 'https://github.com/BugSplat-Git/bugsplat-js-api-client/pull/185',
+          x: 596, y: 218, color: '#0E4D92'
+        },
+        R04: {
+          id: 'EXHIBIT 04 · R04',
+          stars: '8 颗星 · Apache-2.0',
+          domain: '汽车芯片代码安检',
+          repo: 'melexis/warnings-plugin',
+          problem: '校对员检查长日志时一旦没找到关键词就会从头反复倒腾，六千字卡住近两秒，还常误认路径和汇总行。',
+          fix: '改写匹配规则让它从头到尾一遍扫完，同时补齐 Windows 盘符、空格括号路径与换行细节。',
+          proof: '书写体检零毛病，全套 152 项检查通过（含新增 11 子测试；另有 16 项原有跨平台差异），五万字最慢仅 7 毫秒。',
+          guide: './03_小白可读报告/R04_warnings-plugin_小白指南.html',
+          pr: 'https://github.com/melexis/warnings-plugin/pull/193',
+          x: 540, y: 146, color: '#A63A2B'
+        },
+        R05: {
+          id: 'EXHIBIT 05 · R05',
+          stars: '4 颗星 · MIT',
+          domain: '国家电力调度表格',
+          repo: 'rjmalves/cfinterface',
+          problem: '挑选说明书时逐字查字典，竟把新版 32.15 当成比旧版 32.9 还老，导致一整张电力表不报错却读歪。',
+          fix: '拆出字母前缀后按完整数字排大小，新旧书号混放也能精准对齐对应表格。',
+          proof: '整套 448 项自动考题全通过（新增 29 项，改动模块每一行都被测到），书写与类型体检全绿。',
+          guide: './03_小白可读报告/R05_cfinterface_小白指南.html',
+          pr: 'https://github.com/rjmalves/cfinterface/pull/39',
+          x: 316, y: 132, color: '#0E4D92'
+        }
+      };
+
+      const inspId = document.getElementById('insp-id');
+      const inspStars = document.getElementById('insp-stars');
+      const inspDomain = document.getElementById('insp-domain');
+      const inspRepo = document.getElementById('insp-repo');
+      const inspProblem = document.getElementById('insp-problem');
+      const inspFix = document.getElementById('insp-fix');
+      const inspProof = document.getElementById('insp-proof');
+      const inspGuide = document.getElementById('insp-guide');
+      const inspPr = document.getElementById('insp-pr');
+      const crossV = document.getElementById('cross-v');
+      const crossH = document.getElementById('cross-h');
+      const mapNodes = Array.prototype.slice.call(document.querySelectorAll('.map-node'));
+      const mapChips = Array.prototype.slice.call(document.querySelectorAll('.map-chip'));
+
+      function selectMapRound(key) {
+        const d = EXHIBITS[key];
+        if (!d) return;
+        inspId.textContent = d.id;
+        inspStars.textContent = d.stars;
+        inspDomain.textContent = d.domain;
+        inspRepo.textContent = d.repo;
+        inspProblem.textContent = d.problem;
+        inspFix.textContent = d.fix;
+        inspProof.textContent = d.proof;
+        inspGuide.setAttribute('href', d.guide);
+        inspPr.setAttribute('href', d.pr);
+
+        crossV.setAttribute('x1', d.x);
+        crossV.setAttribute('x2', d.x);
+        crossV.setAttribute('y1', d.y);
+        crossV.setAttribute('y2', 284);
+        crossV.setAttribute('stroke', d.color);
+
+        crossH.setAttribute('x1', 92);
+        crossH.setAttribute('x2', d.x);
+        crossH.setAttribute('y1', d.y);
+        crossH.setAttribute('y2', d.y);
+        crossH.setAttribute('stroke', d.color);
+
+        mapNodes.forEach(function (node) {
+          node.classList.toggle('is-active', node.getAttribute('data-round') === key);
+        });
+        mapChips.forEach(function (chip) {
+          chip.classList.toggle('is-active', chip.getAttribute('data-round') === key);
+        });
+      }
+
+      function setLinkedRef(refKey) {
+        document.querySelectorAll('[data-ref]').forEach(function (el) {
+          el.classList.toggle('is-linked', Boolean(refKey) && el.getAttribute('data-ref') === refKey);
+        });
+      }
+
+      mapNodes.forEach(function (node) {
+        const key = node.getAttribute('data-round');
+        node.addEventListener('click', function () { selectMapRound(key); });
+        node.addEventListener('mouseenter', function () {
+          setLinkedRef(key);
+          selectMapRound(key);
+        });
+        node.addEventListener('mouseleave', function () { setLinkedRef(''); });
+        node.addEventListener('focus', function () { setLinkedRef(key); });
+        node.addEventListener('blur', function () { setLinkedRef(''); });
+        node.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectMapRound(key);
+          }
+        });
+      });
+
+      mapChips.forEach(function (chip) {
+        const key = chip.getAttribute('data-round');
+        chip.addEventListener('click', function () { selectMapRound(key); });
+        chip.addEventListener('mouseenter', function () { setLinkedRef(key); });
+        chip.addEventListener('mouseleave', function () { setLinkedRef(''); });
+        chip.addEventListener('focus', function () { setLinkedRef(key); });
+        chip.addEventListener('blur', function () { setLinkedRef(''); });
+      });
+
+      /* ================= Act 3: 6 Dual-Axis Archetypes Lab ================= */
+      const ARCHETYPES = {
+        A: {
+          code: 'A',
+          name: '科学刊物长文风',
+          logic: '悬疑破案叙事流',
+          bg: '#FAF7F2',
+          accent: '#9E2A2B',
+          fontLabel: '衬线大标题 + 黑体正文',
+          grammar: '0–2px 极简细线 · 零阴影 · 侧栏图解'
+        },
+        B: {
+          code: 'B',
+          name: '极简美术馆策展风',
+          logic: '三步极简结论流',
+          bg: '#FFFFFF',
+          accent: '#0047FF',
+          fontLabel: '紧排粗无衬线 + 等宽索引',
+          grammar: '0px 纯直角 · 零圆角胶囊 · 三栏留白'
+        },
+        C: {
+          code: 'C',
+          name: '精密仪器暗色实验室风',
+          logic: '动手先玩再懂流',
+          bg: '#0C1117',
+          accent: '#3FB950',
+          fontLabel: '冷静界面体 + 遥测等宽体',
+          grammar: '6px 模组面板 · 点阵底图 · 顶部先玩'
+        },
+        D: {
+          code: 'D',
+          name: '温暖科普绘本分镜风',
+          logic: '纯生活比喻剧场流',
+          bg: '#FFF9F0',
+          accent: '#B53D24',
+          fontLabel: '楷体标题 + 柔和正文',
+          grammar: '手绘墨线框 · 实色偏移纸影 · 四格分镜'
+        },
+        E: {
+          code: 'E',
+          name: '不对称 Bento 发布会摘要风',
+          logic: '金字塔总分速览流',
+          bg: '#F2F4F8',
+          accent: '#4338CA',
+          fontLabel: '现代展示黑体 + 清晰正文',
+          grammar: '16px 单层磁贴 · 主次分明 · 零套娃边框'
+        },
+        F: {
+          code: 'F',
+          name: '田野调查工程手账风',
+          logic: '朋友聊天问答流（Q&A）',
+          bg: '#EFEADF',
+          accent: '#1B4965',
+          fontLabel: '报头衬线 + 清晰黑体正文',
+          grammar: '0px 报刊双线 · 零阴影 · 档案印章'
+        }
+      };
+
+      const FONT_VOICES = {
+        f1: { code: 'F1', name: '现代纯净黑体', desc: 'Segoe UI Variable Display w600 / Text' },
+        f2: { code: 'F2', name: '杂志衬线配黑体', desc: 'Sitka Display + Noto Serif SC w600 / Text' },
+        f3: { code: 'F3', name: '瑞士工业几何体', desc: 'Bahnschrift + Noto Sans SC w600 / Text' },
+        f4: { code: 'F4', name: '轻盈书卷体', desc: 'Sitka Subheading + Noto Serif SC w500 / 行距 1.85' }
+      };
+
+      const COMPARE_PRESETS = {
+        p1: {
+          req: '32.15',
+          shelf: '32.9',
+          oldVerdict: '32.15 < 32.9',
+          oldMsg: '旧规矩错判：把“1”看成比“9”小，误把 32.15 当旧书',
+          newVerdict: '32.15 > 32.9',
+          newMsg: '新规矩对齐：看完整数字 15 大于 9，精准选用新版 32.15',
+          oldA: 34, oldB: 78,
+          newA: 82, newB: 44
+        },
+        p2: {
+          req: '32.10',
+          shelf: '32.2',
+          oldVerdict: '32.10 < 32.2',
+          oldMsg: '旧规矩错判：逐字比到“1”和“2”，反向判成 32.2 更新',
+          newVerdict: '32.10 > 32.2',
+          newMsg: '新规矩对齐：整串数字 10 大于 2，稳稳排在正确位置',
+          oldA: 30, oldB: 68,
+          newA: 78, newB: 32
+        },
+        p3: {
+          req: '32.15.1_coin',
+          shelf: '32.9',
+          oldVerdict: '带后缀也错位',
+          oldMsg: '旧规矩错判：字母尾巴没拆开，依然被判成比 32.9 旧',
+          newVerdict: '32.15.1_coin > 32.9',
+          newMsg: '新规矩对齐：先比主体数字再留后缀，混放也不打架',
+          oldA: 32, oldB: 76,
+          newA: 86, newB: 44
+        }
+      };
+
+      const stageEl = document.getElementById('panel-stage');
+      const labTokensEl = document.getElementById('lab-tokens');
+      const labGrammarEl = document.getElementById('lab-grammar');
+      const labTabs = Array.prototype.slice.call(document.querySelectorAll('.lab-tab'));
+      const fontChips = Array.prototype.slice.call(document.querySelectorAll('.font-chip'));
+      const pickVisual = document.getElementById('pick-visual');
+      const pickLogic = document.getElementById('pick-logic');
+      const btnCopyPref = document.getElementById('btn-copy-pref');
+      const copyFeedback = document.getElementById('copy-feedback');
+      const copyFallback = document.getElementById('copy-fallback');
+
+      // Sub-states inside each archetype so interactions persist smoothly
+      const state = {
+        arch: 'A',
+        font: 'f2',
+        aStep: 0,
+        bMode: 'before',
+        cMode: 'old',
+        cPreset: 'p1',
+        dFixed: false,
+        eSelected: 'hero',
+        fTab: 'qa',
+        fNotes: true
+      };
+
+      function renderA() {
+        const steps = [
+          {
+            tag: '01 · 案发现场',
+            text: '一份巴西电网数据表全程没有报错，却把整列发电数字静静读歪了一格。',
+            cap: '图注：表格不报警才最危险——表面风平浪静，底层数字却已悄悄错位。',
+            active: [0]
+          },
+          {
+            tag: '02 · 抓现行',
+            text: '翻开排书规则，管理员居然只盯着小数点后第一个字：看见“1”比“9”小，就把新出的 32.15 塞到了旧版 32.9 前面。',
+            cap: '图注：红线标出误判点——只看首位字符时，“1”误导管理员把新书当成旧册。',
+            active: [1]
+          },
+          {
+            tag: '03 · 改规矩',
+            text: '教会他先把“32”和“15”读成完整的数，再把字母前后缀单独留好，新旧书号立刻归位。',
+            cap: '图注：新标尺按完整整数排序，32.15 稳稳排在 32.9 右侧。',
+            active: [2]
+          },
+          {
+            tag: '04 · 结案验证',
+            text: '整套 448 项考题全部过关，还专门新加 29 道考题锁死这个漏洞，目前已送交作者审核。',
+            cap: '图注：改动处的每一行都经过验证，电力表格恢复逐列对齐。',
+            active: [3]
+          }
+        ];
+        const cur = steps[state.aStep];
+        const isFixed = state.aStep >= 2;
+        const svg =
+          '<svg viewBox="0 0 360 220" role="img" aria-label="科学刊物案件图解：展示 32.9 与 32.15 的位置反转">' +
+          '<rect x="0" y="0" width="360" height="220" fill="#FAF7F2" />' +
+          '<line x1="28" y1="36" x2="332" y2="36" stroke="#DCD4C8" stroke-width="1" />' +
+          '<text x="28" y="26" font-family="Cascadia Mono, Consolas, monospace" font-size="10.5" fill="#5C554C">FIG. R05 — ' + (isFixed ? '修正后排序轴' : '旧规矩字典轴') + '</text>' +
+          '<line x1="36" y1="158" x2="324" y2="158" stroke="#171513" stroke-width="1.2" />' +
+          (isFixed
+            ? '<rect x="70" y="102" width="76" height="56" fill="#FFFFFF" stroke="#2B5962" stroke-width="1.5" />' +
+              '<text x="108" y="135" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#2B5962">32.9</text>' +
+              '<text x="108" y="178" text-anchor="middle" font-size="11" fill="#5C554C">旧版 · 在前</text>' +
+              '<rect x="208" y="74" width="84" height="84" fill="#2B5962" stroke="#2B5962" stroke-width="1.5" />' +
+              '<text x="250" y="121" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#FFFFFF">32.15</text>' +
+              '<text x="250" y="178" text-anchor="middle" font-size="11" font-weight="700" fill="#2B5962">新版 · 归位</text>' +
+              '<path d="M154 114 L203 114" stroke="#2B5962" stroke-width="1.5" marker-end="url(#cd-arrow)" />'
+            : '<rect x="70" y="88" width="84" height="70" fill="#F6E8E8" stroke="#9E2A2B" stroke-width="1.6" />' +
+              '<text x="112" y="126" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#9E2A2B">32.15</text>' +
+              '<text x="112" y="146" text-anchor="middle" font-size="10.5" fill="#9E2A2B">只看了“1”</text>' +
+              '<text x="112" y="178" text-anchor="middle" font-size="11" fill="#9E2A2B">被误塞在前面</text>' +
+              '<rect x="212" y="102" width="76" height="56" fill="#FFFFFF" stroke="#171513" stroke-width="1.2" />' +
+              '<text x="250" y="135" text-anchor="middle" font-family="Georgia, serif" font-size="18" font-weight="700" fill="#171513">32.9</text>' +
+              '<text x="250" y="178" text-anchor="middle" font-size="11" fill="#5C554C">误当成更新</text>' +
+              '<path d="M158 76 Q184 52 216 78" fill="none" stroke="#9E2A2B" stroke-width="1.4" stroke-dasharray="4 3" />' +
+              '<text x="186" y="54" text-anchor="middle" font-size="10.5" fill="#9E2A2B">1 &lt; 9 错判</text>') +
+          '<text x="28" y="205" font-size="10.5" fill="#5C554C">点击左侧步骤条，跟随侦探线索实时更新配图</text>' +
+          '</svg>';
+
+        const stepsHtml = steps.map(function (s, idx) {
+          return '<button type="button" class="arch-A-step' + (idx === state.aStep ? ' is-active' : '') + '" data-a-step="' + idx + '">' +
+            '<div class="arch-A-step-tag">' + s.tag + '</div>' +
+            '<p class="arch-A-step-text">' + s.text + '</p>' +
+            '</button>';
+        }).join('');
+
+        stageEl.innerHTML =
+          '<div class="arch-A-head">' +
+          '<div class="arch-A-kicker">案情卷宗 · R05 电网表格错位案</div>' +
+          '<h3 class="arch-A-title">它没有报错，却把整列数字读歪了</h3>' +
+          '</div>' +
+          '<div class="arch-A-grid">' +
+          '<div class="arch-A-steps">' + stepsHtml + '</div>' +
+          '<figure class="arch-A-figure" style="margin:0;">' + svg + '<figcaption class="arch-A-figcap">' + cur.cap + '</figcaption></figure>' +
+          '</div>';
+
+        stageEl.querySelectorAll('[data-a-step]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.aStep = Number(btn.getAttribute('data-a-step'));
+            renderStage();
+          });
+        });
+      }
+
+      function renderB() {
+        const after = state.bMode === 'after';
+        const svg =
+          '<svg viewBox="0 0 720 112" role="img" aria-label="极简瑞士标尺对比图">' +
+          '<line x1="20" y1="68" x2="700" y2="68" stroke="#0D0D0D" stroke-width="1.5" />' +
+          '<text x="20" y="24" font-family="Cascadia Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#0047FF">' +
+          (after ? 'FIG. 02 — 正序（按完整数值比较）' : 'FIG. 01 — 错序（按字典逐字比较）') +
+          '</text>' +
+          (after
+            ? '<rect x="120" y="42" width="120" height="26" fill="#FFFFFF" stroke="#0D0D0D" stroke-width="1.5" />' +
+              '<text x="180" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="#0D0D0D">32.9</text>' +
+              '<rect x="330" y="34" width="144" height="34" fill="#0047FF" />' +
+              '<text x="402" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">32.15 · 最新</text>' +
+              '<text x="180" y="92" text-anchor="middle" font-size="11" fill="#525252">第 9 版</text>' +
+              '<text x="402" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#0047FF">第 15 版（正确选为最新）</text>' +
+              '<line x1="252" y1="54" x2="323" y2="54" stroke="#0047FF" stroke-width="1.5" marker-end="url(#cd-arrow)" />'
+            : '<rect x="120" y="34" width="144" height="34" fill="#111111" />' +
+              '<text x="192" y="56" text-anchor="middle" font-size="14" font-weight="700" fill="#FFFFFF">32.15 · 错位</text>' +
+              '<rect x="350" y="42" width="120" height="26" fill="#FFFFFF" stroke="#0D0D0D" stroke-width="1.5" />' +
+              '<text x="410" y="59" text-anchor="middle" font-size="13" font-weight="700" fill="#0D0D0D">32.9</text>' +
+              '<text x="192" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#111111">误排前面（旧模板覆盖新表）</text>' +
+              '<text x="410" y="92" text-anchor="middle" font-size="11" fill="#525252">误判为更新</text>' +
+              '<line x1="274" y1="54" x2="340" y2="54" stroke="#0D0D0D" stroke-width="1.5" stroke-dasharray="4 3" />') +
+          '</svg>';
+
+        stageEl.innerHTML =
+          '<div class="arch-B-top">' +
+          '<div>' +
+          '<div class="arch-B-label">EXHIBIT R05 / CFINTERFACE</div>' +
+          '<h3 class="arch-B-title">三步看完这次修复</h3>' +
+          '</div>' +
+          '<div class="arch-B-toggle" role="group" aria-label="切换前后图解">' +
+          '<button type="button" data-b-mode="before" class="' + (!after ? 'is-active' : '') + '">FIG. 01 错序</button>' +
+          '<button type="button" data-b-mode="after" class="' + (after ? 'is-active' : '') + '">FIG. 02 正序</button>' +
+          '</div>' +
+          '</div>' +
+          '<div class="arch-B-rows">' +
+          '<div class="arch-B-col"><div class="arch-B-num">01 /</div><h4>坏在哪</h4><p>把 32.15 当成字典词，误排在 32.9 前面，旧模板覆盖了新数据。</p></div>' +
+          '<div class="arch-B-col"><div class="arch-B-num">02 /</div><h4>怎么修</h4><p>拆出前面的字头，剩下部分按真正的完整数字排大小。</p></div>' +
+          '<div class="arch-B-col"><div class="arch-B-num">03 /</div><h4>证据</h4><p><span class="mono-num">448 / 448</span> 自动考题通过；新改动处 <span class="mono-num">100%</span> 被测到。</p></div>' +
+          '</div>' +
+          '<div class="arch-B-diagram">' + svg + '</div>';
+
+        stageEl.querySelectorAll('[data-b-mode]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.bMode = btn.getAttribute('data-b-mode');
+            renderStage();
+          });
+        });
+      }
+
+      function renderC() {
+        const p = COMPARE_PRESETS[state.cPreset];
+        const isNew = state.cMode === 'new';
+        const barA = isNew ? p.newA : p.oldA;
+        const barB = isNew ? p.newB : p.oldB;
+        const colorA = isNew ? '#3FB950' : '#FFA198';
+        const wA = Math.round(barA * 2.5);
+        const wB = Math.round(barB * 2.5);
+
+        const svg =
+          '<svg viewBox="0 0 380 180" role="img" aria-label="暗色探针仪：实时比较新旧规矩排序结果">' +
+          '<defs><pattern id="dotC" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="0.9" fill="#2B3440" /></pattern></defs>' +
+          '<rect x="0" y="0" width="380" height="180" fill="#0C1117" />' +
+          '<rect x="0" y="0" width="380" height="180" fill="url(#dotC)" />' +
+          '<text x="16" y="24" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#8B949E">PROBE · ' + (isNew ? 'NEW_NUMERIC_RULE' : 'OLD_DICT_RULE') + '</text>' +
+          '<text x="16" y="64" font-family="SFMono-Regular, Consolas, monospace" font-size="12" fill="#E6EDF3">' + p.req + '</text>' +
+          '<rect x="130" y="49" width="225" height="20" rx="3" fill="#151B23" stroke="#2B3440" />' +
+          '<rect x="130" y="49" width="' + wA + '" height="20" rx="3" fill="' + colorA + '" />' +
+          '<text x="16" y="114" font-family="SFMono-Regular, Consolas, monospace" font-size="12" fill="#E6EDF3">' + p.shelf + '</text>' +
+          '<rect x="130" y="99" width="225" height="20" rx="3" fill="#151B23" stroke="#2B3440" />' +
+          '<rect x="130" y="99" width="' + wB + '" height="20" rx="3" fill="#58A6FF" />' +
+          '<line x1="130" y1="142" x2="355" y2="142" stroke="#2B3440" stroke-width="1" />' +
+          '<text x="130" y="160" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="#8B949E">位置权重较低（误作旧版）</text>' +
+          '<text x="355" y="160" text-anchor="end" font-family="SFMono-Regular, Consolas, monospace" font-size="10.5" fill="' + colorA + '">' + (isNew ? '对齐最新' : '警报：倒挂') + '</text>' +
+          '</svg>';
+
+        stageEl.innerHTML =
+          '<div class="arch-C-bar">' +
+          '<div class="arch-C-presets" role="group" aria-label="选择书号组合">' +
+          '<button type="button" class="arch-C-preset' + (state.cPreset === 'p1' ? ' is-active' : '') + '" data-c-preset="p1">32.15 vs 32.9</button>' +
+          '<button type="button" class="arch-C-preset' + (state.cPreset === 'p2' ? ' is-active' : '') + '" data-c-preset="p2">32.10 vs 32.2</button>' +
+          '<button type="button" class="arch-C-preset' + (state.cPreset === 'p3' ? ' is-active' : '') + '" data-c-preset="p3">32.15.1_coin vs 32.9</button>' +
+          '</div>' +
+          '<div class="arch-C-controls">' +
+          '<div class="arch-C-seg" role="group" aria-label="切换新旧规矩">' +
+          '<button type="button" data-c-mode="old" class="' + (!isNew ? 'is-old' : '') + '">旧规矩（' + p.req + ' &lt; ' + p.shelf + ' 错位）</button>' +
+          '<button type="button" data-c-mode="new" class="' + (isNew ? 'is-new' : '') + '">新规矩（' + p.req + ' &gt; ' + p.shelf + ' 对齐）</button>' +
+          '</div>' +
+          '</div>' +
+          '</div>' +
+          '<div class="arch-C-panel">' +
+          '<div class="arch-C-scope">' + svg + '</div>' +
+          '<div class="arch-C-readout">' +
+          '<div>' +
+          '<div class="arch-C-verdict-label">LIVE OUTPUT · ' + (isNew ? 'PASS' : 'MISMATCH ALERT') + '</div>' +
+          '<div class="arch-C-verdict-val ' + (isNew ? 'is-good' : 'is-bad') + '">' + (isNew ? p.newVerdict : p.oldVerdict) + '</div>' +
+          '<div style="font-size:13.5px; color:#C9D1D9; line-height:1.6;">' + (isNew ? p.newMsg : p.oldMsg) + '</div>' +
+          '</div>' +
+          '<p class="arch-C-principle">两句话揭秘：刚刚你亲手按出的反转，是因为旧规矩逐字查字典，新规矩先拆出完整数字再比大小。</p>' +
+          '</div>' +
+          '</div>';
+
+        stageEl.querySelectorAll('[data-c-mode]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.cMode = btn.getAttribute('data-c-mode');
+            renderStage();
+          });
+        });
+        stageEl.querySelectorAll('[data-c-preset]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.cPreset = btn.getAttribute('data-c-preset');
+            renderStage();
+          });
+        });
+      }
+
+      function renderD() {
+        const fixed = state.dFixed;
+        const p3Text = fixed
+          ? '新尺子先读出完整的“15”和“9”，稳稳把 32.15 放到 32.9 后面。'
+          : '老管理员误把旧册子递了过去，整张发电表格瞬间错了一整列。';
+        const p4Text = fixed
+          ? '448 道考题齐鼓掌，电力表格从头到尾严丝合缝，一格都没歪！'
+          : '点一下右上角按钮，翻到“圆满剧本”看看怎么治好这个小糊涂。';
+
+        const frame1Svg =
+          '<svg viewBox="0 0 180 96" aria-hidden="true">' +
+          '<rect x="4" y="4" width="172" height="88" rx="6" fill="#FFF9F0" stroke="#E5D7C4" />' +
+          '<circle cx="54" cy="40" r="14" fill="#FDEEE8" stroke="#2B241D" stroke-width="1.6" />' +
+          '<path d="M38 78 Q54 58 70 78" fill="#2F6F65" stroke="#2B241D" stroke-width="1.5" />' +
+          '<rect x="92" y="28" width="54" height="44" rx="4" fill="#B53D24" stroke="#2B241D" stroke-width="1.6" />' +
+          '<text x="119" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">32.15</text>' +
+          '</svg>';
+
+        const frame2Svg =
+          '<svg viewBox="0 0 180 96" aria-hidden="true">' +
+          '<rect x="4" y="4" width="172" height="88" rx="6" fill="#FFF9F0" stroke="#E5D7C4" />' +
+          '<circle cx="62" cy="48" r="18" fill="#FFFFFF" stroke="#2B241D" stroke-width="1.8" />' +
+          '<line x1="75" y1="61" x2="94" y2="78" stroke="#2B241D" stroke-width="2.4" stroke-linecap="round" />' +
+          '<text x="62" y="54" text-anchor="middle" font-size="18" font-weight="700" fill="#B53D24">1</text>' +
+          '<text x="118" y="46" font-size="14" font-weight="700" fill="#2B241D">&lt; 9 ?</text>' +
+          '<text x="118" y="68" font-size="11" fill="#68594B">逐字翻字典</text>' +
+          '</svg>';
+
+        const frame3Svg = fixed
+          ? '<svg viewBox="0 0 180 96" aria-hidden="true">' +
+            '<rect x="4" y="4" width="172" height="88" rx="6" fill="#ECF6F4" stroke="#2F6F65" />' +
+            '<rect x="28" y="34" width="50" height="40" rx="3" fill="#FFFFFF" stroke="#2B241D" stroke-width="1.5" />' +
+            '<text x="53" y="59" text-anchor="middle" font-size="12" font-weight="700" fill="#2B241D">32.9</text>' +
+            '<rect x="94" y="22" width="58" height="52" rx="3" fill="#2F6F65" stroke="#2B241D" stroke-width="1.5" />' +
+            '<text x="123" y="53" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF">32.15</text>' +
+            '</svg>'
+          : '<svg viewBox="0 0 180 96" aria-hidden="true">' +
+            '<rect x="4" y="4" width="172" height="88" rx="6" fill="#FDEEE8" stroke="#B53D24" />' +
+            '<rect x="28" y="26" width="124" height="14" fill="#FFFFFF" stroke="#2B241D" stroke-width="1.3" />' +
+            '<rect x="42" y="44" width="124" height="14" fill="#B53D24" opacity="0.25" stroke="#B53D24" stroke-width="1.3" />' +
+            '<rect x="22" y="62" width="124" height="14" fill="#FFFFFF" stroke="#2B241D" stroke-width="1.3" />' +
+            '<text x="90" y="55" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B53D24">错开一整列</text>' +
+            '</svg>';
+
+        const frame4Svg = fixed
+          ? '<svg viewBox="0 0 180 96" aria-hidden="true">' +
+            '<rect x="4" y="4" width="172" height="88" rx="6" fill="#ECF6F4" stroke="#2F6F65" />' +
+            '<rect x="28" y="24" width="124" height="14" fill="#FFFFFF" stroke="#2F6F65" stroke-width="1.4" />' +
+            '<rect x="28" y="42" width="124" height="14" fill="#2F6F65" opacity="0.22" stroke="#2F6F65" stroke-width="1.4" />' +
+            '<rect x="28" y="60" width="124" height="14" fill="#FFFFFF" stroke="#2F6F65" stroke-width="1.4" />' +
+            '<text x="90" y="53" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2F6F65">严丝合缝对齐</text>' +
+            '</svg>'
+          : '<svg viewBox="0 0 180 96" aria-hidden="true">' +
+            '<rect x="4" y="4" width="172" height="88" rx="6" fill="#FFF9F0" stroke="#E5D7C4" stroke-dasharray="4 3" />' +
+            '<path d="M56 48 L124 48" stroke="#B53D24" stroke-width="2" />' +
+            '<polygon points="118,42 128,48 118,54" fill="#B53D24" />' +
+            '<text x="90" y="34" text-anchor="middle" font-size="11.5" font-weight="700" fill="#68594B">翻面看新结局</text>' +
+            '</svg>';
+
+        stageEl.innerHTML =
+          '<div class="arch-D-head">' +
+          '<div>' +
+          '<h3 class="arch-D-title">图书管理员排错书号记</h3>' +
+          '<p class="arch-D-sub">正文零英文代码词，孩子和家长都能一口气读完</p>' +
+          '</div>' +
+          '<button type="button" class="arch-D-flip' + (fixed ? ' is-fixed' : '') + '" id="d-flip-btn">' +
+          (fixed ? '回到翻车剧本' : '翻面看圆满剧本') +
+          '</button>' +
+          '</div>' +
+          '<div class="arch-D-grid">' +
+          '<div class="comic-panel"><div class="comic-panel-no"><span>第 1 格</span><span>起</span></div>' + frame1Svg + '<p>小图想找最新的电力说明书，抱来一本编号“32.15”的新书。</p></div>' +
+          '<div class="comic-panel"><div class="comic-panel-no"><span>第 2 格</span><span>疑</span></div>' + frame2Svg + '<p>老管理员戴上老花镜逐字翻字典，看见 1 比 9 小，摇头说：“这是老书！”</p></div>' +
+          '<div class="comic-panel' + (fixed ? ' is-good' : '') + '"><div class="comic-panel-no"><span>第 3 格</span><span>' + (fixed ? '转' : '乱') + '</span></div>' + frame3Svg + '<p>' + p3Text + '</p></div>' +
+          '<div class="comic-panel' + (fixed ? ' is-good' : '') + '"><div class="comic-panel-no"><span>第 4 格</span><span>' + (fixed ? '合' : '续') + '</span></div>' + frame4Svg + '<p>' + p4Text + '</p></div>' +
+          '</div>';
+
+        document.getElementById('d-flip-btn').addEventListener('click', function () {
+          state.dFixed = !state.dFixed;
+          renderStage();
+        });
+      }
+
+      function renderE() {
+        const details = {
+          hero: '总结论展开：这次修补只针对“选说明书”的排序尺子做最小改动，不影响其余电力计算逻辑，直接消除了静默读错列的风险。',
+          impact: '核心影响展开：过去程序不会报错弹窗，用户往往难以及时察觉表格已对齐到旧版本；修复后只要版本数字更大就会优先选中。',
+          guard: '顺手护栏展开：现实里的版本号常带有字头或字母尾巴，新规则会把数字段和文字段拆开比对，避免新旧命名混放时打架。',
+          proof: '可信凭证展开：整套 448 项自动检查全部通过，专门补写的 29 道新考题覆盖了所有边界，改动模块逐行都被验证到。'
+        };
+        const sel = state.eSelected;
+        const barSvg =
+          '<svg viewBox="0 0 360 54" aria-label="排序前后位置对比条">' +
+          '<text x="0" y="14" font-size="11" fill="#C7D2FE">排序位置示意（越大越新）</text>' +
+          '<rect x="0" y="24" width="128" height="10" rx="5" fill="#64748B" />' +
+          '<text x="138" y="33" font-family="SFMono-Regular, Consolas, monospace" font-size="11" fill="#CBD5E1">32.9</text>' +
+          '<rect x="0" y="40" width="236" height="10" rx="5" fill="#818CF8" />' +
+          '<text x="246" y="49" font-family="SFMono-Regular, Consolas, monospace" font-size="11" font-weight="700" fill="#FFFFFF">32.15 · 最新</text>' +
+          '</svg>';
+
+        stageEl.innerHTML =
+          '<div class="arch-E-bento">' +
+          '<button type="button" class="bento-tile bento-hero' + (sel === 'hero' ? ' is-selected' : ' is-dimmed') + '" data-e-tile="hero">' +
+          '<div>' +
+          '<div class="bento-tag">HEADLINE · 一句话结论</div>' +
+          '<h4>帮巴西电网工具治好了“把 32.15 当成比 32.9 旧”的错位乌龙。</h4>' +
+          '</div>' + barSvg +
+          '</button>' +
+          '<div class="bento-stack">' +
+          '<button type="button" class="bento-tile' + (sel === 'impact' ? ' is-selected' : ' is-dimmed') + '" data-e-tile="impact">' +
+          '<div class="bento-tag">01 · 核心影响</div>' +
+          '<div class="bento-metric">不再悄悄算错账</div>' +
+          '<p class="bento-desc">以前不报错却错读一整列，现在精准对齐。</p>' +
+          '</button>' +
+          '<button type="button" class="bento-tile' + (sel === 'guard' ? ' is-selected' : ' is-dimmed') + '" data-e-tile="guard">' +
+          '<div class="bento-tag">02 · 顺手护栏</div>' +
+          '<div class="bento-metric">带字母也认得</div>' +
+          '<p class="bento-desc">新旧书号混放也不打架，边界更稳。</p>' +
+          '</button>' +
+          '<button type="button" class="bento-tile' + (sel === 'proof' ? ' is-selected' : ' is-dimmed') + '" data-e-tile="proof">' +
+          '<div class="bento-tag">03 · 可信凭证</div>' +
+          '<div class="bento-metric" style="color:#0F766E;">448 项考题全过</div>' +
+          '<p class="bento-desc">改动的每一步都有人验证，点击任意磁贴展开。</p>' +
+          '</button>' +
+          '</div>' +
+          '<div class="bento-detail-bar">' +
+          '<div><strong>聚焦磁贴说明：</strong>' + details[sel] + '</div>' +
+          '<span class="mono-num" style="font-size:12px; color:#4338CA; font-weight:700;">PR #39 · 待审核</span>' +
+          '</div>' +
+          '</div>';
+
+        stageEl.querySelectorAll('[data-e-tile]').forEach(function (tile) {
+          tile.addEventListener('click', function () {
+            state.eSelected = tile.getAttribute('data-e-tile');
+            renderStage();
+          });
+        });
+      }
+
+      function renderF() {
+        const showNote = state.fNotes;
+        const tabContent = {
+          qa: [
+            { q: 'Q1 · 这次去修啥了？', a: '帮一个只有 4 颗星的电网读表小工具，治了个特别呆的排序毛病。', note: '批注：原仓库是巴西电力系统开源工具，维护者很活跃。' },
+            { q: 'Q2 · 有多离谱？', a: '书架明明有新版 32.9，你拿 32.15 来查，它竟觉得 15 比 9 小，翻出更老的旧书把整张表读歪了。', note: '批注：全程不弹报错框，最容易让人蒙在鼓里。' },
+            { q: 'Q3 · 咋修好的？', a: '教会它别再逐字查字典，先读懂“32”和“15”两个完整的数。', note: '批注：顺手兼容了前缀字母与非数字尾巴。' },
+            { q: 'Q4 · 靠谱吗？', a: '448 项老考题全过，还专门加了 29 道新考题，目前已盖章送交作者审核。', note: '批注：改动处每一行都被自动考题验证过。' }
+          ],
+          try: [
+            { q: '现场抽测 · 32.15 对阵 32.9', a: '修复前错把 32.15 放左边；修复后稳稳把 32.15 放到右边。', note: '批注：实测对齐巴西电网真实版本号样例。' },
+            { q: '现场抽测 · 32.10 对阵 32.2', a: '修复前以为 2 比 10 大；修复后确认 10 大于 2，顺序干净。', note: '批注：两位数与一位数混排不再翻车。' },
+            { q: '现场抽测 · 带尾巴的版本号', a: '即使写着“32.15.1_coin”，也能正确剥离尾巴并排在 32.9 之后。', note: '批注：保护了历史特殊命名格式。' }
+          ],
+          seal: [
+            { q: '体检章一 · 自动考题', a: '整套 448 项全部通过（含本次新加的 29 项）。', note: '批注：老功能没被弄坏，新边界也被锁牢。' },
+            { q: '体检章二 · 书写规范', a: '代码书写与类型检查全部零问题。', note: '批注：尽量贴合原作者仓库的习惯，方便审核。' },
+            { q: '体检章三 · 当前进度', a: '已提交 PR #39，耐心等待原作者查收回复。', note: '批注：诚实不催审，尊重开源维护者的节奏。' }
+          ]
+        };
+
+        const qaHtml = tabContent[state.fTab].map(function (item) {
+          return '<div class="qa-pair">' +
+            '<p class="qa-q">' + item.q + '</p>' +
+            '<p class="qa-a">' + item.a + (showNote ? '<span class="qa-margin-note">' + item.note + '</span>' : '') + '</p>' +
+            '</div>';
+        }).join('');
+
+        const stampSvg =
+          '<svg viewBox="0 0 132 132" width="124" height="124" role="img" aria-label="档案红印章：PR 39 已提交待审核">' +
+          '<circle cx="66" cy="66" r="58" fill="none" stroke="#8C3B2B" stroke-width="2.5" />' +
+          '<circle cx="66" cy="66" r="51" fill="none" stroke="#8C3B2B" stroke-width="1" stroke-dasharray="4 2" />' +
+          '<text x="66" y="45" text-anchor="middle" font-family="Cascadia Mono, Consolas, monospace" font-size="11" font-weight="700" fill="#8C3B2B">COMPUTEDOWN</text>' +
+          '<line x1="28" y1="53" x2="104" y2="53" stroke="#8C3B2B" stroke-width="1" />' +
+          '<text x="66" y="74" text-anchor="middle" font-family="Sitka Display, Georgia, Noto Serif SC, serif" font-size="18" font-weight="700" fill="#8C3B2B">PR #39</text>' +
+          '<line x1="28" y1="84" x2="104" y2="84" stroke="#8C3B2B" stroke-width="1" />' +
+          '<text x="66" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="#8C3B2B">已提交 · 待审核</text>' +
+          '</svg>';
+
+        stageEl.innerHTML =
+          '<div class="arch-F-masthead">' +
+          '<h3 class="arch-F-mast-title">算力下乡 · 田野问诊手账</h3>' +
+          '<div class="arch-F-mast-meta">NO. R05 · 4★ MIT · 2026-12-29</div>' +
+          '</div>' +
+          '<div class="arch-F-slips">' +
+          '<div class="arch-F-tabs" role="group" aria-label="手账分页">' +
+          '<button type="button" data-f-tab="qa" class="' + (state.fTab === 'qa' ? 'is-active' : '') + '">问诊单</button>' +
+          '<button type="button" data-f-tab="try" class="' + (state.fTab === 'try' ? 'is-active' : '') + '">试一试</button>' +
+          '<button type="button" data-f-tab="seal" class="' + (state.fTab === 'seal' ? 'is-active' : '') + '">体检章</button>' +
+          '</div>' +
+          '<button type="button" class="arch-F-note-toggle' + (showNote ? ' is-on' : '') + '" id="f-note-btn">' +
+          (showNote ? '隐藏页边批注' : '显示页边批注') +
+          '</button>' +
+          '</div>' +
+          '<div class="arch-F-sheet">' +
+          '<div class="arch-F-qa">' + qaHtml + '</div>' +
+          '<div class="arch-F-stamp-col">' + stampSvg +
+          '<div class="arch-F-stamp-meta">档案编号：CD-R05<br />目标：电力调度表格<br />状态：已存档移交作者</div>' +
+          '</div>' +
+          '</div>';
+
+        stageEl.querySelectorAll('[data-f-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.fTab = btn.getAttribute('data-f-tab');
+            renderStage();
+          });
+        });
+        document.getElementById('f-note-btn').addEventListener('click', function () {
+          state.fNotes = !state.fNotes;
+          renderStage();
+        });
+      }
+
+      function renderStage() {
+        const a = ARCHETYPES[state.arch];
+        const f = FONT_VOICES[state.font];
+        stageEl.className = 'lab-stage stage-' + a.code;
+        stageEl.setAttribute('aria-labelledby', 'tab-' + a.code);
+        stageEl.setAttribute('data-font', state.font);
+
+        if (a.code === 'A') renderA();
+        else if (a.code === 'B') renderB();
+        else if (a.code === 'C') renderC();
+        else if (a.code === 'D') renderD();
+        else if (a.code === 'E') renderE();
+        else if (a.code === 'F') renderF();
+
+        labTokensEl.innerHTML =
+          '<span><span class="swatch-dot" style="background:' + a.bg + '"></span>底色 ' + a.bg + '</span>' +
+          '<span><span class="swatch-dot" style="background:' + a.accent + '"></span>主色 ' + a.accent + '</span>' +
+          '<span style="font-family:var(--font-sans);">字体：' + f.code + ' ' + f.name + '</span>';
+        labGrammarEl.textContent = a.grammar;
+      }
+
+      function selectFontVoice(code) {
+        if (!FONT_VOICES[code]) return;
+        state.font = code;
+        stageEl.setAttribute('data-font', code);
+        fontChips.forEach(function (chip) {
+          chip.setAttribute('aria-pressed', chip.getAttribute('data-font-choice') === code ? 'true' : 'false');
+        });
+        copyFeedback.textContent = '';
+        copyFallback.classList.remove('is-open');
+        const f = FONT_VOICES[code];
+        const a = ARCHETYPES[state.arch];
+        labTokensEl.innerHTML =
+          '<span><span class="swatch-dot" style="background:' + a.bg + '"></span>底色 ' + a.bg + '</span>' +
+          '<span><span class="swatch-dot" style="background:' + a.accent + '"></span>主色 ' + a.accent + '</span>' +
+          '<span style="font-family:var(--font-sans);">字体：' + f.code + ' ' + f.name + '</span>';
+      }
+
+      fontChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          selectFontVoice(chip.getAttribute('data-font-choice'));
+        });
+      });
+
+      function selectArchetype(code, syncSelects) {
+        if (!ARCHETYPES[code]) return;
+        state.arch = code;
+        labTabs.forEach(function (tab) {
+          const active = tab.getAttribute('data-arch') === code;
+          tab.setAttribute('aria-selected', active ? 'true' : 'false');
+          tab.setAttribute('tabindex', active ? '0' : '-1');
+        });
+        if (syncSelects !== false) {
+          pickVisual.value = code;
+          pickLogic.value = code;
+        }
+        copyFeedback.textContent = '';
+        copyFallback.classList.remove('is-open');
+        renderStage();
+      }
+
+      const archKeys = ['A', 'B', 'C', 'D', 'E', 'F'];
+      labTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          selectArchetype(tab.getAttribute('data-arch'), true);
+        });
+        tab.addEventListener('keydown', function (e) {
+          const idx = archKeys.indexOf(tab.getAttribute('data-arch'));
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (idx + 1) % archKeys.length;
+          else if (e.key === 'ArrowLeft') next = (idx - 1 + archKeys.length) % archKeys.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = archKeys.length - 1;
+          if (next >= 0) {
+            e.preventDefault();
+            const nextCode = archKeys[next];
+            selectArchetype(nextCode, true);
+            document.getElementById('tab-' + nextCode).focus();
+          }
+        });
+      });
+
+      pickVisual.addEventListener('change', function () {
+        selectArchetype(pickVisual.value, false);
+      });
+
+      function buildPreferenceMessage() {
+        const v = ARCHETYPES[pickVisual.value];
+        const l = ARCHETYPES[pickLogic.value];
+        const f = FONT_VOICES[state.font];
+        const fontSuffix = ' 字体精调：' + f.code + ' ' + f.name + '。';
+        if (v.code === l.code) {
+          return '我最喜欢 ComputeDown 报告方向 ' + v.code + '（' + v.name + ' × ' + l.logic + '）。' + fontSuffix + 'R06–R10 请优先往这个方向继续进化！（原因：____________）';
+        }
+        return '我想混搭 ComputeDown 报告风格：视觉选 ' + v.code + '（' + v.name + '）+ 讲故事顺序选 ' + l.code + '（' + l.logic + '）。' + fontSuffix + 'R06–R10 请按这个组合试一轮！（原因：____________）';
+      }
+
+      function showFallbackCopy(text) {
+        copyFallback.value = text;
+        copyFallback.classList.add('is-open');
+        copyFallback.focus();
+        copyFallback.select();
+        copyFeedback.textContent = '当前环境不支持自动剪贴板，已选中下方文字，按 Ctrl+C 复制';
+      }
+
+      btnCopyPref.addEventListener('click', function () {
+        const msg = buildPreferenceMessage();
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(msg).then(function () {
+            copyFallback.classList.remove('is-open');
+            copyFeedback.textContent = '已复制我的偏好，直接粘贴给助手即可。';
+          }).catch(function () {
+            showFallbackCopy(msg);
+          });
+        } else {
+          showFallbackCopy(msg);
+        }
+      });
+
+      /* ================= Act 4: Exhibit Language Filter ================= */
+      const filterBtns = Array.prototype.slice.call(document.querySelectorAll('.filter-btn'));
+      const exhibitRows = Array.prototype.slice.call(document.querySelectorAll('.exhibit-row'));
+      const filterCount = document.getElementById('filter-count');
+
+      function applyExhibitFilter(btn) {
+        const lang = btn.getAttribute('data-lang');
+        filterBtns.forEach(function (b) {
+          const active = b === btn;
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+          b.setAttribute('tabindex', active ? '0' : '-1');
+        });
+        let shown = 0;
+        exhibitRows.forEach(function (row) {
+          const match = lang === 'all' || row.getAttribute('data-lang') === lang;
+          row.classList.toggle('is-hidden', !match);
+          if (match) shown += 1;
+        });
+        filterCount.textContent = '当前显示 ' + shown + ' / ' + exhibitRows.length + ' 件';
+      }
+
+      filterBtns.forEach(function (btn, idx) {
+        btn.addEventListener('click', function () {
+          applyExhibitFilter(btn);
+        });
+        btn.addEventListener('keydown', function (e) {
+          let next = -1;
+          if (e.key === 'ArrowRight') next = (idx + 1) % filterBtns.length;
+          else if (e.key === 'ArrowLeft') next = (idx - 1 + filterBtns.length) % filterBtns.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = filterBtns.length - 1;
+          if (next >= 0) {
+            e.preventDefault();
+            applyExhibitFilter(filterBtns[next]);
+            filterBtns[next].focus();
+          }
+        });
+      });
+
+      /* ================= Subtle Scroll Reveals ================= */
+      const revealEls = Array.prototype.slice.call(document.querySelectorAll('#starmap .wrap, #style-lab .wrap, #exhibits .wrap, #charter .wrap'));
+      if ('IntersectionObserver' in window && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        const io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-visible');
+              io.unobserve(entry.target);
+            }
+          });
+        }, { threshold: 0.08 });
+        revealEls.forEach(function (el) {
+          el.classList.add('reveal');
+          io.observe(el);
+        });
+      }
+
+      /* Initialize */
+      selectMapRound('R01');
+      renderStage();
+    })();
+  </script>
+</body>
+</html>
